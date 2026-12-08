@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1370" viewBox="0 0 1800 1370" role="img" aria-labelledby="title desc">
+<title id="title">Taxi-brousse — modèle relationnel SQLite</title>
+<desc id="desc">Sept tables avec attributs, types, clés et sept relations. Les cardinalités sont indiquées à chaque extrémité. Un compte et un client sont liés de manière facultative et unique.</desc>
+<style>text{font-family:Arial,sans-serif;fill:#193349}.title{font-size:32px;font-weight:700}.subtitle{font-size:18px;fill:#516579}.head{font-size:21px;font-weight:700;fill:white}.field{font-family:Menlo,Consolas,monospace;font-size:15px}.label{font-size:16px;fill:#34536d}.card{fill:#fff;stroke:#a8bac9;stroke-width:1.5}.edge{fill:none;stroke:#54738e;stroke-width:2.5;stroke-linejoin:round}.badge{font-size:15px;font-weight:bold;fill:#0b5964}.note{font-size:17px}</style>
+<rect width="1800" height="1370" fill="#f3f6fa"/>
+<text x="70" y="60" class="title">Taxi-brousse · Modèle de données</text>
+<text x="70" y="94" class="subtitle">SQLite — attributs, clés et cardinalités · Étape 5</text>
+<path d="M 530 222 H 650" class="edge"/>
+<text x="538" y="210" class="badge">0..1</text>
+<text x="605" y="210" class="badge">0..1</text>
+<text x="545" y="246" class="label">profil</text>
+<path d="M 1110 252 H 1230" class="edge"/>
+<text x="1120" y="240" class="badge">1</text>
+<text x="1177" y="240" class="badge">0..N</text>
+<text x="1127" y="277" class="label">réserve</text>
+<path d="M 300 395 V 470 H 1750 V 350 H 1690" class="edge"/>
+<text x="312" y="418" class="badge">1</text>
+<text x="1700" y="338" class="badge">0..N</text>
+<text x="1150" y="462" class="label">enregistre (cree_par_id)</text>
+<path d="M 530 625 H 650" class="edge"/>
+<text x="538" y="613" class="badge">1</text>
+<text x="600" y="613" class="badge">0..N</text>
+<text x="540" y="651" class="label">planifie</text>
+<path d="M 530 940 H 590 V 740 H 650" class="edge"/>
+<text x="540" y="965" class="badge">1</text>
+<text x="598" y="729" class="badge">0..N</text>
+<text x="365" y="822" class="label">véhicule affecté</text>
+<path d="M 870 950 V 866" class="edge"/>
+<text x="884" y="936" class="badge">1</text>
+<text x="884" y="891" class="badge">0..N</text>
+<text x="885" y="903" class="label">assure</text>
+<path d="M 1110 625 H 1460 V 422" class="edge"/>
+<text x="1122" y="613" class="badge">1</text>
+<text x="1473" y="445" class="badge">0..N</text>
+<text x="1250" y="613" class="label">concerne un départ</text>
+<rect x="70" y="140" width="460" height="255" rx="10" class="card"/>
+<path d="M 80 140 H 520 Q 530 140 530 150 V 184 H 70 V 150 Q 70 140 80 140" fill="#125d70"/>
+<text x="88" y="169" class="head">utilisateurs</text>
+<text x="86" y="209" class="field">id</text>
+<text x="356" y="209" class="field">INTEGER</text>
+<text x="440" y="209" class="badge">PK</text>
+<text x="86" y="236" class="field">nom</text>
+<text x="356" y="236" class="field">TEXT</text>
+<text x="440" y="236" class="badge"></text>
+<text x="86" y="263" class="field">email</text>
+<text x="356" y="263" class="field">TEXT</text>
+<text x="440" y="263" class="badge">UQ</text>
+<text x="86" y="290" class="field">mot_de_passe_hash</text>
+<text x="356" y="290" class="field">TEXT</text>
+<text x="440" y="290" class="badge"></text>
+<text x="86" y="317" class="field">role</text>
+<text x="356" y="317" class="field">TEXT</text>
+<text x="440" y="317" class="badge"></text>
+<text x="86" y="344" class="field">created_at</text>
+<text x="356" y="344" class="field">TEXT</text>
+<text x="440" y="344" class="badge"></text>
+<text x="86" y="371" class="field">deleted_at</text>
+<text x="356" y="371" class="field">TEXT</text>
+<text x="440" y="371" class="badge">?</text>
+<rect x="650" y="140" width="460" height="255" rx="10" class="card"/>
+<path d="M 660 140 H 1100 Q 1110 140 1110 150 V 184 H 650 V 150 Q 650 140 660 140" fill="#125d70"/>
+<text x="668" y="169" class="head">clients</text>
+<text x="666" y="209" class="field">id</text>
+<text x="936" y="209" class="field">INTEGER</text>
+<text x="1020" y="209" class="badge">PK</text>
+<text x="666" y="236" class="field">utilisateur_id</text>
+<text x="936" y="236" class="field">INTEGER</text>
+<text x="1020" y="236" class="badge">FK UQ ?</text>
+<text x="666" y="263" class="field">nom</text>
+<text x="936" y="263" class="field">TEXT</text>
+<text x="1020" y="263" class="badge"></text>
+<text x="666" y="290" class="field">telephone</text>
+<text x="936" y="290" class="field">TEXT</text>
+<text x="1020" y="290" class="badge"></text>
+<text x="666" y="317" class="field">email</text>
+<text x="936" y="317" class="field">TEXT</text>
+<text x="1020" y="317" class="badge">?</text>
+<text x="666" y="344" class="field">created_at</text>
+<text x="936" y="344" class="field">TEXT</text>
+<text x="1020" y="344" class="badge"></text>
+<text x="666" y="371" class="field">deleted_at</text>
+<text x="936" y="371" class="field">TEXT</text>
+<text x="1020" y="371" class="badge">?</text>
+<rect x="1230" y="140" width="460" height="282" rx="10" class="card"/>
+<path d="M 1240 140 H 1680 Q 1690 140 1690 150 V 184 H 1230 V 150 Q 1230 140 1240 140" fill="#125d70"/>
+<text x="1248" y="169" class="head">reservations</text>
+<text x="1246" y="209" class="field">id</text>
+<text x="1516" y="209" class="field">INTEGER</text>
+<text x="1600" y="209" class="badge">PK</text>
+<text x="1246" y="236" class="field">client_id</text>
+<text x="1516" y="236" class="field">INTEGER</text>
+<text x="1600" y="236" class="badge">FK</text>
+<text x="1246" y="263" class="field">depart_id</text>
+<text x="1516" y="263" class="field">INTEGER</text>
+<text x="1600" y="263" class="badge">FK</text>
+<text x="1246" y="290" class="field">cree_par_id</text>
+<text x="1516" y="290" class="field">INTEGER</text>
+<text x="1600" y="290" class="badge">FK</text>
+<text x="1246" y="317" class="field">nombre_places</text>
+<text x="1516" y="317" class="field">INTEGER</text>
+<text x="1600" y="317" class="badge"></text>
+<text x="1246" y="344" class="field">prix_unitaire_ariary</text>
+<text x="1516" y="344" class="field">INTEGER</text>
+<text x="1600" y="344" class="badge"></text>
+<text x="1246" y="371" class="field">statut</text>
+<text x="1516" y="371" class="field">TEXT</text>
+<text x="1600" y="371" class="badge"></text>
+<text x="1246" y="398" class="field">created_at</text>
+<text x="1516" y="398" class="field">TEXT</text>
+<text x="1600" y="398" class="badge"></text>
+<rect x="70" y="530" width="460" height="201" rx="10" class="card"/>
+<path d="M 80 530 H 520 Q 530 530 530 540 V 574 H 70 V 540 Q 70 530 80 530" fill="#125d70"/>
+<text x="88" y="559" class="head">trajets</text>
+<text x="86" y="599" class="field">id</text>
+<text x="356" y="599" class="field">INTEGER</text>
+<text x="440" y="599" class="badge">PK</text>
+<text x="86" y="626" class="field">ville_depart</text>
+<text x="356" y="626" class="field">TEXT</text>
+<text x="440" y="626" class="badge"></text>
+<text x="86" y="653" class="field">ville_arrivee</text>
+<text x="356" y="653" class="field">TEXT</text>
+<text x="440" y="653" class="badge"></text>
+<text x="86" y="680" class="field">duree_minutes</text>
+<text x="356" y="680" class="field">INTEGER</text>
+<text x="440" y="680" class="badge"></text>
+<text x="86" y="707" class="field">deleted_at</text>
+<text x="356" y="707" class="field">TEXT</text>
+<text x="440" y="707" class="badge">?</text>
+<rect x="650" y="530" width="460" height="336" rx="10" class="card"/>
+<path d="M 660 530 H 1100 Q 1110 530 1110 540 V 574 H 650 V 540 Q 650 530 660 530" fill="#125d70"/>
+<text x="668" y="559" class="head">departs</text>
+<text x="666" y="599" class="field">id</text>
+<text x="936" y="599" class="field">INTEGER</text>
+<text x="1020" y="599" class="badge">PK</text>
+<text x="666" y="626" class="field">trajet_id</text>
+<text x="936" y="626" class="field">INTEGER</text>
+<text x="1020" y="626" class="badge">FK</text>
+<text x="666" y="653" class="field">vehicule_id</text>
+<text x="936" y="653" class="field">INTEGER</text>
+<text x="1020" y="653" class="badge">FK</text>
+<text x="666" y="680" class="field">chauffeur_id</text>
+<text x="936" y="680" class="field">INTEGER</text>
+<text x="1020" y="680" class="badge">FK</text>
+<text x="666" y="707" class="field">date_depart</text>
+<text x="936" y="707" class="field">TEXT</text>
+<text x="1020" y="707" class="badge"></text>
+<text x="666" y="734" class="field">date_arrivee_prevue</text>
+<text x="936" y="734" class="field">TEXT</text>
+<text x="1020" y="734" class="badge"></text>
+<text x="666" y="761" class="field">prix_place_ariary</text>
+<text x="936" y="761" class="field">INTEGER</text>
+<text x="1020" y="761" class="badge"></text>
+<text x="666" y="788" class="field">capacite</text>
+<text x="936" y="788" class="field">INTEGER</text>
+<text x="1020" y="788" class="badge"></text>
+<text x="666" y="815" class="field">statut</text>
+<text x="936" y="815" class="field">TEXT</text>
+<text x="1020" y="815" class="badge"></text>
+<text x="666" y="842" class="field">deleted_at</text>
+<text x="936" y="842" class="field">TEXT</text>
+<text x="1020" y="842" class="badge">?</text>
+<rect x="70" y="850" width="460" height="201" rx="10" class="card"/>
+<path d="M 80 850 H 520 Q 530 850 530 860 V 894 H 70 V 860 Q 70 850 80 850" fill="#125d70"/>
+<text x="88" y="879" class="head">vehicules</text>
+<text x="86" y="919" class="field">id</text>
+<text x="356" y="919" class="field">INTEGER</text>
+<text x="440" y="919" class="badge">PK</text>
+<text x="86" y="946" class="field">immatriculation</text>
+<text x="356" y="946" class="field">TEXT</text>
+<text x="440" y="946" class="badge">UQ</text>
+<text x="86" y="973" class="field">modele</text>
+<text x="356" y="973" class="field">TEXT</text>
+<text x="440" y="973" class="badge"></text>
+<text x="86" y="1000" class="field">nombre_places</text>
+<text x="356" y="1000" class="field">INTEGER</text>
+<text x="440" y="1000" class="badge"></text>
+<text x="86" y="1027" class="field">deleted_at</text>
+<text x="356" y="1027" class="field">TEXT</text>
+<text x="440" y="1027" class="badge">?</text>
+<rect x="650" y="950" width="460" height="201" rx="10" class="card"/>
+<path d="M 660 950 H 1100 Q 1110 950 1110 960 V 994 H 650 V 960 Q 650 950 660 950" fill="#125d70"/>
+<text x="668" y="979" class="head">chauffeurs</text>
+<text x="666" y="1019" class="field">id</text>
+<text x="936" y="1019" class="field">INTEGER</text>
+<text x="1020" y="1019" class="badge">PK</text>
+<text x="666" y="1046" class="field">nom</text>
+<text x="936" y="1046" class="field">TEXT</text>
+<text x="1020" y="1046" class="badge"></text>
+<text x="666" y="1073" class="field">telephone</text>
+<text x="936" y="1073" class="field">TEXT</text>
+<text x="1020" y="1073" class="badge"></text>
+<text x="666" y="1100" class="field">numero_permis</text>
+<text x="936" y="1100" class="field">TEXT</text>
+<text x="1020" y="1100" class="badge">UQ</text>
+<text x="666" y="1127" class="field">deleted_at</text>
+<text x="936" y="1127" class="field">TEXT</text>
+<text x="1020" y="1127" class="badge">?</text>
+<rect x="1230" y="720" width="460" height="340" rx="12" fill="#e6eef5"/>
+<text x="1250" y="757" class="note">Comment lire les relations</text>
+<text x="1250" y="799" class="note">1 : exactement un</text>
+<text x="1250" y="832" class="note">0..1 : zéro ou un</text>
+<text x="1250" y="865" class="note">0..N : zéro, un ou plusieurs</text>
+<text x="1250" y="915" class="note">Exemple : un client peut avoir</text>
+<text x="1250" y="942" class="note">0..N réservations. Chaque réservation</text>
+<text x="1250" y="969" class="note">appartient à exactement 1 client.</text>
+<text x="1250" y="1020" class="note">Les nombres sont placés aux extrémités.</text>
+<path d="M 70 1190 H 1690" stroke="#c4d0dc"/>
+<text x="70" y="1226" class="note">PK : clé primaire · FK : clé étrangère · UQ : valeur unique · ? : NULL autorisé ; tous les autres champs sont obligatoires.</text>
+<text x="70" y="1260" class="note">Clé unique composée : trajets(ville_depart, ville_arrivee). Toutes les clés étrangères : ON DELETE RESTRICT.</text>
+<text x="70" y="1294" class="note">Prix en ariary entiers · Dates en TEXT · Suppression logique par deleted_at · Annulation des réservations par statut.</text>
+<text x="70" y="1328" class="note">Contraintes CHECK et règles métier détaillées dans Flightphp-Avancement-1.md. Ce schéma décrit le modèle prévu.</text>
+</svg>

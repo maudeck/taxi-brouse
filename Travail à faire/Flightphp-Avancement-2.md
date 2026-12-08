@@ -223,7 +223,12 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Niveau 1, étape 5 | Codex | Vérifier la connexion PDO | Configuration et .env chargés comme au démarrage ; connexion via DatabaseFactory/SimplePdo ; pilote SQLite vérifié ; lecture des sept tables et requête préparée avec jointure réussies | Case PDO cochée ; aucune modification du code de connexion ni des données ; validation du binôme à faire |
+| Niveau 1, étape 5 | Codex | Créer la base SQLite à partir des scripts | Import transactionnel de schema.sql et seed.sql ; 7 tables et 41 lignes métier ; intégrité, clés étrangères et conservation des articles vérifiées ; réouverture de la base validée | database.sqlite initialisée ; sauvegarde préalable dans tmp/backups/ ; validation du binôme à faire |
+| Niveau 1, étape 5 | Codex | Créer seed.sql | Import en mémoire avec schema.sql ; effectifs, clés étrangères, capacités, chronologie, montants et quatre mots de passe vérifiés ; validation du binôme à faire | Données fictives pour les sept tables ; mots de passe générés dans un fichier local ignoré par Git ; base existante inchangée |
+| Niveau 1, étape 5 | Codex | Définir les entités, attributs, types, clés et contraintes du contexte taxi-brousse | Par Codex : comparaison avec les droits de l’étape 4 et relecture des relations ; relecture et validation par le binôme à faire ; aucun script SQL exécuté | Modèle adapté au taxi-brousse ; scripts SQL et base non créés |
+| Niveau 1, étape 5 | Codex | Dessiner le modèle de données | Concordance des attributs avec les sept tables et contrôle des cardinalités ; relecture par le binôme à faire | Schéma SVG et source Mermaid ajoutés ; aucune modification de la base |
+| Niveau 1, étape 5 | Codex | Mettre le modèle dans schema.sql et retirer les détails du Markdown | Exécution SQLite en mémoire : sept tables, parcours valide, 17 rejets de données invalides, clés étrangères et réexécution vérifiés ; relecture du binôme à faire | SQL exécutable avec contraintes et index ; Markdown réduit à des liens ; base existante inchangée |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

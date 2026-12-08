@@ -1,0 +1,69 @@
+erDiagram
+    utilisateurs {
+        INTEGER id PK
+        TEXT nom
+        TEXT email UK
+        TEXT mot_de_passe_hash
+        TEXT role
+        TEXT created_at
+        TEXT deleted_at
+    }
+    clients {
+        INTEGER id PK
+        INTEGER utilisateur_id FK, UK
+        TEXT nom
+        TEXT telephone
+        TEXT email
+        TEXT created_at
+        TEXT deleted_at
+    }
+    chauffeurs {
+        INTEGER id PK
+        TEXT nom
+        TEXT telephone
+        TEXT numero_permis UK
+        TEXT deleted_at
+    }
+    vehicules {
+        INTEGER id PK
+        TEXT immatriculation UK
+        TEXT modele
+        INTEGER nombre_places
+        TEXT deleted_at
+    }
+    trajets {
+        INTEGER id PK
+        TEXT ville_depart
+        TEXT ville_arrivee
+        INTEGER duree_minutes
+        TEXT deleted_at
+    }
+    departs {
+        INTEGER id PK
+        INTEGER trajet_id FK
+        INTEGER vehicule_id FK
+        INTEGER chauffeur_id FK
+        TEXT date_depart
+        TEXT date_arrivee_prevue
+        INTEGER prix_place_ariary
+        INTEGER capacite
+        TEXT statut
+        TEXT deleted_at
+    }
+    reservations {
+        INTEGER id PK
+        INTEGER client_id FK
+        INTEGER depart_id FK
+        INTEGER cree_par_id FK
+        INTEGER nombre_places
+        INTEGER prix_unitaire_ariary
+        TEXT statut
+        TEXT created_at
+    }
+    utilisateurs |o--o| clients : "profil facultatif"
+    utilisateurs ||--o{ reservations : enregistre
+    clients ||--o{ reservations : reserve
+    trajets ||--o{ departs : planifie
+    vehicules ||--o{ departs : transporte
+    chauffeurs ||--o{ departs : assure
+    departs ||--o{ reservations : concerne
