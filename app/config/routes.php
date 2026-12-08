@@ -10,6 +10,7 @@
 
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\ClientController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -21,6 +22,9 @@ $router->group('', function (Router $router) use ($config) {
     if (DatabaseFactory::isEnabled($config)) {
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+        $router->get('/clients', [ClientController::class, 'index']);
+        $router->get('/clients/create', [ClientController::class, 'create']);
+        $router->post('/clients', [ClientController::class, 'store']);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);

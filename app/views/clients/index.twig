@@ -1,0 +1,46 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Clients — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Clients</h1>
+    <p><a href="{{ base_url }}clients/create">Créer un client</a></p>
+
+    {% if clients is empty %}
+        <p>Aucun client actif pour le moment.</p>
+    {% else %}
+        <p class="muted">{{ total }} client(s) actif(s)</p>
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Nom</th>
+                    <th scope="col">Téléphone</th>
+                    <th scope="col">E-mail</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                    <tr>
+                        <td>{{ client.nom }}</td>
+                        <td>{{ client.telephone }}</td>
+                        <td>{{ client.email ?: '—' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if last_page > 1 %}
+        <nav aria-label="Pagination des clients">
+            {% if page > 1 %}
+                <a href="{{ base_url }}clients?page={{ page - 1 }}">Précédent</a>
+            {% endif %}
+            <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
+            {% if page < last_page %}
+                <a href="{{ base_url }}clients?page={{ page + 1 }}">Suivant</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

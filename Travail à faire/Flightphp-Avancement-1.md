@@ -28,7 +28,7 @@
 | 3 | Premier « Hello » avec Flight | À faire | … |
 | 4 | Cahier des charges lu et note de recherche commencée | À faire | … |
 | 5 | Modèle de données et base SQLite | À faire | … |
-| 6 | Première entité de bout en bout (clients) | À faire | … |
+| 6 | Première entité de bout en bout (clients) | En cours | … |
 | 7 | Authentification et rôles | À faire | … |
 | 8 | Maquettes et retours visuels | À faire | … |
 | 9 | Jalon de fin de séance | À faire | … |
@@ -76,7 +76,7 @@
 
 - [X] Cahier des charges lu par les deux membres
 - [X] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [] Réponses aux pistes de recherche commencées
+- [X] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
@@ -132,6 +132,7 @@
 - [x] Base SQLite créée à partir des scripts
 - [x] Connexion PDO fonctionnelle
 
+
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
 Le modèle et ses contraintes sont définis dans [schema.sql](../schema.sql).
@@ -146,17 +147,17 @@ Schéma visuel : [image SVG](schema-modele.svg) et [source Mermaid](schema-model
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
+| Liste | [x] | 2026-12-08 | 3960 |
+| Pagination | [x] | 2026-12-08 | 3960 |
 | Détail | [ ] | … | … |
 | Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
+| Formulaire de création avec validation côté serveur | [x] | 2026-12-08 | 3960 |
 | Modification | [ ] | … | … |
 | Suppression avec confirmation | [ ] | … | … |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-…
+La liste exclut les clients supprimés logiquement et utilise une pagination côté serveur (`COUNT`, `LIMIT`, `OFFSET`). Le formulaire de création valide côté serveur le nom, le téléphone et l’adresse e-mail facultative ; les requêtes SQL utilisent des paramètres préparés. Un jeton CSRF protège le formulaire et le POST réussi redirige vers la liste (Post/Redirect/Get).
 
 ---
 
