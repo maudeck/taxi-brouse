@@ -75,14 +75,31 @@
 ## Étape 4 : Cahier des charges et note de recherche
 
 - [X] Cahier des charges lu par les deux membres
-- [ ] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [X] Rôles et droits de chaque rôle définis (tableau ci-dessous)
+- [] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Voir la page d'accueil, les trajets et les horaires | Oui | Oui | Oui | Oui |
+| Voir le détail d'un départ (places libres, prix) | Oui | Oui | Oui | Oui |
+| S'inscrire / se connecter | Oui | Non (déjà connecté) | Non | Non |
+| Se déconnecter | Non | Oui | Oui | Oui |
+| Modifier son profil et son mot de passe | Non | Oui | Oui | Oui |
+| Réserver une ou plusieurs places | Non | Oui | Oui (pour un client au guichet) | Oui |
+| Voir ses propres réservations | Non | Oui | Oui | Oui |
+| Modifier ou annuler sa propre réservation (avant validation) | Non | Oui | Oui | Oui |
+| Voir les réservations de tous les voyageurs | Non | Non | Oui | Oui |
+| Valider, annuler ou marquer une réservation comme effectuée | Non | Non | Oui | Oui |
+| Créer, modifier un trajet ou une ligne (ex. Tana – Antsirabe) | Non | Non | Oui | Oui |
+| Créer, modifier un départ (date, heure, véhicule, prix, places) | Non | Non | Oui | Oui |
+| Gérer les véhicules et les chauffeurs | Non | Non | Oui | Oui |
+| Lister, créer, modifier les clients | Non | Non | Oui | Oui |
+| Supprimer (logiquement) un trajet, un départ ou un client | Non | Non | Oui | Oui |
+| Suppression définitive de données | Non | Non | Non | Oui |
+| Voir le tableau de bord (réservations du jour, recettes) | Non | Non | Oui | Oui |
+| Gérer les comptes et changer le rôle d'un utilisateur | Non | Non | Non | Oui |
 
 **Pistes de recherche traitées :**
 
