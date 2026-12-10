@@ -33,6 +33,12 @@ class ClientControllerTest extends TestCase
                 deleted_at TEXT DEFAULT NULL
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE reservations (
+                id INTEGER PRIMARY KEY,
+                client_id INTEGER NOT NULL
+            )'
+        );
     }
 
     public function testIndexPaginatesActiveClientsOnTheServer(): void
@@ -132,6 +138,113 @@ class ClientControllerTest extends TestCase
         $this->assertSame('034 00 00 01', $client['telephone']);
         $this->assertNull($client['email']);
         $this->assertNotSame('valid-token', $session->get('clients_csrf_token'));
+    }
+
+    public function testShowRendersClientDetail(): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO clients (nom, telephone, email) VALUES (?, ?, ?)',
+            ['Aina Rakoto', '034 00 00 01', 'aina@example.com']
+        );
+
+        $app = $this->app($this->request());
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'clients/show',
+                $this->callback(static function (array $data): bool {
+                    return $data['client']['nom'] === 'Aina Rakoto';
+                })
+            );
+
+        $this->controller($app, $this->session())->show(1);
+    }
+
+    public function testShowRenders404PageForMissingClient(): void
+    {
+        $app = $this->app($this->request());
+        $response = $this->getMockBuilder(Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['status'])
+            ->getMock();
+        $response->expects($this->once())->method('status')->with(404);
+        $app->method('response')->willReturn($response);
+        $app->expects($this->once())->method('render')->with('clients/not_found', []);
+
+        $this->controller($app, $this->session())->show(999);
+    }
+
+    public function testUpdateValidatesAndPersistsClient(): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO clients (nom, telephone, email) VALUES (?, ?, ?)',
+            ['Ancien nom', '0340000001', null]
+        );
+
+        $request = $this->request([], [
+            'csrf_token' => 'valid-token',
+            'nom' => ' Nouveau nom ',
+            'telephone' => '034 00 00 02',
+            'email' => 'nouveau@example.com',
+        ]);
+        $app = $this->app($request);
+        $app->expects($this->once())->method('redirect')->with('/clients/1', 303);
+
+        $this->controller($app, $this->session('valid-token'))->update(1);
+
+        $client = $this->db->fetchRow(
+            'SELECT nom, telephone, email FROM clients WHERE id = ?',
+            [1]
+        );
+        $this->assertNotNull($client);
+        $this->assertSame('Nouveau nom', $client['nom']);
+        $this->assertSame('034 00 00 02', $client['telephone']);
+        $this->assertSame('nouveau@example.com', $client['email']);
+    }
+
+    public function testDeleteSoftDeletesClientAndRedirects(): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO clients (nom, telephone) VALUES (?, ?)',
+            ['Aina Rakoto', '0340000001']
+        );
+
+        $request = $this->request([], ['csrf_token' => 'valid-token']);
+        $app = $this->app($request);
+        $app->expects($this->once())->method('redirect')->with('/clients', 303);
+
+        $this->controller($app, $this->session('valid-token'))->delete(1);
+
+        $client = $this->db->fetchRow('SELECT deleted_at FROM clients WHERE id = ?', [1]);
+        $this->assertNotNull($client);
+        $this->assertNotNull($client['deleted_at']);
+    }
+
+    public function testDeleteRefusesClientWithReservations(): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO clients (nom, telephone) VALUES (?, ?)',
+            ['Aina Rakoto', '0340000001']
+        );
+        $this->db->runQuery('INSERT INTO reservations (client_id) VALUES (?)', [1]);
+
+        $request = $this->request([], ['csrf_token' => 'valid-token']);
+        $app = $this->app($request);
+        $response = $this->getMockBuilder(Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['status'])
+            ->getMock();
+        $response->expects($this->once())->method('status')->with(409);
+        $app->method('response')->willReturn($response);
+        $app->expects($this->once())->method('render')->with('clients/delete', $this->callback(static function (array $data): bool {
+            return count($data['errors']) === 1;
+        }));
+
+        $this->controller($app, $this->session('valid-token'))->delete(1);
+
+        $client = $this->db->fetchRow('SELECT deleted_at FROM clients WHERE id = ?', [1]);
+        $this->assertNotNull($client);
+        $this->assertNull($client['deleted_at']);
     }
 
     /**

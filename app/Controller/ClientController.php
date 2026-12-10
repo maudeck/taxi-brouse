@@ -111,8 +111,217 @@ class ClientController
             [$values['nom'], $values['telephone'], $email]
         );
 
-        $this->session->set('clients_csrf_token', bin2hex(random_bytes(32)));
+        $this->rotateCsrfToken();
         $this->app->redirect($this->config->baseUrl() . 'clients', 303);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        $client = $this->findActiveClient($id);
+        if ($client === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->app->render('clients/show', ['client' => $client]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function edit($id): void
+    {
+        $client = $this->findActiveClient($id);
+        if ($client === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->renderEdit($client, [], [
+            'nom' => (string) $client['nom'],
+            'telephone' => (string) $client['telephone'],
+            'email' => $client['email'] === null ? '' : (string) $client['email'],
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function update($id): void
+    {
+        $client = $this->findActiveClient($id);
+        if ($client === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $values = [
+            'nom' => is_string($data['nom']) ? trim($data['nom']) : '',
+            'telephone' => is_string($data['telephone']) ? trim($data['telephone']) : '',
+            'email' => is_string($data['email']) ? trim($data['email']) : '',
+        ];
+
+        $submittedToken = $data['csrf_token'];
+        $sessionToken = $this->session->get('clients_csrf_token');
+        if (
+            !is_string($submittedToken)
+            || !is_string($sessionToken)
+            || $sessionToken === ''
+            || !hash_equals($sessionToken, $submittedToken)
+        ) {
+            $this->app->response()->status(403);
+            $this->renderEdit($client, ['form' => 'Le formulaire a expiré. Veuillez réessayer.'], $values);
+            return;
+        }
+
+        $errors = $this->validate($data, $values);
+        if ($errors !== []) {
+            $this->app->response()->status(422);
+            $this->renderEdit($client, $errors, $values);
+            return;
+        }
+
+        $email = $values['email'] === '' ? null : $values['email'];
+        $this->db->runQuery(
+            'UPDATE clients SET nom = ?, telephone = ?, email = ? WHERE id = ? AND deleted_at IS NULL',
+            [$values['nom'], $values['telephone'], $email, (int) $id]
+        );
+
+        $this->rotateCsrfToken();
+        $this->app->redirect($this->config->baseUrl() . 'clients/' . (int) $id, 303);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function deleteConfirm($id): void
+    {
+        $client = $this->findActiveClient($id);
+        if ($client === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->renderDeleteConfirm($client, []);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function delete($id): void
+    {
+        $client = $this->findActiveClient($id);
+        if ($client === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $submittedToken = $data['csrf_token'];
+        $sessionToken = $this->session->get('clients_csrf_token');
+        if (
+            !is_string($submittedToken)
+            || !is_string($sessionToken)
+            || $sessionToken === ''
+            || !hash_equals($sessionToken, $submittedToken)
+        ) {
+            $this->app->response()->status(403);
+            $this->renderDeleteConfirm($client, ['Le formulaire a expiré. Veuillez réessayer.']);
+            return;
+        }
+
+        $reservation = $this->db->fetchRow(
+            'SELECT id FROM reservations WHERE client_id = ? LIMIT 1',
+            [(int) $id]
+        );
+        if ($reservation !== null) {
+            $this->app->response()->status(409);
+            $this->renderDeleteConfirm($client, ['Ce client ne peut pas être supprimé car il possède des réservations.']);
+            return;
+        }
+
+        $this->db->runQuery(
+            'UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+            [(int) $id]
+        );
+
+        $this->rotateCsrfToken();
+        $this->app->redirect($this->config->baseUrl() . 'clients', 303);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    private function findActiveClient($id): ?Collection
+    {
+        $idNumber = filter_var((string) $id, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+        if (!is_int($idNumber)) {
+            return null;
+        }
+
+        return $this->db->fetchRow(
+            'SELECT id, nom, telephone, email, created_at
+             FROM clients
+             WHERE id = ? AND deleted_at IS NULL',
+            [$idNumber]
+        );
+    }
+
+    private function renderNotFound(): void
+    {
+        $this->app->response()->status(404);
+        $this->app->render('clients/not_found', []);
+    }
+
+    /**
+     * @param Collection $client
+     * @param array<string, string> $errors
+     * @param array{nom: string, telephone: string, email: string} $values
+     */
+    private function renderEdit(Collection $client, array $errors, array $values): void
+    {
+        $token = $this->ensureCsrfToken();
+        $this->app->render('clients/edit', [
+            'csrf_token' => $token,
+            'client' => $client,
+            'errors' => $errors,
+            'values' => $values,
+        ]);
+    }
+
+    /**
+     * @param Collection $client
+     * @param array<int, string> $errors
+     */
+    private function renderDeleteConfirm(Collection $client, array $errors): void
+    {
+        $token = $this->ensureCsrfToken();
+        $this->app->render('clients/delete', [
+            'csrf_token' => $token,
+            'client' => $client,
+            'errors' => $errors,
+        ]);
+    }
+
+    private function ensureCsrfToken(): string
+    {
+        $token = $this->session->get('clients_csrf_token');
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('clients_csrf_token', $token);
+        }
+        return $token;
+    }
+
+    private function rotateCsrfToken(): void
+    {
+        $this->session->set('clients_csrf_token', bin2hex(random_bytes(32)));
     }
 
     /**

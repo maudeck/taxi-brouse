@@ -149,15 +149,15 @@ Schéma visuel : [image SVG](schema-modele.svg) et [source Mermaid](schema-model
 |---|---|---|---|
 | Liste | [x] | 2026-12-08 | 3960 |
 | Pagination | [x] | 2026-12-08 | 3960 |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
+| Détail | [x] | 2026-12-10 | 3960 |
+| Page 404 pour un identifiant inexistant | [x] | 2026-12-10 | 3960 |
 | Formulaire de création avec validation côté serveur | [x] | 2026-12-08 | 3960 |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Modification | [x] | 2026-12-10 | 3960 |
+| Suppression avec confirmation | [x] | 2026-12-10 | 3960 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-La liste exclut les clients supprimés logiquement et utilise une pagination côté serveur (`COUNT`, `LIMIT`, `OFFSET`). Le formulaire de création valide côté serveur le nom, le téléphone et l’adresse e-mail facultative ; les requêtes SQL utilisent des paramètres préparés. Un jeton CSRF protège le formulaire et le POST réussi redirige vers la liste (Post/Redirect/Get).
+La liste exclut les clients supprimés logiquement et utilise une pagination côté serveur (`COUNT`, `LIMIT`, `OFFSET`). Les écrans de détail et de modification chargent uniquement les clients actifs ; un identifiant inexistant ou supprimé affiche une page 404. La création et la modification valident côté serveur le nom, le téléphone et l’adresse e-mail facultative ; les requêtes SQL utilisent des paramètres préparés. Un jeton CSRF protège les formulaires qui modifient les données et les POST réussis utilisent une redirection Post/Redirect/Get. La suppression demande confirmation et est logique (`deleted_at`) ; elle est refusée lorsqu’une réservation référence le client.
 
 ---
 

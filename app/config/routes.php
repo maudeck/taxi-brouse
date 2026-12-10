@@ -4,7 +4,7 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \App\Utils\Config $config
  */
 
@@ -25,6 +25,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/clients', [ClientController::class, 'index']);
         $router->get('/clients/create', [ClientController::class, 'create']);
         $router->post('/clients', [ClientController::class, 'store']);
+        $router->get('/clients/@id:[0-9]+', [ClientController::class, 'show']);
+        $router->get('/clients/@id:[0-9]+/edit', [ClientController::class, 'edit']);
+        $router->post('/clients/@id:[0-9]+', [ClientController::class, 'update']);
+        $router->get('/clients/@id:[0-9]+/delete', [ClientController::class, 'deleteConfirm']);
+        $router->post('/clients/@id:[0-9]+/delete', [ClientController::class, 'delete']);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
