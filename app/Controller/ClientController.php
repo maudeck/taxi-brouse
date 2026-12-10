@@ -61,6 +61,7 @@ class ClientController
             'page' => $page,
             'last_page' => $lastPage,
             'total' => $total,
+            'flash_success' => $this->consumeSuccessFlash(),
         ]);
     }
 
@@ -112,6 +113,7 @@ class ClientController
         );
 
         $this->rotateCsrfToken();
+        $this->session->set('clients_flash_success', 'Client créé avec succès.');
         $this->app->redirect($this->config->baseUrl() . 'clients', 303);
     }
 
@@ -126,7 +128,10 @@ class ClientController
             return;
         }
 
-        $this->app->render('clients/show', ['client' => $client]);
+        $this->app->render('clients/show', [
+            'client' => $client,
+            'flash_success' => $this->consumeSuccessFlash(),
+        ]);
     }
 
     /**
@@ -192,6 +197,7 @@ class ClientController
         );
 
         $this->rotateCsrfToken();
+        $this->session->set('clients_flash_success', 'Client modifié avec succès.');
         $this->app->redirect($this->config->baseUrl() . 'clients/' . (int) $id, 303);
     }
 
@@ -250,6 +256,7 @@ class ClientController
         );
 
         $this->rotateCsrfToken();
+        $this->session->set('clients_flash_success', 'Client supprimé avec succès.');
         $this->app->redirect($this->config->baseUrl() . 'clients', 303);
     }
 
@@ -322,6 +329,14 @@ class ClientController
     private function rotateCsrfToken(): void
     {
         $this->session->set('clients_csrf_token', bin2hex(random_bytes(32)));
+    }
+
+    private function consumeSuccessFlash(): string
+    {
+        $message = $this->session->get('clients_flash_success');
+        $this->session->set('clients_flash_success', '');
+
+        return is_string($message) ? $message : '';
     }
 
     /**

@@ -183,12 +183,14 @@ Nous avons tapé `/clients/1` puis `/clients/2` directement dans l'adresse :
 
 ## Étape 8 : Maquettes et retours visuels
 
-- [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
-- [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
-- [ ] Indicateur de chargement ou retour après une action
+- [x] Croquis ou maquettes des écrans principaux ajoutés au dépôt ([maquettes-clients.svg](maquettes-clients.svg))
+- [x] Messages de succès et d'erreur présents
+- [x] État « liste vide » présent
+- [x] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** …
+**Décisions de design prises (couleurs, polices, composants) :**
+
+La maquette utilise le thème sombre actuel : fond `#0f1419`, cartes `#1a2332`, texte clair `#e7ecf3` et bleu d’action `#3d8bfd`. La police est la police système sans dépendance externe (`system-ui, Segoe UI, sans-serif`). Les composants principaux sont des cartes, des tableaux, des formulaires avec libellés associés, des boutons et des messages avec `role="status"` ou `role="alert"`. Les erreurs sont en rouge, les succès en vert et les textes secondaires sont gris. Le bouton soumis est désactivé pendant l’envoi et affiche « Traitement en cours… » ; après un POST réussi, une redirection (Post/Redirect/Get) affiche un message flash de succès. Une liste sans client actif affiche son état vide.
 
 ---
 

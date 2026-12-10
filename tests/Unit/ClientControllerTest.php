@@ -138,6 +138,25 @@ class ClientControllerTest extends TestCase
         $this->assertSame('034 00 00 01', $client['telephone']);
         $this->assertNull($client['email']);
         $this->assertNotSame('valid-token', $session->get('clients_csrf_token'));
+        $this->assertSame('Client créé avec succès.', $session->get('clients_flash_success'));
+    }
+
+    public function testIndexDisplaysAndConsumesSuccessFlash(): void
+    {
+        $session = $this->session();
+        $session->set('clients_flash_success', 'Client créé avec succès.');
+        $app = $this->app($this->request());
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'clients/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['flash_success'] === 'Client créé avec succès.';
+                })
+            );
+
+        $this->controller($app, $session)->index();
+        $this->assertSame('', $session->get('clients_flash_success'));
     }
 
     public function testShowRendersClientDetail(): void

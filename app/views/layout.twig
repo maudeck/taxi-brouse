@@ -53,6 +53,60 @@
             border-radius: 4px;
             font-size: 0.9em;
         }
+        .alert {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+        }
+        .alert-success {
+            color: #d6f5df;
+            background: #173d28;
+            border-color: #2f7650;
+        }
+        .alert-error,
+        [role="alert"] {
+            color: #ffd9d9;
+        }
+        .alert-error {
+            background: #4a1f25;
+            border-color: #9a4650;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border-bottom: 1px solid var(--border);
+            padding: 0.65rem;
+            text-align: left;
+        }
+        th { color: var(--muted); }
+        button, input {
+            font: inherit;
+        }
+        button {
+            background: var(--accent);
+            color: white;
+            border: 0;
+            border-radius: 6px;
+            padding: 0.55rem 0.85rem;
+            cursor: pointer;
+        }
+        button:disabled { opacity: 0.65; cursor: wait; }
+        input {
+            max-width: 100%;
+            background: #0f1419;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.55rem;
+        }
+        .loading-indicator {
+            display: inline-block;
+            margin-left: 0.75rem;
+            color: var(--muted);
+        }
     </style>
     {% block head %}{% endblock %}
 </head>
@@ -77,7 +131,25 @@
         </nav>
     </header>
     <main>
+        {% if flash_success is defined and flash_success %}
+            <p class="alert alert-success" role="status">{{ flash_success }}</p>
+        {% endif %}
         {% block body %}{% endblock %}
+        <p id="action-status" class="loading-indicator" role="status" aria-live="polite" hidden>Traitement en cours…</p>
     </main>
+    <script nonce="{{ csp_nonce }}">
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            var button = form.querySelector('button[type="submit"]');
+            var status = document.getElementById('action-status');
+            if (button) {
+                button.disabled = true;
+                button.textContent = 'Traitement en cours…';
+            }
+            if (status) {
+                status.hidden = false;
+            }
+        });
+    </script>
 </body>
 </html>
