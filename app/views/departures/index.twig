@@ -1,0 +1,34 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Départs — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Départs disponibles</h1>
+    <p>Choisissez votre trajet et votre heure de départ.</p>
+
+    {% if auth and auth.isManager %}
+        <p><a href="{{ base_url }}departs/create">Ajouter un départ</a></p>
+    {% endif %}
+
+    {% if departures is empty %}
+        <p role="status">Aucun départ disponible pour le moment. Revenez bientôt consulter les horaires.</p>
+    {% else %}
+        <div class="departure-list">
+            {% for departure in departures %}
+                <article class="departure-card">
+                    <div>
+                        <h2>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h2>
+                        <p>{{ departure.date_depart|date('d/m/Y à H:i') }} — {{ departure.date_arrivee_prevue|date('H:i') }}</p>
+                        <p>{{ departure.places_disponibles }} place(s) disponible(s) sur {{ departure.capacite }}</p>
+                    </div>
+                    <div>
+                        <p class="price">{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar / place</p>
+                        <a class="button-link" href="{{ base_url }}departs/{{ departure.id }}">Voir le départ</a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

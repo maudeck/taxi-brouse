@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\DepartureController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\ClientController;
@@ -45,6 +46,20 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/@id:[0-9]+', [ClientController::class, 'update']);
             $router->get('/@id:[0-9]+/delete', [ClientController::class, 'deleteConfirm']);
             $router->post('/@id:[0-9]+/delete', [ClientController::class, 'delete']);
+        }, [ManagerMiddleware::class]);
+
+        // Les utilisateurs connectés consultent les départs ; gestionnaires et
+        // administrateurs les créent et les modifient.
+        $router->group('/departs', function (Router $router) {
+            $router->get('', [DepartureController::class, 'index']);
+            $router->get('/@id:[0-9]+', [DepartureController::class, 'show']);
+        }, [AuthenticatedMiddleware::class]);
+
+        $router->group('/departs', function (Router $router) {
+            $router->get('/create', [DepartureController::class, 'create']);
+            $router->post('', [DepartureController::class, 'store']);
+            $router->get('/@id:[0-9]+/edit', [DepartureController::class, 'edit']);
+            $router->post('/@id:[0-9]+', [DepartureController::class, 'update']);
         }, [ManagerMiddleware::class]);
 
         $router->group('/api', function (Router $router) {

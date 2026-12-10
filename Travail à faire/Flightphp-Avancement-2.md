@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (user git) | maudeck |
+| ETU 1 (numéro étudiant du membre 1) | 3960 |
+| Membre 2 (user git) | taarriq-69 |
+| ETU 2 (numéro étudiant du membre 2) | 4303 |
+| Contexte choisi (gargote, papeterie, autre) | taxi-brousse |
+| Nom du projet | taxi-brousse |
+| Adresse du dépôt Git | https://github.com/maudeck/taxi-brouse.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,13 +22,13 @@
 
 ## Prérequis : niveau 1 validé
 
-- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
-- [ ] Les rôles et la protection des routes fonctionnent
-- [ ] Les clients : liste, détail, création, modification et suppression avec confirmation
-- [ ] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
-- [ ] Le `README` permet de lancer le projet
+- [x] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
+- [x] Les rôles et la protection des routes fonctionnent
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
+- [x] Le `README` permet de lancer le projet
 
-**Points du niveau 1 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 1 encore fragiles à corriger avant de continuer :** Aucun point bloquant identifié. Avant de poursuivre le niveau 2, conserver les tests, les validations serveur, les protections CSRF et les contrôles d’accès déjà mis en place.
 
 ---
 
@@ -36,7 +36,7 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
+| 1 | Trajets et départs (équivalent taxi-brousse des catégories/produits) | Terminé | 2026-12-11 |
 | 2 | Commandes et lignes de commande | À faire | … |
 | 3 | Tri, recherche et filtres | À faire | … |
 | 4 | Formulaires complets | À faire | … |
@@ -49,19 +49,21 @@
 
 ---
 
-## Étape 1 : Produits et catégories
+## Étape 1 : Trajets et départs (équivalent produits et catégories)
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Tables `trajets` et `departs` utilisées comme catégories et produits | [x] | 2026-12-11 | À valider par le binôme |
+| Liste des départs avec leur trajet | [x] | 2026-12-11 | À valider par le binôme |
+| Détail d'un départ (date, véhicule, places, tarif) | [x] | 2026-12-11 | À valider par le binôme |
+| Création et modification d'un départ (tarif, capacité, trajet) | [x] | 2026-12-11 | À valider par le binôme |
+| Droits : lecture pour l'utilisateur connecté, écriture pour le gestionnaire | [x] | 2026-12-11 | À valider par le binôme |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-…
+Le contexte taxi-brousse remplace les catégories par les trajets (`trajets`) et les produits par les départs (`departs`). Le départ conserve le prix unitaire, la capacité et les références du chauffeur et du véhicule. Les clés étrangères existantes relient ces entités ; l’application exige un prix entier positif ou nul, une capacité entière positive qui ne dépasse pas le nombre de places du véhicule, un horaire valide et l’absence de conflit d’affectation du véhicule ou du chauffeur.
+
+Les tables existaient déjà dans `schema.sql` ; cette étape les exploite sans dupliquer le modèle de données.
 
 ---
 
@@ -229,14 +231,16 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 1, étape 5 | Codex | Définir les entités, attributs, types, clés et contraintes du contexte taxi-brousse | Par Codex : comparaison avec les droits de l’étape 4 et relecture des relations ; relecture et validation par le binôme à faire ; aucun script SQL exécuté | Modèle adapté au taxi-brousse ; scripts SQL et base non créés |
 | Niveau 1, étape 5 | Codex | Dessiner le modèle de données | Concordance des attributs avec les sept tables et contrôle des cardinalités ; relecture par le binôme à faire | Schéma SVG et source Mermaid ajoutés ; aucune modification de la base |
 | Niveau 1, étape 5 | Codex | Mettre le modèle dans schema.sql et retirer les détails du Markdown | Exécution SQLite en mémoire : sept tables, parcours valide, 17 rejets de données invalides, clés étrangères et réexécution vérifiés ; relecture du binôme à faire | SQL exécutable avec contraintes et index ; Markdown réduit à des liens ; base existante inchangée |
+| Niveau 1, étapes 6 à 9 | Copilot SDK dans VS Code | Compléter les écrans clients, ajouter les retours visuels, finaliser le jalon et documenter l’installation | `composer check` exécuté : 43 tests PHPUnit, 148 assertions et PHPStan niveau 8 sans erreur ; script SQLite vérifié avec 11 clients actifs | CRUD clients complet, maquettes ajoutées, messages flash, indicateur de chargement, README et script d’initialisation améliorés |
+| Niveau 2, étape 1 | Copilot SDK dans VS Code | Adapter le catalogue produits/catégories aux trajets et départs taxi-brousse | `composer check` : 49 tests, 164 assertions, PHPStan sans erreur ; quatre vues Twig compilées ; route protégée testée (visiteur redirigé vers connexion) | Consultation des départs, détail, formulaire gestionnaire de création/modification, contrôles de tarif/capacité/horaires et règles de rôles ajoutés |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Une première validation PHPStan pouvait signaler des annotations génériques sur `Engine` comme si elles étaient génériques, alors qu’elles ne le sont pas dans cette version. Le problème a été repéré en lisant les lignes indiquées par PHPStan, puis vérifié dans le code avant correction : seules les annotations ont été retirées, sans modifier le fonctionnement de l’application.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+La validation côté serveur est obligatoire car les données peuvent être envoyées sans passer par le navigateur. Nous avons compris qu’elle doit contrôler les champs reçus, protéger les actions avec un jeton CSRF, utiliser des requêtes préparées et vérifier les rôles sur le serveur : cacher un bouton ou ajouter une vérification JavaScript ne suffit pas.
 
 ---
 
@@ -246,7 +250,8 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-10 | Séance de travail | Niveau 1 : authentification, rôles, CRUD clients, maquettes et test final | Préparer les fonctionnalités du niveau 2 | Aucun blocage majeur |
+| 2026-12-11 | Séance de travail | Jalon niveau 1, script SQLite, README et suivi niveau 2 | Implémenter les étapes du niveau 2 selon la présentation du contexte | Aucune difficulté bloquante |
 
 ---
 
@@ -254,17 +259,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Modèle de données, base SQLite, schéma, échanges Git et validation des fonctionnalités. |
+| Membre 2 (ETU 2) | CRUD, authentification, interfaces, maquettes, tests et documentation du projet. |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** Niveau 1 fonctionnel : authentification, rôles, gestion des clients, base SQLite reproductible, interfaces principales et validation automatisée.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Concilier les règles métier avec les contraintes SQLite, organiser les droits sur chaque route et conserver une validation claire côté serveur comme dans l’interface.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une route reçoit une requête HTTP, le contrôleur vérifie les données et les droits, puis consulte SQLite et rend une vue Twig. Les POST qui modifient les données sont protégés contre le CSRF et utilisent une redirection après succès.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Vérifier que l’adaptation des termes « catégories/produits/commandes » aux trajets/départs/réservations correspond bien aux attentes pédagogiques du niveau 2.

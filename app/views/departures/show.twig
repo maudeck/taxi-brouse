@@ -1,0 +1,33 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ departure.ville_depart }} → {{ departure.ville_arrivee }} — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <p><a href="{{ base_url }}departs">← Tous les départs</a></p>
+    <h1>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h1>
+    <dl>
+        <dt>Départ</dt>
+        <dd>{{ departure.date_depart|date('d/m/Y à H:i') }}</dd>
+        <dt>Arrivée prévue</dt>
+        <dd>{{ departure.date_arrivee_prevue|date('d/m/Y à H:i') }}</dd>
+        <dt>Durée indicative</dt>
+        <dd>{{ (departure.duree_minutes // 60) }} h {{ departure.duree_minutes % 60 }} min</dd>
+        <dt>Véhicule</dt>
+        <dd>{{ departure.vehicule_modele }}</dd>
+        <dt>Places disponibles</dt>
+        <dd>{{ places_disponibles }} sur {{ departure.capacite }}</dd>
+        <dt>Prix par place</dt>
+        <dd>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</dd>
+    </dl>
+
+    {% if auth and auth.isManager %}
+        <p><a class="button-link" href="{{ base_url }}departs/{{ departure.id }}/edit">Modifier ce départ</a></p>
+    {% endif %}
+    {% if places_disponibles > 0 %}
+        <p><a class="button-link" href="{{ base_url }}reservations/create?depart_id={{ departure.id }}">Choisir ce départ</a></p>
+    {% else %}
+        <p role="status">Ce départ est complet.</p>
+    {% endif %}
+</div>
+{% endblock %}

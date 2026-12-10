@@ -1,0 +1,80 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ title }} — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <p><a href="{{ base_url }}departs">← Tous les départs</a></p>
+    <h1>{{ title }}</h1>
+    {% if errors.form is defined %}<p class="alert alert-error" role="alert">{{ errors.form }}</p>{% endif %}
+
+    <form method="post" action="{{ departure_id ? base_url ~ 'departs/' ~ departure_id : base_url ~ 'departs' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <p>
+            <label for="trajet_id">Trajet</label><br>
+            <select id="trajet_id" name="trajet_id" required>
+                <option value="">Choisir un trajet</option>
+                {% for trajet in trajets %}
+                    <option value="{{ trajet.id }}" {% if values.trajet_id == trajet.id ~ '' %}selected{% endif %}>
+                        {{ trajet.ville_depart }} → {{ trajet.ville_arrivee }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.trajet_id is defined %}<span role="alert">{{ errors.trajet_id }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="vehicule_id">Véhicule</label><br>
+            <select id="vehicule_id" name="vehicule_id" required>
+                <option value="">Choisir un véhicule</option>
+                {% for vehicule in vehicules %}
+                    <option value="{{ vehicule.id }}" {% if values.vehicule_id == vehicule.id ~ '' %}selected{% endif %}>
+                        {{ vehicule.immatriculation }} — {{ vehicule.modele }} ({{ vehicule.nombre_places }} places)
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.vehicule_id is defined %}<span role="alert">{{ errors.vehicule_id }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="chauffeur_id">Chauffeur</label><br>
+            <select id="chauffeur_id" name="chauffeur_id" required>
+                <option value="">Choisir un chauffeur</option>
+                {% for chauffeur in chauffeurs %}
+                    <option value="{{ chauffeur.id }}" {% if values.chauffeur_id == chauffeur.id ~ '' %}selected{% endif %}>
+                        {{ chauffeur.nom }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.chauffeur_id is defined %}<span role="alert">{{ errors.chauffeur_id }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="date_depart">Date et heure de départ</label><br>
+            <input id="date_depart" name="date_depart" type="datetime-local" required value="{{ values.date_depart }}">
+            {% if errors.date_depart is defined %}<span role="alert">{{ errors.date_depart }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="date_arrivee_prevue">Date et heure d’arrivée prévue</label><br>
+            <input id="date_arrivee_prevue" name="date_arrivee_prevue" type="datetime-local" required value="{{ values.date_arrivee_prevue }}">
+            {% if errors.date_arrivee_prevue is defined %}<span role="alert">{{ errors.date_arrivee_prevue }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="prix_place_ariary">Prix par place (Ar)</label><br>
+            <input id="prix_place_ariary" name="prix_place_ariary" type="number" min="0" step="1" required value="{{ values.prix_place_ariary }}">
+            {% if errors.prix_place_ariary is defined %}<span role="alert">{{ errors.prix_place_ariary }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="capacite">Capacité réservée à ce départ</label><br>
+            <input id="capacite" name="capacite" type="number" min="1" step="1" required value="{{ values.capacite }}">
+            {% if errors.capacite is defined %}<span role="alert">{{ errors.capacite }}</span>{% endif %}
+        </p>
+
+        <button type="submit">Enregistrer le départ</button>
+    </form>
+</div>
+{% endblock %}
