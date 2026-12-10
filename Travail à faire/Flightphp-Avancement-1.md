@@ -31,7 +31,7 @@
 | 6 | Première entité de bout en bout (clients) | En cours | … |
 | 7 | Authentification et rôles | À faire | … |
 | 8 | Maquettes et retours visuels | À faire | … |
-| 9 | Jalon de fin de séance | À faire | … |
+| 9 | Jalon de fin de séance | Terminé | 2026-12-11 |
 
 ---
 
@@ -183,7 +183,7 @@ Nous avons tapé `/clients/1` puis `/clients/2` directement dans l'adresse :
 
 ## Étape 8 : Maquettes et retours visuels
 
-- [x] Croquis ou maquettes des écrans principaux ajoutés au dépôt ([maquettes-clients.svg](maquettes-clients.svg))
+- [x] Croquis ou maquettes des écrans principaux ajoutés au dépôt (dans le dossier travail a faire))
 - [x] Messages de succès et d'erreur présents
 - [x] État « liste vide » présent
 - [x] Indicateur de chargement ou retour après une action
@@ -196,10 +196,14 @@ La maquette utilise le thème sombre actuel : fond `#0f1419`, cartes `#1a2332`, 
 
 ## Étape 9 : Jalon de fin de séance
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
-- [ ] Liste des clients affichée depuis la base
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` expliquant comment installer et lancer le projet
+- [x] Base SQLite créée par script
+- [x] Liste des clients affichée depuis la base
+
+**Vérification finale :**
+
+Le dépôt contient un historique organisé par fonctionnalités et documentation. Le `README.md` explique l’installation, la création de la base et le lancement avec `composer start`. `scripts/init_database.php` crée ou réinitialise `database.sqlite`, applique `schema.sql`, puis importe `seed.sql` uniquement si la table des clients est vide. Les données sont vérifiées depuis l’écran `/clients`, qui affiche les clients actifs lus directement dans SQLite.
 
 **Adresse du dernier commit : …**
 

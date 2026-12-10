@@ -1,14 +1,8 @@
-# Flight PHP Skeleton
+# Taxi-brousse
 
-Official starter for [Flight PHP](https://docs.flightphp.com) — a fast, simple, extensible micro-framework.
+Application web PHP de gestion d’une entreprise de transport routier : clients, réservations, trajets, départs, véhicules, chauffeurs, comptes et rôles.
 
-This repository is what you get from:
-
-```bash
-composer create-project flightphp/skeleton cool-project-name
-```
-
-It is built so **you can write every line yourself**, following one clear application pattern, and so **AI coding tools succeed** when you choose to use them. Same codebase either way.
+Le projet est construit avec **FlightPHP**, **Twig**, **SQLite**, **Dice** et des sessions PHP. Il fournit aussi des tests PHPUnit, une analyse PHPStan et une maquette graphique du parcours clients.
 
 ---
 
@@ -32,29 +26,33 @@ Flight’s **framework APIs** live in the docs and in `vendor/flightphp/core`. T
 
 ---
 
-## Create a project
+## Installation
+
+Prérequis : PHP 8.1 ou supérieur, Composer et l’extension PDO SQLite.
 
 ```bash
-composer create-project flightphp/skeleton cool-project-name
-cd cool-project-name
-```
-
-That step copies `config_sample.php` → `config.php`, `.env.example` → `.env` (when present), creates cache/log dirs, and writes `.runway-config.json` if needed.
-
----
-
-## Quick start
-
-```bash
-# Optional: edit .env or app/config/config.php
+composer install
+cp app/config/config_sample.php app/config/config.php
+php scripts/init_database.php
 composer start
-# → http://localhost:8000
-
-# Sample data (posts table + ActiveRecord example)
-php runway migrate
-# → http://localhost:8000/posts
-# → http://localhost:8000/api/posts
 ```
+
+Puis ouvrir <http://localhost:8000>. L’application utilise `database.sqlite` comme base locale.
+
+Pour recréer entièrement la base avec les données de démonstration :
+
+```bash
+php scripts/init_database.php --reset
+```
+
+La base peut aussi être créée directement avec les scripts SQL :
+
+```bash
+sqlite3 database.sqlite < schema.sql
+sqlite3 database.sqlite < seed.sql
+```
+
+La deuxième commande doit être exécutée une seule fois sur une base vide.
 
 ### Docker
 
