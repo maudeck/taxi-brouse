@@ -149,10 +149,10 @@ Schéma visuel : [image SVG](schema-modele.svg) et [source Mermaid](schema-model
 |---|---|---|---|
 | Liste | [x] | 2026-12-08 | 3960 |
 | Pagination | [x] | 2026-12-08 | 3960 |
-| Détail | [x] | 2026-12-10 | 3960 |
+| Détail | [x] | 2026-12-10 | 4303 |
 | Page 404 pour un identifiant inexistant | [x] | 2026-12-10 | 3960 |
-| Formulaire de création avec validation côté serveur | [x] | 2026-12-08 | 3960 |
-| Modification | [x] | 2026-12-10 | 3960 |
+| Formulaire de création avec validation côté serveur | [x] | 2026-12-08 | 4303 |
+| Modification | [x] | 2026-12-10 | 4303 |
 | Suppression avec confirmation | [x] | 2026-12-10 | 3960 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
@@ -165,15 +165,19 @@ La liste exclut les clients supprimés logiquement et utilise une pagination cô
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription | [x] | 2026-12-10 | … |
+| Connexion avec mot de passe haché | [x] | 2026-12-10 | … |
+| Déconnexion | [x] | 2026-12-10 | … |
+| Protection des pages selon le rôle | [x] | 2026-12-10 | … |
+| Contrôle des droits sur chaque route | [x] | 2026-12-10 | … |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+Nous avons tapé `/clients/1` puis `/clients/2` directement dans l'adresse :
+
+- Visiteur : renvoyé vers la page de connexion.
+- Utilisateur : accès refusé (403).
+- Gestionnaire et administrateur : la page s'affiche.
 
 ---
 

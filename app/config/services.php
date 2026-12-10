@@ -14,6 +14,7 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Utils\Auth;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use Dice\Dice;
@@ -107,7 +108,13 @@ if ($savePath !== null && $savePath !== '') {
 if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
+// Cookie de session non envoyé par les formulaires d'autres sites
+ini_set('session.cookie_samesite', 'Lax');
 $session = new Session($sessionOptions);
+
+// Authentification (a besoin de la base) ; Twig s'en sert pour le menu
+$auth = $db instanceof SimplePdo ? new Auth($db, $session) : null;
+$twig->addGlobal('auth', $auth);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
@@ -124,6 +131,9 @@ $substitutions = [
 
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
+}
+if ($auth instanceof Auth) {
+    $substitutions[Auth::class] = $auth;
 }
 
 $container = $container->addRule('*', [

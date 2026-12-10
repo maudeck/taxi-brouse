@@ -8,9 +8,12 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\AuthController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\ClientController;
+use App\Middleware\AuthenticatedMiddleware;
+use App\Middleware\ManagerMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -22,14 +25,27 @@ $router->group('', function (Router $router) use ($config) {
     if (DatabaseFactory::isEnabled($config)) {
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
-        $router->get('/clients', [ClientController::class, 'index']);
-        $router->get('/clients/create', [ClientController::class, 'create']);
-        $router->post('/clients', [ClientController::class, 'store']);
-        $router->get('/clients/@id:[0-9]+', [ClientController::class, 'show']);
-        $router->get('/clients/@id:[0-9]+/edit', [ClientController::class, 'edit']);
-        $router->post('/clients/@id:[0-9]+', [ClientController::class, 'update']);
-        $router->get('/clients/@id:[0-9]+/delete', [ClientController::class, 'deleteConfirm']);
-        $router->post('/clients/@id:[0-9]+/delete', [ClientController::class, 'delete']);
+        $router->get('/inscription', [AuthController::class, 'registerForm']);
+        $router->post('/inscription', [AuthController::class, 'register']);
+        $router->get('/connexion', [AuthController::class, 'loginForm']);
+        $router->post('/connexion', [AuthController::class, 'login']);
+
+        // Toute personne connectée
+        $router->group('', function (Router $router) {
+            $router->post('/deconnexion', [AuthController::class, 'logout']);
+        }, [AuthenticatedMiddleware::class]);
+
+        // Gestionnaire et administrateur
+        $router->group('/clients', function (Router $router) {
+            $router->get('', [ClientController::class, 'index']);
+            $router->get('/create', [ClientController::class, 'create']);
+            $router->post('', [ClientController::class, 'store']);
+            $router->get('/@id:[0-9]+', [ClientController::class, 'show']);
+            $router->get('/@id:[0-9]+/edit', [ClientController::class, 'edit']);
+            $router->post('/@id:[0-9]+', [ClientController::class, 'update']);
+            $router->get('/@id:[0-9]+/delete', [ClientController::class, 'deleteConfirm']);
+            $router->post('/@id:[0-9]+/delete', [ClientController::class, 'delete']);
+        }, [ManagerMiddleware::class]);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
