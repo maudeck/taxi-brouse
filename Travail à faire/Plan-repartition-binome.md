@@ -29,7 +29,7 @@ Les deux maquettes à suivre pour le parcours de réservation sont [maquette-res
 ## Règles d'exécution en binôme
 
 1. Respecter l'ordre des lots ci-dessous : les lots sont dépendants et alternent entre ETU 3960 puis ETU 4303.
-2. La personne propriétaire implémente le lot, ajoute ou met à jour ses tests, exécute les validations demandées et met à jour le fichier d'avancement correspondant.
+2. La personne propriétaire implémente le lot, ajoute ou met à jour ses tests et exécute les validations demandées. **Le cahier d'avancement se remplit en même temps que le travail, tâche par tâche**, et non uniquement à la fin du lot ou du niveau.
 3. L'autre membre relit le diff, lance les vérifications disponibles et confirme que les critères d'acceptation du lot sont compris. Ne pas cocher une preuve de test manuel ou de testeur extérieur qui n'a pas réellement eu lieu.
 4. Avant le commit, vérifier `git status` et `git diff --check`. Ne sélectionner que les fichiers du lot ; conserver les changements locaux préexistants.
 5. Après chaque lot validé, créer **un commit local** avec le message proposé. Puis passer la main à l'autre membre.
@@ -38,6 +38,14 @@ Les deux maquettes à suivre pour le parcours de réservation sont [maquette-res
 8. Pour chaque lot contenant du PHP, exécuter au minimum `composer check` (`composer test` et `composer analyse`). Pour les vues, compiler/rendre les templates ; pour le parcours navigateur, faire le test manuel décrit et noter le résultat.
 9. Utiliser des requêtes préparées, validation serveur, jetons CSRF, contrôle des rôles et échappement Twig. Les changements de données doivent suivre POST/Redirect/GET.
 10. Une défaillance de validation bloque le commit du lot : la corriger ou noter explicitement le blocage, sans déclarer la tâche terminée.
+
+### Mise à jour des fichiers d'avancement pendant le travail
+
+- Dès qu'une fonction d'un lot est terminée et vérifiée, mettre à jour la ligne correspondante dans `Flightphp-Avancement-2.md`, `Flightphp-Avancement-3-1.md` ou `Flightphp-Avancement-3-2.md` : cocher `[x]`, inscrire la date réelle et l'ETU qui l'a réalisée. Si elle est commencée mais pas encore vérifiée, la laisser non cochée et préciser `En cours` dans le statut de l'étape lorsque le tableau le permet.
+- Ne jamais attendre la fin d'un niveau pour reporter les tâches déjà terminées ; ne jamais cocher une fonction simplement parce qu'elle est prévue dans un lot.
+- Compléter au fil des décisions les justifications, règles métier, seuils et explications demandés sous les tableaux. Ajouter les résultats de tests et de démonstration seulement après leur exécution réelle.
+- Renseigner la section « Usage de l'IA » au moment des usages concernés. Les deux membres doivent comprendre, tester et pouvoir expliquer le code généré avant de déclarer la tâche achevée.
+- À la fin du lot, relire ensemble le cahier pour vérifier que ses cases, dates, auteurs, statuts et preuves correspondent exactement au code livré ; inclure sa mise à jour dans le commit du lot.
 
 ### Modèle de commit
 
@@ -341,7 +349,7 @@ Chaque lot garde une alternance stricte et se termine par un commit local avant 
 [ ] Les tests couvrent le comportement accepté.
 [ ] composer check passe pour les changements PHP.
 [ ] Les vues Twig et le parcours navigateur sont vérifiés si concernés.
-[ ] Le suivi de niveau correspondant reflète uniquement ce qui a réellement été fait.
+[ ] Le suivi de niveau a été mis à jour au fil du travail et reflète uniquement ce qui a réellement été fait.
 [ ] git diff --check passe.
 [ ] git status et le diff ne contiennent aucun changement étranger au lot.
 [ ] Un commit local avec le message du lot est créé.
