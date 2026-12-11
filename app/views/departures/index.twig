@@ -1,75 +1,130 @@
 {% extends 'layout.twig' %}
 
 {% block title %}Départs — Taxi-brousse{% endblock %}
+{% block main_class %} departures-main{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Départs disponibles</h1>
-    <p>Choisissez votre trajet et votre heure de départ.</p>
-
-    {% if auth and auth.isManager %}
-        <p><a href="{{ base_url }}departs/create">Ajouter un départ</a></p>
-    {% endif %}
-
-    <form method="get" action="{{ base_url }}departs" data-debounce-search>
-        <label for="departure-search">Rechercher une ville</label>
-        <input id="departure-search" type="search" name="q" value="{{ filters.q }}" maxlength="200">
-
-        <label for="departure-date-from">À partir du</label>
-        <input id="departure-date-from" type="date" name="date_from" value="{{ filters.date_from }}">
-        <label for="departure-date-to">Jusqu'au</label>
-        <input id="departure-date-to" type="date" name="date_to" value="{{ filters.date_to }}">
-
-        <label for="departure-availability">Places</label>
-        <select id="departure-availability" name="availability">
-            <option value="" {{ filters.availability == '' ? 'selected' : '' }}>Toutes les disponibilités</option>
-            <option value="available" {{ filters.availability == 'available' ? 'selected' : '' }}>Avec des places</option>
-            <option value="full" {{ filters.availability == 'full' ? 'selected' : '' }}>Complet</option>
-        </select>
-
-        <label for="departure-sort">Trier par</label>
-        <select id="departure-sort" name="sort">
-            <option value="date" {{ filters.sort == 'date' ? 'selected' : '' }}>Date</option>
-            <option value="route" {{ filters.sort == 'route' ? 'selected' : '' }}>Trajet</option>
-            <option value="price" {{ filters.sort == 'price' ? 'selected' : '' }}>Prix</option>
-            <option value="availability" {{ filters.sort == 'availability' ? 'selected' : '' }}>Places disponibles</option>
-        </select>
-        <label for="departure-direction">Ordre</label>
-        <select id="departure-direction" name="direction">
-            <option value="asc" {{ filters.direction == 'asc' ? 'selected' : '' }}>Croissant</option>
-            <option value="desc" {{ filters.direction == 'desc' ? 'selected' : '' }}>Décroissant</option>
-        </select>
-        <button type="submit">Filtrer</button>
-        <a href="{{ base_url }}departs">Effacer les filtres</a>
-    </form>
-
-    {% if departures is empty %}
-        <p role="status">Aucun départ ne correspond à ces critères. Modifiez ou effacez les filtres.</p>
-    {% else %}
-        <p class="muted">{{ total }} départ(s)</p>
-        <div class="departure-list">
-            {% for departure in departures %}
-                <article class="departure-card">
-                    <div>
-                        <h2>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h2>
-                        <p>{{ departure.date_depart|date('d/m/Y à H:i') }} — {{ departure.date_arrivee_prevue|date('H:i') }}</p>
-                        <p>{{ departure.places_disponibles }} place(s) disponible(s) sur {{ departure.capacite }}</p>
-                    </div>
-                    <div>
-                        <p class="price">{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar / place</p>
-                        <a class="button-link" href="{{ base_url }}departs/{{ departure.id }}">Voir le départ</a>
-                    </div>
-                </article>
-            {% endfor %}
+<section class="departures-page">
+    <div class="page-header departures-header">
+        <div>
+            <p class="eyebrow">Votre prochain voyage commence ici</p>
+            <h1>Départs disponibles</h1>
+            <p class="page-intro">Comparez les horaires, les places et les tarifs pour trouver le trajet qui vous convient.</p>
         </div>
-    {% endif %}
+        {% if auth and auth.isManager %}
+            <a class="btn" href="{{ base_url }}departs/create">Ajouter un départ</a>
+        {% endif %}
+    </div>
+
+    <section class="card departure-filters" aria-labelledby="departure-filter-title">
+        <div class="section-heading">
+            <div>
+                <h2 id="departure-filter-title">Trouver un départ</h2>
+                <p class="muted">Affinez les résultats selon votre trajet et vos disponibilités.</p>
+            </div>
+        </div>
+        <form class="departure-filter-form" method="get" action="{{ base_url }}departs" data-debounce-search>
+            <div class="departure-filter-grid">
+                <div class="filter-field filter-search">
+                    <label for="departure-search">Ville de départ ou d’arrivée</label>
+                    <input id="departure-search" type="search" name="q" value="{{ filters.q }}" maxlength="200" placeholder="Ex. Antananarivo">
+                </div>
+                <div class="filter-field">
+                    <label for="departure-date-from">À partir du</label>
+                    <input id="departure-date-from" type="date" name="date_from" value="{{ filters.date_from }}">
+                </div>
+                <div class="filter-field">
+                    <label for="departure-date-to">Jusqu’au</label>
+                    <input id="departure-date-to" type="date" name="date_to" value="{{ filters.date_to }}">
+                </div>
+                <div class="filter-field">
+                    <label for="departure-availability">Disponibilité</label>
+                    <select id="departure-availability" name="availability">
+                        <option value="" {{ filters.availability == '' ? 'selected' : '' }}>Toutes</option>
+                        <option value="available" {{ filters.availability == 'available' ? 'selected' : '' }}>Places disponibles</option>
+                        <option value="full" {{ filters.availability == 'full' ? 'selected' : '' }}>Complet</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="departure-sort">Trier par</label>
+                    <select id="departure-sort" name="sort">
+                        <option value="date" {{ filters.sort == 'date' ? 'selected' : '' }}>Date</option>
+                        <option value="route" {{ filters.sort == 'route' ? 'selected' : '' }}>Trajet</option>
+                        <option value="price" {{ filters.sort == 'price' ? 'selected' : '' }}>Prix</option>
+                        <option value="availability" {{ filters.sort == 'availability' ? 'selected' : '' }}>Places restantes</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="departure-direction">Ordre</label>
+                    <select id="departure-direction" name="direction">
+                        <option value="asc" {{ filters.direction == 'asc' ? 'selected' : '' }}>Croissant</option>
+                        <option value="desc" {{ filters.direction == 'desc' ? 'selected' : '' }}>Décroissant</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn">Rechercher</button>
+                {% if filters.q or filters.date_from or filters.date_to or filters.availability or filters.sort != 'date' or filters.direction != 'asc' %}
+                    <a class="btn btn-secondary" href="{{ base_url }}departs">Effacer les filtres</a>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+
+    <section class="departure-results" aria-labelledby="departure-results-title">
+        <div class="results-heading">
+            <div>
+                <h2 id="departure-results-title">Les prochains départs</h2>
+                <p class="muted">{{ total }} résultat(s) trouvé(s)</p>
+            </div>
+            {% if last_page > 1 %}
+                <span class="muted">Page {{ page }} sur {{ last_page }}</span>
+            {% endif %}
+        </div>
+
+        {% if departures is empty %}
+            <div class="card empty-state">
+                <strong>Aucun départ trouvé</strong>
+                <p>Essayez d’autres villes ou dates, ou effacez les filtres pour voir tous les départs disponibles.</p>
+                <a class="btn btn-secondary" href="{{ base_url }}departs">Voir tous les départs</a>
+            </div>
+        {% else %}
+            <div class="departure-list">
+                {% for departure in departures %}
+                    <article class="departure-card">
+                        <div class="departure-route">
+                            <span class="route-label">Trajet</span>
+                            <h3>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h3>
+                            <p class="departure-time">
+                                <span>{{ departure.date_depart|date('d/m/Y') }}</span>
+                                <span aria-hidden="true">·</span>
+                                <time datetime="{{ departure.date_depart|date('c') }}">{{ departure.date_depart|date('H:i') }}</time>
+                                <span aria-hidden="true">–</span>
+                                <time datetime="{{ departure.date_arrivee_prevue|date('c') }}">{{ departure.date_arrivee_prevue|date('H:i') }}</time>
+                            </p>
+                        </div>
+                        <div class="departure-availability">
+                            <span class="badge {{ departure.places_disponibles > 0 ? 'badge-success' : 'badge-warning' }}">
+                                {{ departure.places_disponibles > 0 ? 'Places disponibles' : 'Complet' }}
+                            </span>
+                            <p>{{ departure.places_disponibles }} place(s) sur {{ departure.capacite }}</p>
+                        </div>
+                        <div class="departure-booking">
+                            <p class="price">{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} <span>Ar / place</span></p>
+                            <a class="btn" href="{{ base_url }}departs/{{ departure.id }}">{{ departure.places_disponibles > 0 ? 'Choisir ce départ' : 'Voir le départ' }}</a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
 
     {% if last_page > 1 %}
-        <nav aria-label="Pagination des départs">
+        <nav class="pagination" aria-label="Pagination des départs">
             {% if previous_url %}<a href="{{ previous_url }}">Précédent</a>{% endif %}
             <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
             {% if next_url %}<a href="{{ next_url }}">Suivant</a>{% endif %}
         </nav>
     {% endif %}
-</div>
+</section>
 {% endblock %}
