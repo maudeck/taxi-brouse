@@ -5,6 +5,11 @@
 {% block main_class %} profile-main{% endblock %}
 
 {% block body %}
+    {% set breadcrumbs = [
+        {label: 'Accueil', url: base_url},
+        {label: 'Mon profil'}
+    ] %}
+    {% include '_breadcrumbs.twig' %}
     <div class="page-header">
         <div>
             <p class="eyebrow">Mon compte</p>

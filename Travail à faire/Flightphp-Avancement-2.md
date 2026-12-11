@@ -43,7 +43,7 @@
 | 5 | Suppression logique et suppression définitive | En cours | … |
 | 6 | Tableau de bord | À faire | … |
 | 7 | Profil et paramètres | Terminé | 2026-12-11 |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
+| 8 | Navigation et retours à l'utilisateur | Terminé | 2026-12-11 |
 | 9 | Design finalisé | À faire | … |
 | 10 | Jalon final et démonstration | À faire | … |
 
@@ -207,15 +207,15 @@ ORDER BY jour
 
 ## Étape 8 : Navigation et retours à l'utilisateur
 
-- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
-- [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Message de succès et d'erreur après chaque action
-- [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] État « liste vide » avec consigne
-- [ ] Aucune trace technique affichée à l'utilisateur
-- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
+- [x] Fil d'Ariane sur les écrans de détail et de formulaire
+- [x] Retour arrière et rafraîchissement sans perte de contexte
+- [x] Message de succès et d'erreur après chaque action
+- [x] Indicateur de chargement ou retour visuel après une action
+- [x] État « liste vide » avec consigne
+- [x] Aucune trace technique affichée à l'utilisateur
+- [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** …
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** Les tests automatisés vérifient la conservation des filtres dans les liens de pagination des départs et réservations. Les formulaires suivent une redirection après succès ; un contrôle visuel authentifié avec le navigateur reste à faire par le binôme.
 
 ---
 
@@ -294,6 +294,7 @@ Une ligne par séance de travail.
 | 2026-12-10 | Séance de travail | Niveau 1 : authentification, rôles, CRUD clients, maquettes et test final | Préparer les fonctionnalités du niveau 2 | Aucun blocage majeur |
 | 2026-12-11 | Séance de travail | Jalon niveau 1, script SQLite, README et suivi niveau 2 | Implémenter les étapes du niveau 2 selon la présentation du contexte | Aucune difficulté bloquante |
 | 2026-12-11 | Séance de travail | Niveau 2, étape 3 : recherche, filtres, tri et pagination des départs/réservations ; tests automatisés réussis | Relecture par ETU 4303 et vérification manuelle dans un navigateur | Aucun blocage technique |
+| 2026-12-11 | Séance de travail | Niveau 2, étape 8 : fils d’Ariane, retours visuels, états vides, retours après actions et réponses d’erreur sans traces techniques ; tests automatisés réussis | Relecture par le binôme et contrôle visuel authentifié | Aucun blocage technique |
 
 ---
 

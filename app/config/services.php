@@ -19,7 +19,6 @@ use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use Dice\Dice;
 use flight\database\SimplePdo;
-use flight\debug\tracy\TracyExtensionLoader;
 use flight\Engine;
 use flight\Session;
 use Tracy\Debugger;
@@ -44,12 +43,10 @@ if ($config->isDebug()) {
 } else {
     Debugger::enable(Debugger::Production);
 }
+// The debug toolbar exposes request and database details in the rendered page.
+Debugger::$showBar = false;
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
-
-if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
-    new TracyExtensionLoader($app);
-}
 
 // ---------------------------------------------------------------------------
 // Database (SimplePdo) — optional if driver is empty

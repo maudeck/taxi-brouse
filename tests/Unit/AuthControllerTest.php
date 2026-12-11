@@ -71,6 +71,10 @@ class AuthControllerTest extends TestCase
         $this->assertNotSame('motdepasse1', $row['mot_de_passe_hash']);
         $this->assertTrue(password_verify('motdepasse1', (string) $row['mot_de_passe_hash']));
         $this->assertNotNull($this->auth->user());
+        $this->assertSame(
+            'Votre compte a été créé et vous êtes connecté.',
+            $this->session->get('auth_flash_success')
+        );
     }
 
     /**
@@ -125,6 +129,7 @@ class AuthControllerTest extends TestCase
         $this->assertNotNull($user);
         $this->assertSame($id, $user['id']);
         $this->assertNotSame($oldSessionId, $this->session->id());
+        $this->assertSame('Connexion réussie. Bienvenue.', $this->session->get('auth_flash_success'));
     }
 
     public function testLoginRejectsWrongPassword(): void
@@ -150,15 +155,19 @@ class AuthControllerTest extends TestCase
         $this->post(['csrf_token' => $this->auth->csrfToken()])->logout();
 
         $this->assertNull($this->auth->user());
-        $this->assertSame([], $this->session->getAll());
+        $this->assertSame('Vous êtes déconnecté.', $this->session->get('auth_flash_success'));
     }
 
     public function testLogoutRequiresCsrfToken(): void
     {
         $this->auth->login($this->addUser('aina@example.test', 'utilisateur'));
-        $this->post([])->logout();
+        $this->post([], 403)->logout();
 
         $this->assertNotNull($this->auth->user());
+        $this->assertSame(
+            'La déconnexion n’a pas été effectuée. Rechargez la page et réessayez.',
+            $this->session->get('auth_flash_error')
+        );
     }
 
     /**
@@ -199,7 +208,13 @@ class AuthControllerTest extends TestCase
             );
         }
 
-        return new AuthController($app, $this->db, $this->auth, new Config(['app' => ['base_url' => '/']]));
+        return new AuthController(
+            $app,
+            $this->db,
+            $this->auth,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
     }
 
     /**

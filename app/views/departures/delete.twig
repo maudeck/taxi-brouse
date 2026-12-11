@@ -4,6 +4,13 @@
 
 {% block body %}
 <div class="card">
+    {% set breadcrumbs = [
+        {label: 'Accueil', url: base_url},
+        {label: 'Départs', url: base_url ~ 'departs'},
+        {label: departure.ville_depart ~ ' → ' ~ departure.ville_arrivee, url: base_url ~ 'departs/' ~ departure.id},
+        {label: 'Archiver'}
+    ] %}
+    {% include '_breadcrumbs.twig' %}
     <h1>Archiver le départ</h1>
     <p>Voulez-vous archiver le départ <strong>{{ departure.ville_depart }} → {{ departure.ville_arrivee }}</strong> du {{ departure.date_depart|date('d/m/Y à H:i') }} ? L’historique des réservations sera conservé. Un départ avec des réservations en attente ou validées ne peut pas être archivé.</p>
 

@@ -5,7 +5,12 @@
 
 {% block body %}
 <div class="card">
-    <p><a href="{{ base_url }}departs">← Tous les départs</a></p>
+    {% set breadcrumbs = [
+        {label: 'Accueil', url: base_url},
+        {label: 'Départs', url: base_url ~ 'departs'},
+        {label: title}
+    ] %}
+    {% include '_breadcrumbs.twig' %}
     <h1>{{ title }}</h1>
     {% if errors.form is defined %}<p class="alert alert-error" role="alert">{{ errors.form }}</p>{% endif %}
 

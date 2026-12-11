@@ -8,6 +8,7 @@ use App\Utils\Auth;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
 use PDOException;
 
 /**
@@ -28,17 +29,21 @@ class AuthController
     /** @var Auth */
     private $auth;
 
+    /** @var Session */
+    private $session;
+
     /** @var Config */
     private $config;
 
     /**
      * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Auth $auth, Config $config)
+    public function __construct(Engine $app, SimplePdo $db, Auth $auth, Session $session, Config $config)
     {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
+        $this->session = $session;
         $this->config = $config;
     }
 
@@ -103,6 +108,7 @@ class AuthController
         }
 
         $this->auth->login((int) $this->db->lastInsertId());
+        $this->session->set('auth_flash_success', 'Votre compte a été créé et vous êtes connecté.');
         $this->redirect();
     }
 
@@ -132,6 +138,7 @@ class AuthController
             return;
         }
 
+        $this->session->set('auth_flash_success', 'Connexion réussie. Bienvenue.');
         $this->redirect();
     }
 
@@ -139,6 +146,10 @@ class AuthController
     {
         if ($this->auth->isCsrfValid($this->input('csrf_token'))) {
             $this->auth->logout();
+            $this->session->set('auth_flash_success', 'Vous êtes déconnecté.');
+        } else {
+            $this->app->response()->status(403);
+            $this->session->set('auth_flash_error', 'La déconnexion n’a pas été effectuée. Rechargez la page et réessayez.');
         }
 
         $this->redirect();

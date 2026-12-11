@@ -4,6 +4,12 @@
 
 {% block body %}
 <div class="card">
+    {% set breadcrumbs = [
+        {label: 'Accueil', url: base_url},
+        {label: 'Clients', url: base_url ~ 'clients'},
+        {label: client.nom}
+    ] %}
+    {% include '_breadcrumbs.twig' %}
     <h1>{{ client.nom }}</h1>
     <dl>
         <dt>Téléphone</dt>
