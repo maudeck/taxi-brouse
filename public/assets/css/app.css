@@ -159,6 +159,11 @@ header {
     border-bottom: 1px solid var(--border);
 }
 
+.site-header {
+    min-height: 76px;
+    padding-inline: max(1.5rem, calc((100vw - 1200px) / 2));
+}
+
 header .brand {
     font-family: var(--font-serif);
     font-size: 1.25rem;
@@ -172,15 +177,16 @@ header .brand:hover {
     color: var(--accent);
 }
 
-header nav {
+.primary-nav {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.25rem;
     font-size: 0.95rem;
     margin-left: auto;
 }
 
-header nav a {
+.primary-nav a {
     color: var(--muted);
     font-weight: 500;
     padding: 0.4rem 0.8rem;
@@ -188,13 +194,13 @@ header nav a {
     transition: background 0.15s, color 0.15s;
 }
 
-header nav a:hover {
+.primary-nav a:hover {
     background: var(--accent-soft);
     color: var(--accent);
     text-decoration: none;
 }
 
-header nav a[aria-current="page"] {
+.primary-nav a[aria-current="page"] {
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 700;
@@ -207,46 +213,6 @@ header nav a[aria-current="page"] {
     margin-left: auto;
 }
 
-.app-layout {
-    display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: 1.5rem;
-    width: min(1200px, 100%);
-    margin: 0 auto;
-    padding: 1.5rem;
-}
-
-.sidebar {
-    align-self: start;
-    position: sticky;
-    top: 5rem;
-    padding: 0.75rem;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-}
-
-.sidebar nav {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
-.sidebar nav a {
-    padding: 0.65rem 0.8rem;
-    color: var(--muted);
-    border-radius: var(--radius-sm);
-    font-weight: 600;
-}
-
-.sidebar nav a:hover {
-    color: var(--accent);
-    background: var(--accent-soft);
-    text-decoration: none;
-}
-
-.app-main,
 .public-main {
     width: 100%;
     max-width: 960px;
@@ -254,10 +220,7 @@ header nav a[aria-current="page"] {
     padding: 0 1.5rem;
 }
 
-.app-main {
-    margin: 0 auto;
-    padding: 0;
-}
+.departures-main { max-width: 1160px; }
 
 main {
     flex: 1;
@@ -288,6 +251,154 @@ main.narrow { max-width: 560px; }
 }
 
 .page-header h1 { margin: 0; }
+
+.eyebrow {
+    margin-bottom: 0.4rem;
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.page-intro {
+    max-width: 620px;
+    margin-top: 0.6rem;
+    color: var(--muted);
+}
+
+.departures-page { padding-bottom: 2rem; }
+
+.departures-header {
+    align-items: center;
+    margin: 1rem 0 1.5rem;
+}
+
+.departures-header .btn { flex-shrink: 0; }
+
+.departure-filters {
+    padding: 1.25rem 1.5rem;
+}
+
+.section-heading h2,
+.results-heading h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.2rem;
+}
+
+.section-heading p,
+.results-heading p { margin: 0; }
+
+.departure-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.filter-field label { margin-bottom: 0.45rem; }
+
+.filter-search { grid-column: span 1; }
+
+.filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+.results-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem;
+    margin: 2rem 0 1rem;
+}
+
+.departure-list {
+    display: grid;
+    gap: 0.85rem;
+}
+
+.departure-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 0.55fr) auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.35rem 1.5rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.departure-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+}
+
+.route-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.departure-route h3 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.departure-time {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0.55rem 0 0;
+    color: var(--muted);
+}
+
+.departure-availability p {
+    margin: 0.5rem 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.departure-booking {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.departure-booking .btn { white-space: nowrap; }
+
+.price {
+    margin: 0;
+    color: var(--text);
+    font-size: 1.35rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.price span {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.departures-page .empty-state {
+    padding: 3rem 1.5rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
 
 .toolbar {
     display: flex;
@@ -873,31 +984,67 @@ td.actions-cell button + a { margin-left: 1rem; }
 
 @media (max-width: 768px) {
     header { padding: 0.75rem 1rem; }
-    header nav { margin-left: 0; width: 100%; }
+    .site-header { gap: 0.6rem; }
+    .primary-nav {
+        order: 3;
+        width: 100%;
+        margin-left: 0;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 0.15rem;
+    }
+    .primary-nav a { white-space: nowrap; }
     main { margin: 1.25rem auto; padding: 0 1rem; }
     .account-actions { margin-left: auto; }
-    .app-layout {
-        grid-template-columns: 1fr;
-        gap: 0.75rem;
-        padding: 0.75rem 1rem;
-    }
-    .sidebar {
-        position: static;
-        padding: 0.5rem;
-    }
-    .sidebar nav {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-    .sidebar nav a { padding: 0.5rem 0.65rem; }
-    .app-main,
     .public-main {
         margin: 1.25rem auto;
         padding: 0;
     }
+    .departures-main { padding-inline: 1rem; }
+    .departure-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filter-search { grid-column: 1 / -1; }
+    .departure-card {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 1rem;
+    }
+    .departure-route { grid-column: 1 / -1; }
+    .departure-booking {
+        align-items: flex-end;
+        grid-column: 2;
+        grid-row: 2;
+    }
+    .departure-availability {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    .departures-header { align-items: flex-start; }
     .booking-layout { grid-template-columns: 1fr; }
     .ticket { position: static; }
     .stepper li { font-size: 0.75rem; }
+}
+
+@media (max-width: 480px) {
+    .account-actions { gap: 0.5rem; }
+    .account-actions .muted { display: none; }
+    .departure-filter-grid { grid-template-columns: 1fr; }
+    .filter-search { grid-column: auto; }
+    .departure-card {
+        grid-template-columns: 1fr;
+        align-items: start;
+    }
+    .departure-route,
+    .departure-availability,
+    .departure-booking {
+        grid-column: 1;
+        grid-row: auto;
+    }
+    .departure-booking {
+        align-items: stretch;
+        border-top: 1px solid var(--border);
+        padding-top: 0.75rem;
+    }
+    .departure-booking .btn { width: 100%; }
+    .results-heading { align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,53 +8,41 @@
     {% block head %}{% endblock %}
 </head>
 <body>
-    <header>
+    <header class="site-header">
         <a class="brand" href="{{ base_url }}">Taxi-brousse</a>
+        <nav class="primary-nav" aria-label="Navigation principale">
+            {% if auth and auth.user %}
+                {% if auth.user.role == 'utilisateur' %}
+                <a href="{{ base_url }}">Accueil</a>
+                <a href="{{ base_url }}departs">Réserver</a>
+                <a href="{{ base_url }}destinations">Destinations</a>
+                <a href="{{ base_url }}offres">Offres</a>
+                <a href="{{ base_url }}aide">Aide</a>
+                {% else %}
+                    <a href="{{ base_url }}">Accueil</a>
+                    <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
+                    <a href="{{ base_url }}departs">Départs</a>
+                    <a href="{{ base_url }}reservations">Réservations</a>
+                    <a href="{{ base_url }}clients">Clients</a>
+                    <a href="{{ base_url }}corbeille">Corbeille</a>
+                {% endif %}
+            {% elseif auth %}
+                <a href="{{ base_url }}">Accueil</a>
+                <a href="{{ base_url }}connexion">Connexion</a>
+                <a href="{{ base_url }}inscription">Inscription</a>
+            {% endif %}
+        </nav>
         {% if auth and auth.user %}
             <div class="account-actions">
-                <span class="muted">Bonjour {{ auth.user.nom }}</span>
+                <span class="muted">{{ auth.user.nom }}</span>
                 <form method="post" action="{{ base_url }}deconnexion">
                     <input type="hidden" name="csrf_token" value="{{ auth.csrfToken }}">
-                    <button type="submit">Déconnexion</button>
+                    <button type="submit" class="btn-secondary">Déconnexion</button>
                 </form>
             </div>
-        {% else %}
-            <nav aria-label="Navigation principale">
-                <a href="{{ base_url }}">Accueil</a>
-                {% if auth %}
-                    <a href="{{ base_url }}connexion">Connexion</a>
-                    <a href="{{ base_url }}inscription">Inscription</a>
-                {% endif %}
-            </nav>
         {% endif %}
     </header>
-    {% if auth and auth.user %}
-        <div class="app-layout">
-            <aside class="sidebar">
-                <nav aria-label="Navigation principale">
-                    {% if auth.user.role == 'utilisateur' %}
-                        <a href="{{ base_url }}">Accueil</a>
-                        <a href="{{ base_url }}departs">Réserver</a>
-                        <a href="{{ base_url }}destinations">Destinations</a>
-                        <a href="{{ base_url }}offres">Offres</a>
-                        <a href="{{ base_url }}aide">Aide</a>
-                    {% else %}
-                        <a href="{{ base_url }}">Accueil</a>
-<<<<<<< Updated upstream
-                        <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
-=======
->>>>>>> Stashed changes
-                        <a href="{{ base_url }}departs">Départs</a>
-                        <a href="{{ base_url }}reservations">Réservations</a>
-                        <a href="{{ base_url }}clients">Clients</a>
-                        <a href="{{ base_url }}corbeille">Corbeille</a>
-                    {% endif %}
-                </nav>
-            </aside>
-            <main class="app-main">
-    {% else %}
-            <main class="public-main">
-    {% endif %}
+    <main class="public-main{% block main_class %}{% endblock %}">
                 {% if flash_success is defined and flash_success %}
                     <p class="alert alert-success" role="status">{{ flash_success }}</p>
                 {% endif %}
@@ -63,10 +51,7 @@
                 {% endif %}
                 {% block body %}{% endblock %}
                 <p id="action-status" class="loading-indicator" role="status" aria-live="polite" hidden>Traitement en cours…</p>
-            </main>
-    {% if auth and auth.user %}
-        </div>
-    {% endif %}
+    </main>
     <script nonce="{{ csp_nonce }}">
         var searchTimers = new WeakMap();
         document.addEventListener('submit', function (event) {
