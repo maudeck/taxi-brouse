@@ -12,6 +12,7 @@ use App\Controller\AuthController;
 use App\Controller\DepartureController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\ReservationController;
 use App\Controller\ClientController;
 use App\Middleware\AuthenticatedMiddleware;
 use App\Middleware\ManagerMiddleware;
@@ -61,6 +62,17 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/@id:[0-9]+/edit', [DepartureController::class, 'edit']);
             $router->post('/@id:[0-9]+', [DepartureController::class, 'update']);
         }, [ManagerMiddleware::class]);
+
+        // Le contrôleur vérifie en plus à qui appartient la réservation
+        $router->group('/reservations', function (Router $router) {
+            $router->get('', [ReservationController::class, 'index']);
+            $router->get('/create', [ReservationController::class, 'create']);
+            $router->post('', [ReservationController::class, 'store']);
+            $router->get('/@id:[0-9]+', [ReservationController::class, 'show']);
+            $router->get('/@id:[0-9]+/edit', [ReservationController::class, 'edit']);
+            $router->post('/@id:[0-9]+', [ReservationController::class, 'update']);
+            $router->post('/@id:[0-9]+/statut', [ReservationController::class, 'changeStatus']);
+        }, [AuthenticatedMiddleware::class]);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);

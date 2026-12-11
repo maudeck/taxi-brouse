@@ -71,22 +71,28 @@ Les tables existaient déjà dans `schema.sql` ; cette étape les exploite sans 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 2026-12-11 | … |
+| Création d'une commande avec plusieurs lignes | [x] | 2026-12-11 | … |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 2026-12-11 | … |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 2026-12-11 | … |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 2026-12-11 | … |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 2026-12-11 | … |
+| Un utilisateur ne modifie que ses propres commandes | [x] | 2026-12-11 | … |
+| Annulation d'une commande par le gestionnaire | [x] | 2026-12-11 | … |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-…
+Le total est la somme des lignes : nombre de places × prix unitaire.
+Il est recalculé à chaque affichage, donc toujours juste.
+Le prix est copié pour que le total ne change pas si le tarif du départ change plus tard.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
-…
+Un utilisateur a ouvert `/reservations/1`, qui appartient à un autre :
+
+- Voir, modifier ou annuler : accès refusé (403).
+- Sa liste n'affiche que ses propres réservations.
+- Le gestionnaire voit toutes les réservations.
 
 ---
 

@@ -1,0 +1,71 @@
+{% extends 'layout.twig' %}
+
+{% set title = reservation ? 'Modifier la réservation n° ' ~ reservation.id : 'Nouvelle réservation' %}
+
+{% block title %}{{ title }} — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <p><a href="{{ base_url }}reservations">← Toutes les réservations</a></p>
+    <h1>{{ title }}</h1>
+    {% if errors.form is defined %}<p class="alert alert-error" role="alert">{{ errors.form }}</p>{% endif %}
+
+    {% if departures is empty %}
+        <p role="status">Aucun départ disponible pour le moment.</p>
+    {% else %}
+    <form method="post" action="{{ reservation ? base_url ~ 'reservations/' ~ reservation.id : base_url ~ 'reservations' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        {% if ask_client %}
+            <p>
+                <label for="client_id">Client</label><br>
+                <select id="client_id" name="client_id" required>
+                    <option value="">Choisir un client</option>
+                    {% for client in clients %}
+                        <option value="{{ client.id }}" {% if values.client_id == client.id ~ '' %}selected{% endif %}>
+                            {{ client.nom }} — {{ client.telephone }}
+                        </option>
+                    {% endfor %}
+                </select>
+                {% if errors.client_id is defined %}<span role="alert">{{ errors.client_id }}</span>{% endif %}
+            </p>
+        {% endif %}
+
+        {% if ask_phone %}
+            <p>
+                <label for="telephone">Votre téléphone</label><br>
+                <input id="telephone" name="telephone" type="tel" maxlength="30" required value="{{ values.telephone }}">
+                {% if errors.telephone is defined %}<span role="alert">{{ errors.telephone }}</span>{% endif %}
+            </p>
+        {% endif %}
+
+        <p>Indiquez le nombre de places pour un ou plusieurs départs.</p>
+        {% if errors.places is defined %}<p class="alert alert-error" role="alert">{{ errors.places }}</p>{% endif %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Départ</th>
+                    <th scope="col">Prix par place</th>
+                    <th scope="col">Places libres</th>
+                    <th scope="col">Places</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for departure in departures %}
+                    <tr>
+                        <td><label for="places_{{ departure.id }}">{{ departure.ville_depart }} → {{ departure.ville_arrivee }}</label><br>
+                            <span class="muted">{{ departure.date_depart|date('d/m/Y à H:i') }}</span></td>
+                        <td>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</td>
+                        <td>{{ departure.places_libres }}</td>
+                        <td><input id="places_{{ departure.id }}" name="places[{{ departure.id }}]" type="number"
+                                   min="0" max="{{ departure.places_libres }}" value="{{ places[departure.id] ?? 0 }}"></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p><button type="submit">Enregistrer la réservation</button></p>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

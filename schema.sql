@@ -81,25 +81,33 @@ CREATE TABLE IF NOT EXISTS departs (
     FOREIGN KEY (chauffeur_id) REFERENCES chauffeurs(id) ON DELETE RESTRICT
 );
 
--- Une réservation concerne un client, un départ et une ou plusieurs places.
--- Copier le tarif du départ dans prix_unitaire_ariary à la réservation.
--- Total calculé : nombre_places * prix_unitaire_ariary.
+-- Une réservation (commande) regroupe une ou plusieurs lignes.
 -- Annulation par statut : la réservation reste dans l'historique.
 CREATE TABLE IF NOT EXISTS reservations (
     id INTEGER PRIMARY KEY,
     client_id INTEGER NOT NULL,
-    depart_id INTEGER NOT NULL,
     cree_par_id INTEGER NOT NULL,
-    nombre_places INTEGER NOT NULL
-        CHECK (typeof(nombre_places) = 'integer' AND nombre_places > 0),
-    prix_unitaire_ariary INTEGER NOT NULL
-        CHECK (typeof(prix_unitaire_ariary) = 'integer' AND prix_unitaire_ariary >= 0),
     statut TEXT NOT NULL DEFAULT 'en_attente'
         CHECK (statut IN ('en_attente', 'validee', 'effectuee', 'annulee')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE RESTRICT,
-    FOREIGN KEY (depart_id) REFERENCES departs(id) ON DELETE RESTRICT,
     FOREIGN KEY (cree_par_id) REFERENCES utilisateurs(id) ON DELETE RESTRICT
+);
+
+-- Une ligne = un départ et un nombre de places.
+-- Copier le tarif du départ dans prix_unitaire_ariary à l'ajout de la ligne.
+-- Total de la réservation calculé : SUM(nombre_places * prix_unitaire_ariary).
+CREATE TABLE IF NOT EXISTS lignes_reservation (
+    id INTEGER PRIMARY KEY,
+    reservation_id INTEGER NOT NULL,
+    depart_id INTEGER NOT NULL,
+    nombre_places INTEGER NOT NULL
+        CHECK (typeof(nombre_places) = 'integer' AND nombre_places > 0),
+    prix_unitaire_ariary INTEGER NOT NULL
+        CHECK (typeof(prix_unitaire_ariary) = 'integer' AND prix_unitaire_ariary >= 0),
+    UNIQUE (reservation_id, depart_id),
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE RESTRICT,
+    FOREIGN KEY (depart_id) REFERENCES departs(id) ON DELETE RESTRICT
 );
 
 -- Index des relations et de la recherche des places réservées.
@@ -107,7 +115,7 @@ CREATE INDEX IF NOT EXISTS idx_departs_trajet_date ON departs(trajet_id, date_de
 CREATE INDEX IF NOT EXISTS idx_departs_vehicule_date ON departs(vehicule_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_departs_chauffeur_date ON departs(chauffeur_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_reservations_client ON reservations(client_id);
-CREATE INDEX IF NOT EXISTS idx_reservations_depart_statut ON reservations(depart_id, statut);
+CREATE INDEX IF NOT EXISTS idx_lignes_depart ON lignes_reservation(depart_id);
 CREATE INDEX IF NOT EXISTS idx_reservations_createur ON reservations(cree_par_id);
 
 -- Règles métier à implémenter en PHP (non garanties par ces tables) :

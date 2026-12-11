@@ -1,0 +1,318 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Controller\ReservationController;
+use App\Utils\Auth;
+use App\Utils\Config;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\net\Request;
+use flight\net\Response;
+use flight\Session;
+use flight\util\Collection;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Comptes : 1 gestionnaire, 2 et 3 utilisateurs liés aux clients 1 et 2, 4 sans fiche.
+ * Départs : 1 (30 000 Ar, 10 places), 2 (50 000 Ar, 5 places), 3 déjà passé.
+ */
+class ReservationControllerTest extends TestCase
+{
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var int Dernier code HTTP, 0 si aucun */
+    private $status = 0;
+
+    /** @var string Dernière vue affichée */
+    private $view = '';
+
+    /** @var array<string, mixed> */
+    private $viewData = [];
+
+    /** @var string Dernière redirection */
+    private $redirect = '';
+
+    protected function setUp(): void
+    {
+        $this->db = new SimplePdo('sqlite::memory:');
+        $this->db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/schema.sql'));
+        $this->db->exec(
+            "INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, role) VALUES
+                (1, 'Gest', 'g@example.test', 'x', 'gestionnaire'),
+                (2, 'Aina', 'a@example.test', 'x', 'utilisateur'),
+                (3, 'Soa', 's@example.test', 'x', 'utilisateur'),
+                (4, 'Neuf', 'n@example.test', 'x', 'utilisateur');
+             INSERT INTO clients (id, utilisateur_id, nom, telephone) VALUES
+                (1, 2, 'Aina', '0340000001'), (2, 3, 'Soa', '0340000002');
+             INSERT INTO chauffeurs (id, nom, telephone, numero_permis) VALUES (1, 'Rado', '0320000001', 'P1');
+             INSERT INTO vehicules (id, immatriculation, modele, nombre_places) VALUES (1, 'V1', 'Hiace', 15);
+             INSERT INTO trajets (id, ville_depart, ville_arrivee, duree_minutes) VALUES
+                (1, 'Tana', 'Antsirabe', 240), (2, 'Antsirabe', 'Tana', 240);
+             INSERT INTO departs (id, trajet_id, vehicule_id, chauffeur_id, date_depart,
+                date_arrivee_prevue, prix_place_ariary, capacite) VALUES
+                (1, 1, 1, 1, datetime('now', '+1 day'), datetime('now', '+2 days'), 30000, 10),
+                (2, 2, 1, 1, datetime('now', '+3 days'), datetime('now', '+4 days'), 50000, 5),
+                (3, 1, 1, 1, datetime('now', '-2 days'), datetime('now', '-1 day'), 30000, 10);"
+        );
+    }
+
+    public function testStoreCreatesSeveralLinesWithCopiedPrices(): void
+    {
+        $this->controller(2, ['places' => ['1' => '2', '2' => '1']])->store();
+
+        $this->assertSame('/reservations/1', $this->redirect);
+        $this->assertSame([[1, 2, 30000], [2, 1, 50000]], $this->linesOf(1));
+
+        // Le tarif du départ change : le total de la réservation ne bouge pas.
+        $this->db->exec('UPDATE departs SET prix_place_ariary = 99000');
+        $this->controller(2)->show(1);
+        $this->assertSame(110000, $this->viewData['total']);
+    }
+
+    /**
+     * @dataProvider invalidPlaces
+     * @param mixed $places
+     */
+    public function testStoreRejectsInvalidPlacesAndWritesNothing($places): void
+    {
+        $this->controller(2, ['places' => $places])->store();
+
+        $this->assertSame(422, $this->status);
+        $this->assertArrayHasKey('places', $this->viewData['errors']);
+        $this->assertSame(0, $this->rowCount('reservations'));
+        $this->assertSame(0, $this->rowCount('lignes_reservation'));
+    }
+
+    /**
+     * @return array<string, array{0: mixed}>
+     */
+    public function invalidPlaces(): array
+    {
+        return [
+            'rien' => [['1' => '0', '2' => '']],
+            'pas un tableau' => ['1'],
+            'négatif' => [['1' => '-1']],
+            'décimal' => [['1' => '1.5']],
+            'tableau imbriqué' => [['1' => ['1']]],
+            'trop de places' => [['1' => '11']],
+            'deuxième ligne invalide' => [['1' => '1', '2' => '6']],
+            'départ passé' => [['3' => '1']],
+            'départ inconnu' => [['99' => '1']],
+        ];
+    }
+
+    public function testCancelledSeatsBecomeFreeAgain(): void
+    {
+        $this->reserve(2, ['2' => '5']);
+        $this->controller(3, ['places' => ['2' => '1']])->store();
+        $this->assertSame(422, $this->status);
+
+        $this->db->exec("UPDATE reservations SET statut = 'annulee'");
+        $this->controller(3, ['places' => ['2' => '1']])->store();
+        $this->assertSame(2, $this->rowCount('reservations'));
+    }
+
+    public function testUpdateRecalculatesTotalAndKeepsOldPrice(): void
+    {
+        $this->reserve(2, ['1' => '2', '2' => '1']);
+        $this->db->exec('UPDATE departs SET prix_place_ariary = 99000');
+
+        $this->controller(2, ['places' => ['1' => '10', '2' => '0']])->update(1);
+
+        $this->assertSame([[1, 10, 30000]], $this->linesOf(1));
+        $this->controller(2)->show(1);
+        $this->assertSame(300000, $this->viewData['total']);
+    }
+
+    public function testUserCannotTouchSomeoneElsesReservation(): void
+    {
+        $this->reserve(2, ['1' => '2']);
+        foreach (['show', 'edit', 'update', 'changeStatus'] as $action) {
+            $this->controller(3, ['places' => ['1' => '9'], 'statut' => 'annulee'])->$action(1);
+            $this->assertSame(403, $this->status, $action);
+            $this->assertSame('errors/forbidden', $this->view, $action);
+        }
+
+        $this->assertSame([[1, 2, 30000]], $this->linesOf(1));
+        $this->assertSame('en_attente', $this->statusOf(1));
+        $this->controller(3)->index();
+        $this->assertCount(0, $this->viewData['reservations']);
+        $this->controller(1)->index();
+        $this->assertCount(1, $this->viewData['reservations']);
+    }
+
+    public function testUnknownReservationRenders404(): void
+    {
+        $this->controller(2)->show(99);
+        $this->assertSame(404, $this->status);
+    }
+
+    /**
+     * @dataProvider statusChanges
+     */
+    public function testStatusChanges(int $userId, string $from, string $to, bool $allowed): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $this->db->runQuery('UPDATE reservations SET statut = ?', [$from]);
+        $this->controller($userId, ['statut' => $to])->changeStatus(1);
+
+        $this->assertSame($allowed ? $to : $from, $this->statusOf(1));
+        $this->assertSame($allowed ? 0 : 409, $this->status);
+    }
+
+    /**
+     * @return array<string, array{0: int, 1: string, 2: string, 3: bool}>
+     */
+    public function statusChanges(): array
+    {
+        return [
+            'gestionnaire valide' => [1, 'en_attente', 'validee', true],
+            'gestionnaire effectue' => [1, 'validee', 'effectuee', true],
+            'gestionnaire annule' => [1, 'validee', 'annulee', true],
+            'gestionnaire saute une étape' => [1, 'en_attente', 'effectuee', false],
+            'annulée est final' => [1, 'annulee', 'validee', false],
+            'statut inconnu' => [1, 'en_attente', 'x', false],
+            'utilisateur annule avant validation' => [2, 'en_attente', 'annulee', true],
+            'utilisateur annule après validation' => [2, 'validee', 'annulee', false],
+            'utilisateur ne valide pas' => [2, 'en_attente', 'validee', false],
+        ];
+    }
+
+    public function testValidatedReservationIsNotEditable(): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $this->db->exec("UPDATE reservations SET statut = 'validee'");
+        $this->controller(2, ['places' => ['1' => '3']])->update(1);
+
+        $this->assertSame(409, $this->status);
+        $this->assertSame([[1, 1, 30000]], $this->linesOf(1));
+    }
+
+    public function testInvalidCsrfTokenIsRejected(): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $bad = ['csrf_token' => 'faux', 'places' => ['1' => '3'], 'statut' => 'annulee'];
+        $this->controller(2, $bad)->store();
+        $this->assertSame(403, $this->status);
+        $this->controller(2, $bad)->update(1);
+        $this->controller(2, $bad)->changeStatus(1);
+
+        $this->assertSame(1, $this->rowCount('reservations'));
+        $this->assertSame([[1, 1, 30000]], $this->linesOf(1));
+        $this->assertSame('en_attente', $this->statusOf(1));
+    }
+
+    public function testFirstReservationCreatesTheClientRecord(): void
+    {
+        $this->controller(4, ['places' => ['1' => '1'], 'telephone' => 'abc'])->store();
+        $this->assertArrayHasKey('telephone', $this->viewData['errors']);
+
+        $this->reserve(4, ['1' => '1'], ['telephone' => '0341234567']);
+        $client = $this->db->fetchRow('SELECT nom, telephone FROM clients WHERE utilisateur_id = 4');
+        $this->assertNotNull($client);
+        $this->assertSame('Neuf', $client['nom']);
+    }
+
+    public function testManagerMustChooseAClientAndUserCannot(): void
+    {
+        $this->controller(1, ['places' => ['1' => '1']])->store();
+        $this->assertArrayHasKey('client_id', $this->viewData['errors']);
+
+        // Un utilisateur qui envoie client_id réserve quand même pour lui.
+        $this->reserve(2, ['1' => '1'], ['client_id' => '2']);
+        $row = $this->db->fetchRow('SELECT client_id FROM reservations WHERE id = 1');
+        $this->assertNotNull($row);
+        $this->assertSame(1, (int) $row['client_id']);
+    }
+
+    /**
+     * @param array<int|string, string> $places
+     * @param array<string, string> $extra
+     */
+    private function reserve(int $userId, array $places, array $extra = []): void
+    {
+        $this->controller($userId, ['places' => $places] + $extra)->store();
+        $this->assertNotSame('', $this->redirect);
+        $this->redirect = '';
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function controller(int $userId, array $data = []): ReservationController
+    {
+        $this->status = 0;
+        $session = new Session(['start_session' => false, 'test_mode' => true]);
+        $session->set('auth_user_id', $userId);
+        $session->set('auth_csrf_token', 'valid-token');
+
+        $request = $this->getMockBuilder(Request::class)->disableOriginalConstructor()->getMock();
+        $request->data = new Collection($data + ['csrf_token' => 'valid-token']);
+        $request->query = new Collection([]);
+        $response = $this->getMockBuilder(Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['status'])
+            ->getMock();
+        $response->method('status')->willReturnCallback(function (int $code) use ($response): Response {
+            $this->status = $code;
+            return $response;
+        });
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'render', 'redirect', 'response'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->method('response')->willReturn($response);
+        $app->method('render')->willReturnCallback(function (string $view, array $data): void {
+            $this->view = $view;
+            $this->viewData = $data;
+        });
+        $app->method('redirect')->willReturnCallback(function (string $url): void {
+            $this->redirect = $url;
+        });
+
+        return new ReservationController(
+            $app,
+            $this->db,
+            new Auth($this->db, $session),
+            $session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+    }
+
+    /**
+     * @return array<int, array<int, int>>
+     */
+    private function linesOf(int $id): array
+    {
+        $lines = [];
+        $rows = $this->db->fetchAll(
+            'SELECT depart_id, nombre_places, prix_unitaire_ariary FROM lignes_reservation
+             WHERE reservation_id = ? ORDER BY depart_id',
+            [$id]
+        );
+        foreach ($rows as $row) {
+            $lines[] = [(int) $row['depart_id'], (int) $row['nombre_places'], (int) $row['prix_unitaire_ariary']];
+        }
+
+        return $lines;
+    }
+
+    private function statusOf(int $id): string
+    {
+        $row = $this->db->fetchRow('SELECT statut FROM reservations WHERE id = ?', [$id]);
+
+        return $row === null ? '' : (string) $row['statut'];
+    }
+
+    private function rowCount(string $table): int
+    {
+        $row = $this->db->fetchRow('SELECT COUNT(*) AS total FROM ' . $table);
+
+        return $row === null ? 0 : (int) $row['total'];
+    }
+}

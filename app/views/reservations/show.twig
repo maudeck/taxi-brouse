@@ -1,0 +1,61 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Réservation n° {{ reservation.id }} — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <p><a href="{{ base_url }}reservations">← Toutes les réservations</a></p>
+    <h1>Réservation n° {{ reservation.id }}</h1>
+    {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
+
+    <dl>
+        <dt>Client</dt>
+        <dd>{{ reservation.client_nom }}</dd>
+        <dt>Date</dt>
+        <dd>{{ reservation.created_at|date('d/m/Y à H:i') }}</dd>
+        <dt>Statut</dt>
+        <dd>{{ labels[reservation.statut] }}</dd>
+    </dl>
+
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Départ</th>
+                <th scope="col">Places</th>
+                <th scope="col">Prix unitaire</th>
+                <th scope="col">Sous-total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in lines %}
+                <tr>
+                    <td>{{ line.ville_depart }} → {{ line.ville_arrivee }}<br>
+                        <span class="muted">{{ line.date_depart|date('d/m/Y à H:i') }}</span></td>
+                    <td>{{ line.nombre_places }}</td>
+                    <td>{{ line.prix_unitaire_ariary|number_format(0, ',', ' ') }} Ar</td>
+                    <td>{{ line.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="3">Total</th>
+                <td><strong>{{ total|number_format(0, ',', ' ') }} Ar</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    {% if editable %}
+        <p><a class="button-link" href="{{ base_url }}reservations/{{ reservation.id }}/edit">Modifier les places</a></p>
+    {% endif %}
+
+    {% set actions = {'validee': 'Valider', 'effectuee': 'Marquer comme effectuée', 'annulee': 'Annuler la réservation'} %}
+    {% for statut in next_statuses %}
+        <form method="post" action="{{ base_url }}reservations/{{ reservation.id }}/statut">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="statut" value="{{ statut }}">
+            <p><button type="submit">{{ actions[statut] }}</button></p>
+        </form>
+    {% endfor %}
+</div>
+{% endblock %}

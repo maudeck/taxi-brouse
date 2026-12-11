@@ -69,9 +69,15 @@ class DepartureControllerTest extends TestCase
         $this->db->exec(
             'CREATE TABLE reservations (
                 id INTEGER PRIMARY KEY,
-                depart_id INTEGER NOT NULL,
-                nombre_places INTEGER NOT NULL,
                 statut TEXT NOT NULL
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE lignes_reservation (
+                id INTEGER PRIMARY KEY,
+                reservation_id INTEGER NOT NULL,
+                depart_id INTEGER NOT NULL,
+                nombre_places INTEGER NOT NULL
             )'
         );
         $this->db->runQuery(
@@ -91,10 +97,7 @@ class DepartureControllerTest extends TestCase
 
     public function testIndexRendersAvailableUpcomingDepartures(): void
     {
-        $this->db->runQuery(
-            'INSERT INTO reservations (depart_id, nombre_places, statut) VALUES (?, ?, ?)',
-            [1, 2, 'validee']
-        );
+        $this->reserve(2, 'validee');
         $app = $this->app();
         $app->expects($this->once())
             ->method('render')
@@ -111,10 +114,7 @@ class DepartureControllerTest extends TestCase
 
     public function testShowCalculatesAvailableSeats(): void
     {
-        $this->db->runQuery(
-            'INSERT INTO reservations (depart_id, nombre_places, statut) VALUES (?, ?, ?)',
-            [1, 3, 'en_attente']
-        );
+        $this->reserve(3, 'en_attente');
         $app = $this->app();
         $app->expects($this->once())
             ->method('render')
@@ -228,6 +228,42 @@ class DepartureControllerTest extends TestCase
         $this->assertNotNull($departure);
         $this->assertSame(32000, (int) $departure['prix_place_ariary']);
         $this->assertSame(10, (int) $departure['capacite']);
+    }
+
+    public function testUpdateRejectsCapacityBelowReservedSeats(): void
+    {
+        $this->reserve(3, 'validee');
+        $app = $this->app([
+            'csrf_token' => 'valid-token',
+            'trajet_id' => '1',
+            'vehicule_id' => '1',
+            'chauffeur_id' => '1',
+            'date_depart' => $this->futureDate('+2 days'),
+            'date_arrivee_prevue' => $this->futureDate('+2 days +4 hours'),
+            'prix_place_ariary' => '32000',
+            'capacite' => '2',
+        ]);
+        $response = $this->getMockBuilder(Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['status'])
+            ->getMock();
+        $response->expects($this->once())->method('status')->with(422);
+        $app->method('response')->willReturn($response);
+
+        $this->controller($app)->update(1);
+
+        $departure = $this->db->fetchRow('SELECT capacite FROM departs WHERE id = ?', [1]);
+        $this->assertNotNull($departure);
+        $this->assertSame(15, (int) $departure['capacite']);
+    }
+
+    private function reserve(int $seats, string $status): void
+    {
+        $this->db->runQuery('INSERT INTO reservations (statut) VALUES (?)', [$status]);
+        $this->db->runQuery(
+            'INSERT INTO lignes_reservation (reservation_id, depart_id, nombre_places) VALUES (?, 1, ?)',
+            [(int) $this->db->lastInsertId(), $seats]
+        );
     }
 
     private function insertDeparture(): void

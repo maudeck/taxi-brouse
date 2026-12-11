@@ -66,21 +66,32 @@ INSERT INTO departs
 
 -- Les utilisateurs créent leurs réservations ; le gestionnaire saisit au guichet.
 -- Le prix est copié depuis le départ, sans recalcul lors des changements futurs.
-INSERT INTO reservations
-    (id, client_id, depart_id, cree_par_id, nombre_places, prix_unitaire_ariary, statut, created_at) VALUES
-    (1, 1, 1, 3, 2, 30000, 'en_attente', CURRENT_TIMESTAMP),
-    (2, 2, 1, 4, 1, 30000, 'validee', CURRENT_TIMESTAMP),
-    (3, 3, 1, 2, 3, 30000, 'validee', CURRENT_TIMESTAMP),
-    (4, 4, 2, 2, 2, 30000, 'en_attente', CURRENT_TIMESTAMP),
-    (5, 5, 3, 2, 6, 60000, 'validee', CURRENT_TIMESTAMP),
-    (6, 1, 4, 3, 1, 28000, 'effectuee', datetime('now', '-3 days')),
-    (7, 6, 4, 2, 2, 28000, 'effectuee', datetime('now', '-3 days')),
-    (8, 2, 5, 4, 1, 30000, 'annulee', CURRENT_TIMESTAMP),
-    (9, 7, 1, 2, 1, 30000, 'annulee', CURRENT_TIMESTAMP);
+INSERT INTO reservations (id, client_id, cree_par_id, statut, created_at) VALUES
+    (1, 1, 3, 'en_attente', CURRENT_TIMESTAMP),
+    (2, 2, 4, 'validee', CURRENT_TIMESTAMP),
+    (3, 3, 2, 'validee', CURRENT_TIMESTAMP),
+    (4, 4, 2, 'en_attente', CURRENT_TIMESTAMP),
+    (5, 5, 2, 'validee', CURRENT_TIMESTAMP),
+    (6, 1, 3, 'effectuee', datetime('now', '-3 days')),
+    (7, 6, 2, 'effectuee', datetime('now', '-3 days')),
+    (8, 2, 4, 'annulee', CURRENT_TIMESTAMP),
+    (9, 7, 2, 'annulee', CURRENT_TIMESTAMP);
+
+INSERT INTO lignes_reservation
+    (reservation_id, depart_id, nombre_places, prix_unitaire_ariary) VALUES
+    (1, 1, 2, 30000),
+    (2, 1, 1, 30000),
+    (3, 1, 3, 30000),
+    (4, 2, 2, 30000),
+    (5, 3, 6, 60000),
+    (6, 4, 1, 28000),
+    (7, 4, 2, 28000),
+    (8, 5, 1, 30000),
+    (9, 1, 1, 30000);
 
 -- Résultats attendus après import :
 -- 4 comptes, 12 clients (11 actifs), 3 chauffeurs, 3 véhicules,
--- 4 trajets, 6 départs et 9 réservations.
+-- 4 trajets, 6 départs, 9 réservations et 9 lignes.
 -- Places libres par départ (hors réservations annulées) :
 -- départ 1 = 12 ; 2 = 13 ; 3 = 0 ; 4 = 15 ; 5 = 15 ; 6 = 20.
 -- Montant des voyages effectués = 84 000 Ar (ce n'est pas un suivi des paiements).

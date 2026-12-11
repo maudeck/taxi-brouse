@@ -1,0 +1,47 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Réservations — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ auth and auth.isManager ? 'Réservations' : 'Mes réservations' }}</h1>
+    <p><a href="{{ base_url }}reservations/create">Nouvelle réservation</a></p>
+
+    {% if reservations is empty %}
+        <p role="status">Aucune réservation pour le moment.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">N°</th>
+                    <th scope="col">Client</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Lignes</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reservation in reservations %}
+                    <tr>
+                        <td><a href="{{ base_url }}reservations/{{ reservation.id }}">N° {{ reservation.id }}</a></td>
+                        <td>{{ reservation.client_nom }}</td>
+                        <td>{{ reservation.created_at|date('d/m/Y') }}</td>
+                        <td>{{ reservation.nombre_lignes }}</td>
+                        <td>{{ reservation.total_ariary|number_format(0, ',', ' ') }} Ar</td>
+                        <td>{{ labels[reservation.statut] }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if last_page > 1 %}
+        <nav aria-label="Pagination des réservations">
+            {% if page > 1 %}<a href="{{ base_url }}reservations?page={{ page - 1 }}">Précédent</a>{% endif %}
+            <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
+            {% if page < last_page %}<a href="{{ base_url }}reservations?page={{ page + 1 }}">Suivant</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

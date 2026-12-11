@@ -1,0 +1,589 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Utils\Auth;
+use App\Utils\Config;
+use DomainException;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\Session;
+use flight\util\Collection;
+
+/**
+ * Réservations (commandes) et leurs lignes : un départ et un nombre de places.
+ */
+class ReservationController
+{
+    private const PAGE_SIZE = 10;
+
+    private const STATUS_LABELS = [
+        'en_attente' => 'En attente',
+        'validee' => 'Validée',
+        'effectuee' => 'Effectuée',
+        'annulee' => 'Annulée',
+    ];
+
+    /** Changements possibles pour un gestionnaire ; absent = statut final. */
+    private const TRANSITIONS = [
+        'en_attente' => ['validee', 'annulee'],
+        'validee' => ['effectuee', 'annulee'],
+    ];
+
+    /** Départ encore réservable (alias d et t). */
+    private const BOOKABLE = "d.deleted_at IS NULL AND t.deleted_at IS NULL
+        AND d.statut = 'programme' AND d.date_depart > CURRENT_TIMESTAMP";
+
+    /** @var Engine */
+    private $app;
+
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var Auth */
+    private $auth;
+
+    /** @var Session */
+    private $session;
+
+    /** @var Config */
+    private $config;
+
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Auth $auth,
+        Session $session,
+        Config $config
+    ) {
+        $this->app = $app;
+        $this->db = $db;
+        $this->auth = $auth;
+        $this->session = $session;
+        $this->config = $config;
+    }
+
+    public function index(): void
+    {
+        // Un utilisateur ne voit que les réservations de sa fiche client.
+        $where = $this->auth->isManager() ? '' : ' WHERE c.utilisateur_id = ?';
+        $params = $this->auth->isManager() ? [] : [$this->userId()];
+
+        $count = $this->db->fetchRow(
+            'SELECT COUNT(*) AS total FROM reservations r
+             INNER JOIN clients c ON c.id = r.client_id' . $where,
+            $params
+        );
+        $total = $count === null ? 0 : (int) $count['total'];
+        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $requested = filter_var($this->app->request()->query['page'], FILTER_VALIDATE_INT);
+        $page = min(max(1, is_int($requested) ? $requested : 1), $lastPage);
+
+        $reservations = $this->db->fetchAll(
+            'SELECT r.id, r.statut, r.created_at, c.nom AS client_nom,
+                    COUNT(l.id) AS nombre_lignes,
+                    COALESCE(SUM(l.nombre_places * l.prix_unitaire_ariary), 0) AS total_ariary
+             FROM reservations r
+             INNER JOIN clients c ON c.id = r.client_id
+             LEFT JOIN lignes_reservation l ON l.reservation_id = r.id' . $where . '
+             GROUP BY r.id
+             ORDER BY r.id DESC
+             LIMIT ? OFFSET ?',
+            array_merge($params, [self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE])
+        );
+
+        $this->app->render('reservations/index', [
+            'reservations' => $reservations,
+            'labels' => self::STATUS_LABELS,
+            'page' => $page,
+            'last_page' => $lastPage,
+            'flash_success' => $this->consumeFlash(),
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        $reservation = $this->findAllowed($id);
+        if ($reservation !== null) {
+            $this->renderShow($reservation);
+        }
+    }
+
+    public function create(): void
+    {
+        $departId = $this->app->request()->query['depart_id'];
+        $this->renderForm(
+            null,
+            [],
+            ['client_id' => '', 'telephone' => ''],
+            is_string($departId) ? [$departId => '1'] : []
+        );
+    }
+
+    public function store(): void
+    {
+        $data = $this->app->request()->data;
+        $values = [
+            'client_id' => is_string($data['client_id']) ? $data['client_id'] : '',
+            'telephone' => is_string($data['telephone']) ? trim($data['telephone']) : '',
+        ];
+        $places = $this->submittedPlaces();
+
+        if (!$this->auth->isCsrfValid($data['csrf_token'])) {
+            $this->app->response()->status(403);
+            $this->renderForm(null, ['form' => 'Le formulaire a expiré. Veuillez réessayer.'], $values, $places);
+            return;
+        }
+
+        $errors = $this->validateClient($values);
+        if ($errors !== []) {
+            $this->app->response()->status(422);
+            $this->renderForm(null, $errors, $values, $places);
+            return;
+        }
+
+        try {
+            $id = $this->db->transaction(function () use ($values, $places): int {
+                // L'écriture d'abord : elle verrouille la base, les places
+                // libres lues ensuite ne peuvent plus changer.
+                $this->db->runQuery(
+                    'INSERT INTO reservations (client_id, cree_par_id) VALUES (?, ?)',
+                    [$this->resolveClientId($values), $this->userId()]
+                );
+                $id = (int) $this->db->lastInsertId();
+                $this->saveLines($id, $places);
+
+                return $id;
+            });
+        } catch (DomainException $e) {
+            $this->app->response()->status(422);
+            $this->renderForm(null, ['places' => $e->getMessage()], $values, $places);
+            return;
+        }
+
+        $this->redirectTo($id, 'Réservation créée avec succès.');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function edit($id): void
+    {
+        $reservation = $this->findAllowed($id);
+        if ($reservation === null) {
+            return;
+        }
+        if (!$this->isEditable($reservation)) {
+            $this->renderNotEditable($reservation);
+            return;
+        }
+
+        $places = [];
+        foreach ($this->lines((int) $id) as $line) {
+            $places[(int) $line['depart_id']] = (string) $line['nombre_places'];
+        }
+        $this->renderForm($reservation, [], [], $places);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function update($id): void
+    {
+        $reservation = $this->findAllowed($id);
+        if ($reservation === null) {
+            return;
+        }
+        if (!$this->isEditable($reservation)) {
+            $this->renderNotEditable($reservation);
+            return;
+        }
+
+        $places = $this->submittedPlaces();
+        if (!$this->auth->isCsrfValid($this->app->request()->data['csrf_token'])) {
+            $this->app->response()->status(403);
+            $this->renderForm($reservation, ['form' => 'Le formulaire a expiré. Veuillez réessayer.'], [], $places);
+            return;
+        }
+
+        try {
+            $this->db->transaction(function () use ($id, $places): void {
+                // Verrouille la base et revérifie le statut en une seule requête.
+                $locked = $this->db->runQuery(
+                    "UPDATE reservations SET statut = statut WHERE id = ? AND statut = 'en_attente'",
+                    [(int) $id]
+                );
+                if ($locked->rowCount() === 0) {
+                    throw new DomainException('Cette réservation n’est plus modifiable.');
+                }
+                $this->saveLines((int) $id, $places);
+            });
+        } catch (DomainException $e) {
+            $this->app->response()->status(422);
+            $this->renderForm($reservation, ['places' => $e->getMessage()], [], $places);
+            return;
+        }
+
+        $this->redirectTo((int) $id, 'Réservation modifiée avec succès.');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function changeStatus($id): void
+    {
+        $reservation = $this->findAllowed($id);
+        if ($reservation === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        if (!$this->auth->isCsrfValid($data['csrf_token'])) {
+            $this->app->response()->status(403);
+            $this->renderShow($reservation, 'Le formulaire a expiré. Veuillez réessayer.');
+            return;
+        }
+
+        $current = (string) $reservation['statut'];
+        $new = is_string($data['statut']) ? $data['statut'] : '';
+        // « AND statut = ? » : refuse si quelqu'un l'a changé entre-temps.
+        $done = in_array($new, $this->allowedStatuses($current), true)
+            && $this->db->runQuery(
+                'UPDATE reservations SET statut = ? WHERE id = ? AND statut = ?',
+                [$new, (int) $id, $current]
+            )->rowCount() === 1;
+        if (!$done) {
+            $this->app->response()->status(409);
+            $this->renderShow($reservation, 'Ce changement de statut n’est pas autorisé.');
+            return;
+        }
+
+        $this->redirectTo((int) $id, 'Statut mis à jour : ' . self::STATUS_LABELS[$new] . '.');
+    }
+
+    /**
+     * Réservation demandée, ou null après avoir affiché une page 404 ou 403.
+     *
+     * @param string|int $id
+     */
+    private function findAllowed($id): ?Collection
+    {
+        $idNumber = filter_var((string) $id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $reservation = is_int($idNumber) ? $this->db->fetchRow(
+            'SELECT r.id, r.statut, r.created_at, c.nom AS client_nom, c.utilisateur_id
+             FROM reservations r
+             INNER JOIN clients c ON c.id = r.client_id
+             WHERE r.id = ?',
+            [$idNumber]
+        ) : null;
+
+        if ($reservation === null) {
+            $this->app->response()->status(404);
+            $this->app->render('reservations/not_found', []);
+            return null;
+        }
+
+        // Règle de propriété : la sienne, ou être gestionnaire.
+        $isOwner = $reservation['utilisateur_id'] !== null
+            && (int) $reservation['utilisateur_id'] === $this->userId();
+        if (!$isOwner && !$this->auth->isManager()) {
+            $this->app->response()->status(403);
+            $this->app->render('errors/forbidden', []);
+            return null;
+        }
+
+        return $reservation;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function allowedStatuses(string $current): array
+    {
+        if ($this->auth->isManager()) {
+            return self::TRANSITIONS[$current] ?? [];
+        }
+
+        // Un utilisateur peut seulement annuler, avant validation.
+        return $current === 'en_attente' ? ['annulee'] : [];
+    }
+
+    /** En attente, et aucun de ses départs n'est passé ou annulé. */
+    private function isEditable(Collection $reservation): bool
+    {
+        return $reservation['statut'] === 'en_attente' && $this->db->fetchRow(
+            'SELECT l.id FROM lignes_reservation l
+             INNER JOIN departs d ON d.id = l.depart_id
+             INNER JOIN trajets t ON t.id = d.trajet_id
+             WHERE l.reservation_id = ? AND NOT (' . self::BOOKABLE . ')',
+            [(int) $reservation['id']]
+        ) === null;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>|Collection>
+     */
+    private function lines(int $reservationId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT l.id, l.depart_id, l.nombre_places, l.prix_unitaire_ariary,
+                    l.nombre_places * l.prix_unitaire_ariary AS sous_total,
+                    d.date_depart, t.ville_depart, t.ville_arrivee
+             FROM lignes_reservation l
+             INNER JOIN departs d ON d.id = l.depart_id
+             INNER JOIN trajets t ON t.id = d.trajet_id
+             WHERE l.reservation_id = ?
+             ORDER BY d.date_depart',
+            [$reservationId]
+        );
+    }
+
+    /**
+     * Départs réservables. Les places de la réservation en cours de
+     * modification comptent comme libres pour elle.
+     *
+     * @return array<int, array<string, mixed>|Collection>
+     */
+    private function bookableDepartures(int $reservationId): array
+    {
+        return $this->db->fetchAll(
+            "SELECT d.id, d.date_depart, d.prix_place_ariary, t.ville_depart, t.ville_arrivee,
+                    d.capacite - COALESCE((
+                        SELECT SUM(l.nombre_places)
+                        FROM lignes_reservation l
+                        INNER JOIN reservations r ON r.id = l.reservation_id
+                        WHERE l.depart_id = d.id AND r.statut <> 'annulee' AND r.id <> ?
+                    ), 0) AS places_libres
+             FROM departs d
+             INNER JOIN trajets t ON t.id = d.trajet_id
+             WHERE " . self::BOOKABLE . '
+             ORDER BY d.date_depart',
+            [$reservationId]
+        );
+    }
+
+    /**
+     * Places saisies par départ ; les champs vides ou à 0 sont ignorés.
+     *
+     * @return array<int|string, string>
+     */
+    private function submittedPlaces(): array
+    {
+        $submitted = $this->app->request()->data['places'];
+        $places = [];
+        foreach (is_array($submitted) ? $submitted : [] as $departId => $value) {
+            $value = is_string($value) ? trim($value) : 'invalide';
+            if ($value !== '' && $value !== '0') {
+                $places[$departId] = $value;
+            }
+        }
+
+        return $places;
+    }
+
+    /**
+     * Enregistre les lignes. À appeler dans une transaction, après une écriture.
+     *
+     * @param array<int|string, string> $places
+     * @throws DomainException si une ligne est invalide
+     */
+    private function saveLines(int $reservationId, array $places): void
+    {
+        if ($places === []) {
+            throw new DomainException('Choisissez au moins une place.');
+        }
+
+        $departures = [];
+        foreach ($this->bookableDepartures($reservationId) as $departure) {
+            $departures[(int) $departure['id']] = $departure;
+        }
+        $existing = [];
+        foreach ($this->lines($reservationId) as $line) {
+            $existing[(int) $line['depart_id']] = (int) $line['id'];
+        }
+
+        foreach ($places as $departId => $value) {
+            $departure = $departures[$departId] ?? null;
+            if ($departure === null) {
+                throw new DomainException('Un des départs choisis n’est plus disponible.');
+            }
+            $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if (!is_int($number)) {
+                throw new DomainException('Le nombre de places doit être un nombre entier positif.');
+            }
+            if ($number > (int) $departure['places_libres']) {
+                throw new DomainException(
+                    $departure['ville_depart'] . ' → ' . $departure['ville_arrivee'] . ' : il reste '
+                    . max(0, (int) $departure['places_libres']) . ' place(s).'
+                );
+            }
+
+            if (isset($existing[$departId])) {
+                // Le prix copié à la réservation ne change pas.
+                $this->db->runQuery(
+                    'UPDATE lignes_reservation SET nombre_places = ? WHERE id = ?',
+                    [$number, $existing[$departId]]
+                );
+                unset($existing[$departId]);
+            } else {
+                $this->db->runQuery(
+                    'INSERT INTO lignes_reservation
+                        (reservation_id, depart_id, nombre_places, prix_unitaire_ariary)
+                     VALUES (?, ?, ?, ?)',
+                    [$reservationId, (int) $departId, $number, (int) $departure['prix_place_ariary']]
+                );
+            }
+        }
+
+        // Lignes remises à zéro dans le formulaire
+        foreach ($existing as $lineId) {
+            $this->db->runQuery('DELETE FROM lignes_reservation WHERE id = ?', [$lineId]);
+        }
+    }
+
+    /** Fiche client liée au compte connecté. */
+    private function ownClient(): ?Collection
+    {
+        return $this->db->fetchRow(
+            'SELECT id, deleted_at FROM clients WHERE utilisateur_id = ?',
+            [$this->userId()]
+        );
+    }
+
+    /**
+     * @param array{client_id: string, telephone: string} $values
+     * @return array<string, string>
+     */
+    private function validateClient(array $values): array
+    {
+        if ($this->auth->isManager()) {
+            return $this->db->fetchRow(
+                'SELECT id FROM clients WHERE id = ? AND deleted_at IS NULL',
+                [(int) $values['client_id']]
+            ) === null ? ['client_id' => 'Choisissez un client.'] : [];
+        }
+
+        $client = $this->ownClient();
+        if ($client !== null) {
+            return $client['deleted_at'] === null
+                ? []
+                : ['form' => 'Votre fiche client est désactivée. Contactez le guichet.'];
+        }
+
+        // Mêmes règles que la fiche client
+        $digits = strlen((string) preg_replace('/\D/', '', $values['telephone']));
+        if (
+            strlen($values['telephone']) > 30
+            || preg_match('/^[0-9+(). -]+$/D', $values['telephone']) !== 1
+            || $digits < 5
+            || $digits > 15
+        ) {
+            return ['telephone' => 'Saisissez un numéro de téléphone valide.'];
+        }
+
+        return [];
+    }
+
+    /**
+     * @param array{client_id: string, telephone: string} $values
+     */
+    private function resolveClientId(array $values): int
+    {
+        if ($this->auth->isManager()) {
+            return (int) $values['client_id'];
+        }
+
+        $client = $this->ownClient();
+        if ($client !== null) {
+            return (int) $client['id'];
+        }
+
+        // Première réservation : on crée la fiche client du compte.
+        $user = $this->auth->user();
+        $this->db->runQuery(
+            'INSERT INTO clients (utilisateur_id, nom, telephone, email) VALUES (?, ?, ?, ?)',
+            [$this->userId(), $user['nom'] ?? '', $values['telephone'], $user['email'] ?? null]
+        );
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    private function userId(): int
+    {
+        $user = $this->auth->user();
+
+        return $user === null ? 0 : $user['id'];
+    }
+
+    /**
+     * @param array<string, string> $errors
+     * @param array<string, string> $values
+     * @param array<int|string, string> $places
+     */
+    private function renderForm(?Collection $reservation, array $errors, array $values, array $places): void
+    {
+        $isManager = $this->auth->isManager();
+        $this->app->render('reservations/form', [
+            'csrf_token' => $this->auth->csrfToken(),
+            'reservation' => $reservation,
+            'errors' => $errors,
+            'values' => $values,
+            'places' => $places,
+            'departures' => $this->bookableDepartures($reservation === null ? 0 : (int) $reservation['id']),
+            'clients' => $reservation === null && $isManager ? $this->db->fetchAll(
+                'SELECT id, nom, telephone FROM clients WHERE deleted_at IS NULL ORDER BY nom'
+            ) : [],
+            'ask_client' => $reservation === null && $isManager,
+            'ask_phone' => $reservation === null && !$isManager && $this->ownClient() === null,
+        ]);
+    }
+
+    private function renderShow(Collection $reservation, string $error = ''): void
+    {
+        $lines = $this->lines((int) $reservation['id']);
+        $total = 0;
+        foreach ($lines as $line) {
+            $total += (int) $line['sous_total'];
+        }
+
+        $this->app->render('reservations/show', [
+            'csrf_token' => $this->auth->csrfToken(),
+            'reservation' => $reservation,
+            'lines' => $lines,
+            'total' => $total,
+            'labels' => self::STATUS_LABELS,
+            'next_statuses' => $this->allowedStatuses((string) $reservation['statut']),
+            'editable' => $this->isEditable($reservation),
+            'error' => $error,
+            'flash_success' => $this->consumeFlash(),
+        ]);
+    }
+
+    private function renderNotEditable(Collection $reservation): void
+    {
+        $this->app->response()->status(409);
+        $this->renderShow(
+            $reservation,
+            'Cette réservation n’est plus modifiable : elle a été traitée, ou un de ses départs est passé ou annulé.'
+        );
+    }
+
+    private function redirectTo(int $id, string $message): void
+    {
+        $this->session->set('reservation_flash_success', $message);
+        $this->app->redirect($this->config->baseUrl() . 'reservations/' . $id, 303);
+    }
+
+    private function consumeFlash(): string
+    {
+        $message = $this->session->get('reservation_flash_success');
+        $this->session->set('reservation_flash_success', '');
+
+        return is_string($message) ? $message : '';
+    }
+}

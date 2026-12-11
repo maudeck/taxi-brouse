@@ -51,15 +51,16 @@ class DepartureController
                     d.capacite, t.ville_depart, t.ville_arrivee,
                     COALESCE(SUM(CASE
                         WHEN r.statut IN (\'en_attente\', \'validee\', \'effectuee\')
-                        THEN r.nombre_places ELSE 0
+                        THEN l.nombre_places ELSE 0
                     END), 0) AS places_reservees,
                     MAX(0, d.capacite - COALESCE(SUM(CASE
                         WHEN r.statut IN (\'en_attente\', \'validee\', \'effectuee\')
-                        THEN r.nombre_places ELSE 0
+                        THEN l.nombre_places ELSE 0
                     END), 0)) AS places_disponibles
              FROM departs d
              INNER JOIN trajets t ON t.id = d.trajet_id AND t.deleted_at IS NULL
-             LEFT JOIN reservations r ON r.depart_id = d.id
+             LEFT JOIN lignes_reservation l ON l.depart_id = d.id
+             LEFT JOIN reservations r ON r.id = l.reservation_id
              WHERE d.deleted_at IS NULL
                AND d.statut = \'programme\'
                AND d.date_depart >= CURRENT_TIMESTAMP
@@ -179,6 +180,13 @@ class DepartureController
         }
 
         $errors = $this->validateDeparture($values, (int) $id);
+        if (
+            !isset($errors['capacite'])
+            && (int) $values['capacite'] < (int) $departure['places_reservees']
+        ) {
+            $errors['capacite'] = 'La capacité ne peut pas être inférieure aux '
+                . (int) $departure['places_reservees'] . ' place(s) déjà réservée(s).';
+        }
         if ($errors !== []) {
             $this->app->response()->status(422);
             $this->renderForm($errors, $values, 'Modifier le départ', (int) $id);
@@ -217,13 +225,14 @@ class DepartureController
                     h.nom AS chauffeur_nom,
                     COALESCE(SUM(CASE
                         WHEN r.statut IN (\'en_attente\', \'validee\', \'effectuee\')
-                        THEN r.nombre_places ELSE 0
+                        THEN l.nombre_places ELSE 0
                     END), 0) AS places_reservees
              FROM departs d
              INNER JOIN trajets t ON t.id = d.trajet_id
              INNER JOIN vehicules v ON v.id = d.vehicule_id
              INNER JOIN chauffeurs h ON h.id = d.chauffeur_id
-             LEFT JOIN reservations r ON r.depart_id = d.id
+             LEFT JOIN lignes_reservation l ON l.depart_id = d.id
+             LEFT JOIN reservations r ON r.id = l.reservation_id
              WHERE d.id = ? AND d.deleted_at IS NULL AND t.deleted_at IS NULL
              GROUP BY d.id',
             [$idNumber]
