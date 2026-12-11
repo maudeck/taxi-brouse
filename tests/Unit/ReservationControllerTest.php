@@ -145,6 +145,82 @@ class ReservationControllerTest extends TestCase
         $this->assertCount(1, $this->viewData['reservations']);
     }
 
+    public function testIndexCombinesTextStatusAndDateFiltersAndPreservesThemInPagination(): void
+    {
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+        for ($index = 1; $index <= 12; $index++) {
+            $this->db->runQuery(
+                'INSERT INTO reservations (client_id, cree_par_id, statut, created_at)
+                 VALUES (1, 1, \'validee\', ?)',
+                [$today . ' 12:00:00']
+            );
+            $reservationId = (int) $this->db->lastInsertId();
+            $this->db->runQuery(
+                'INSERT INTO lignes_reservation
+                    (reservation_id, depart_id, nombre_places, prix_unitaire_ariary)
+                 VALUES (?, 1, 1, ?)',
+                [$reservationId, 30000 + ($index * 1000)]
+            );
+        }
+        $this->db->runQuery(
+            'INSERT INTO reservations (client_id, cree_par_id, statut, created_at)
+             VALUES (2, 1, \'en_attente\', ?)',
+            [$today . ' 12:00:00']
+        );
+        $otherId = (int) $this->db->lastInsertId();
+        $this->db->runQuery(
+            'INSERT INTO lignes_reservation
+                (reservation_id, depart_id, nombre_places, prix_unitaire_ariary)
+             VALUES (?, 2, 1, 50000)',
+            [$otherId]
+        );
+
+        $this->controller(1, [], [
+            'page' => '2',
+            'q' => 'Antsirabe',
+            'status' => 'validee',
+            'date_from' => $today,
+            'date_to' => $today,
+            'sort' => 'total',
+            'direction' => 'asc',
+        ])->index();
+
+        $this->assertCount(2, $this->viewData['reservations']);
+        $this->assertSame(2, $this->viewData['page']);
+        $this->assertSame(2, $this->viewData['last_page']);
+        $this->assertSame('validee', $this->viewData['filters']['status']);
+        $this->assertSame(41000, (int) $this->viewData['reservations'][0]['total_ariary']);
+        $this->assertSame(42000, (int) $this->viewData['reservations'][1]['total_ariary']);
+        $this->assertSame('', $this->viewData['next_url']);
+        parse_str((string) parse_url($this->viewData['previous_url'], PHP_URL_QUERY), $previous);
+        $this->assertSame('1', $previous['page']);
+        $this->assertSame('Antsirabe', $previous['q']);
+        $this->assertSame('validee', $previous['status']);
+        $this->assertSame($today, $previous['date_from']);
+        $this->assertSame($today, $previous['date_to']);
+        $this->assertSame('total', $previous['sort']);
+        $this->assertSame('asc', $previous['direction']);
+    }
+
+    public function testIndexRejectsUnknownStatusAndSortAndReturnsAnEmptyFilteredList(): void
+    {
+        $this->controller(1, [], [
+            'q' => 'client inexistant',
+            'status' => 'all; DELETE FROM reservations',
+            'sort' => 'r.id DESC; DROP TABLE reservations',
+            'direction' => 'sideways',
+        ])->index();
+
+        $this->assertSame([], $this->viewData['reservations']);
+        $this->assertSame('', $this->viewData['filters']['status']);
+        $this->assertSame('id', $this->viewData['filters']['sort']);
+        $this->assertSame('desc', $this->viewData['filters']['direction']);
+        $table = $this->db->fetchRow(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'reservations'"
+        );
+        $this->assertNotNull($table);
+    }
+
     public function testUnknownReservationRenders404(): void
     {
         $this->controller(2)->show(99);
@@ -242,8 +318,9 @@ class ReservationControllerTest extends TestCase
 
     /**
      * @param array<string, mixed> $data
+     * @param array<string, mixed> $query
      */
-    private function controller(int $userId, array $data = []): ReservationController
+    private function controller(int $userId, array $data = [], array $query = []): ReservationController
     {
         $this->status = 0;
         $session = new Session(['start_session' => false, 'test_mode' => true]);
@@ -252,7 +329,7 @@ class ReservationControllerTest extends TestCase
 
         $request = $this->getMockBuilder(Request::class)->disableOriginalConstructor()->getMock();
         $request->data = new Collection($data + ['csrf_token' => 'valid-token']);
-        $request->query = new Collection([]);
+        $request->query = new Collection($query);
         $response = $this->getMockBuilder(Response::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['status'])

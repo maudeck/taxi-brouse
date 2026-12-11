@@ -11,8 +11,40 @@
         <p><a href="{{ base_url }}departs/create">Ajouter un départ</a></p>
     {% endif %}
 
+    <form method="get" action="{{ base_url }}departs" data-debounce-search>
+        <label for="departure-search">Rechercher une ville</label>
+        <input id="departure-search" type="search" name="q" value="{{ filters.q }}" maxlength="200">
+
+        <label for="departure-date-from">À partir du</label>
+        <input id="departure-date-from" type="date" name="date_from" value="{{ filters.date_from }}">
+        <label for="departure-date-to">Jusqu'au</label>
+        <input id="departure-date-to" type="date" name="date_to" value="{{ filters.date_to }}">
+
+        <label for="departure-availability">Places</label>
+        <select id="departure-availability" name="availability">
+            <option value="" {{ filters.availability == '' ? 'selected' : '' }}>Toutes les disponibilités</option>
+            <option value="available" {{ filters.availability == 'available' ? 'selected' : '' }}>Avec des places</option>
+            <option value="full" {{ filters.availability == 'full' ? 'selected' : '' }}>Complet</option>
+        </select>
+
+        <label for="departure-sort">Trier par</label>
+        <select id="departure-sort" name="sort">
+            <option value="date" {{ filters.sort == 'date' ? 'selected' : '' }}>Date</option>
+            <option value="route" {{ filters.sort == 'route' ? 'selected' : '' }}>Trajet</option>
+            <option value="price" {{ filters.sort == 'price' ? 'selected' : '' }}>Prix</option>
+            <option value="availability" {{ filters.sort == 'availability' ? 'selected' : '' }}>Places disponibles</option>
+        </select>
+        <label for="departure-direction">Ordre</label>
+        <select id="departure-direction" name="direction">
+            <option value="asc" {{ filters.direction == 'asc' ? 'selected' : '' }}>Croissant</option>
+            <option value="desc" {{ filters.direction == 'desc' ? 'selected' : '' }}>Décroissant</option>
+        </select>
+        <button type="submit">Filtrer</button>
+        <a href="{{ base_url }}departs">Effacer les filtres</a>
+    </form>
+
     {% if departures is empty %}
-        <p role="status">Aucun départ disponible pour le moment. Revenez bientôt consulter les horaires.</p>
+        <p role="status">Aucun départ ne correspond à ces critères. Modifiez ou effacez les filtres.</p>
     {% else %}
         <div class="departure-list">
             {% for departure in departures %}
@@ -29,6 +61,14 @@
                 </article>
             {% endfor %}
         </div>
+    {% endif %}
+
+    {% if last_page > 1 %}
+        <nav aria-label="Pagination des départs">
+            {% if previous_url %}<a href="{{ previous_url }}">Précédent</a>{% endif %}
+            <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
+            {% if next_url %}<a href="{{ next_url }}">Suivant</a>{% endif %}
+        </nav>
     {% endif %}
 </div>
 {% endblock %}

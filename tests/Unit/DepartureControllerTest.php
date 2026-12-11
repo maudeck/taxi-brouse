@@ -85,6 +85,10 @@ class DepartureControllerTest extends TestCase
             ['Antsirabe', 'Antananarivo', 240]
         );
         $this->db->runQuery(
+            'INSERT INTO trajets (id, ville_depart, ville_arrivee, duree_minutes) VALUES (2, ?, ?, ?)',
+            ['Antananarivo', 'Fianarantsoa', 360]
+        );
+        $this->db->runQuery(
             'INSERT INTO vehicules (id, immatriculation, modele, nombre_places) VALUES (1, ?, ?, ?)',
             ['DEMO-01', 'Toyota Hiace', 15]
         );
@@ -110,6 +114,104 @@ class DepartureControllerTest extends TestCase
             );
 
         $this->controller($app)->index();
+    }
+
+    public function testIndexFiltersRouteDateAndAvailability(): void
+    {
+        $this->addUpcomingDeparture(2, 2, '+4 days', 42000, 2);
+        $this->reserve(2, 'validee', 2);
+        $app = $this->app([], [
+            'q' => 'Fianarantsoa',
+            'date_from' => (new DateTimeImmutable('+3 days'))->format('Y-m-d'),
+            'date_to' => (new DateTimeImmutable('+5 days'))->format('Y-m-d'),
+            'availability' => 'full',
+            'sort' => 'price',
+            'direction' => 'desc',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'departures/index',
+                $this->callback(static function (array $data): bool {
+                    return count($data['departures']) === 1
+                        && (int) $data['departures'][0]['id'] === 2
+                        && (int) $data['departures'][0]['places_disponibles'] === 0
+                        && $data['filters']['availability'] === 'full';
+                })
+            );
+
+        $this->controller($app)->index();
+    }
+
+    public function testIndexSortsByAnAllowlistedColumn(): void
+    {
+        $this->addUpcomingDeparture(2, 2, '+4 days', 42000, 2);
+        $this->addUpcomingDeparture(3, 2, '+5 days', 12000, 2);
+        $app = $this->app([], [
+            'q' => 'Fianarantsoa',
+            'sort' => 'price',
+            'direction' => 'asc',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'departures/index',
+                $this->callback(static function (array $data): bool {
+                    return array_map(
+                        static function ($departure): int {
+                            return (int) $departure['id'];
+                        },
+                        $data['departures']
+                    ) === [3, 2];
+                })
+            );
+
+        $this->controller($app)->index();
+    }
+
+    public function testIndexPaginatesAndPreservesFiltersWithAllowlistedSort(): void
+    {
+        for ($id = 2; $id <= 1001; $id++) {
+            $this->addUpcomingDeparture($id, 2, '+' . ($id + 1) . ' days', 42000, 2);
+        }
+
+        $app = $this->app([], [
+            'page' => '2',
+            'q' => 'Fianarantsoa',
+            'date_from' => (new DateTimeImmutable('+2 days'))->format('Y-m-d'),
+            'date_to' => (new DateTimeImmutable('+1100 days'))->format('Y-m-d'),
+            'availability' => 'available',
+            'sort' => 'd.date_depart DESC; DROP TABLE departs',
+            'direction' => 'desc',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'departures/index',
+                $this->callback(static function (array $data): bool {
+                    parse_str((string) parse_url($data['previous_url'], PHP_URL_QUERY), $previous);
+                    parse_str((string) parse_url($data['next_url'], PHP_URL_QUERY), $next);
+
+                    return count($data['departures']) === 10
+                        && $data['page'] === 2
+                        && $data['last_page'] === 100
+                        && $data['filters']['sort'] === 'date'
+                        && $previous['page'] === '1'
+                        && $next['page'] === '3'
+                        && $next['q'] === 'Fianarantsoa'
+                        && $next['date_from'] === $data['filters']['date_from']
+                        && $next['date_to'] === $data['filters']['date_to']
+                        && $next['availability'] === 'available'
+                        && $next['sort'] === 'date'
+                        && $next['direction'] === 'desc';
+                })
+            );
+
+        $this->controller($app)->index();
+        $table = $this->db->fetchRow(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'departs'"
+        );
+        $this->assertNotNull($table);
     }
 
     public function testShowCalculatesAvailableSeats(): void
@@ -257,12 +359,38 @@ class DepartureControllerTest extends TestCase
         $this->assertSame(15, (int) $departure['capacite']);
     }
 
-    private function reserve(int $seats, string $status): void
+    private function reserve(int $seats, string $status, int $departureId = 1): void
     {
         $this->db->runQuery('INSERT INTO reservations (statut) VALUES (?)', [$status]);
         $this->db->runQuery(
-            'INSERT INTO lignes_reservation (reservation_id, depart_id, nombre_places) VALUES (?, 1, ?)',
-            [(int) $this->db->lastInsertId(), $seats]
+            'INSERT INTO lignes_reservation (reservation_id, depart_id, nombre_places) VALUES (?, ?, ?)',
+            [(int) $this->db->lastInsertId(), $departureId, $seats]
+        );
+    }
+
+    private function addUpcomingDeparture(
+        int $id,
+        int $routeId,
+        string $relativeDate,
+        int $price,
+        int $capacity
+    ): void {
+        $start = $this->futureDate($relativeDate);
+        $end = (new DateTimeImmutable(str_replace('T', ' ', $start) . ':00 +4 hours'))
+            ->format('Y-m-d\TH:i');
+        $this->db->runQuery(
+            'INSERT INTO departs
+                (id, trajet_id, vehicule_id, chauffeur_id, date_depart,
+                 date_arrivee_prevue, prix_place_ariary, capacite)
+             VALUES (?, ?, 1, 1, ?, ?, ?, ?)',
+            [
+                $id,
+                $routeId,
+                str_replace('T', ' ', $start) . ':00',
+                str_replace('T', ' ', $end) . ':00',
+                $price,
+                $capacity,
+            ]
         );
     }
 
@@ -290,15 +418,16 @@ class DepartureControllerTest extends TestCase
 
     /**
      * @param array<string, mixed> $data
+     * @param array<string, mixed> $query
      * @return Engine&MockObject
      */
-    private function app(array $data = []): Engine
+    private function app(array $data = [], array $query = []): Engine
     {
         $request = $this->getMockBuilder(Request::class)
             ->disableOriginalConstructor()
             ->getMock();
         $request->data = new Collection($data);
-        $request->query = new Collection([]);
+        $request->query = new Collection($query);
 
         /** @var Engine&MockObject $app */
         $app = $this->getMockBuilder(Engine::class)

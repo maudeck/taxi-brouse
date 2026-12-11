@@ -140,8 +140,17 @@
         <p id="action-status" class="loading-indicator" role="status" aria-live="polite" hidden>Traitement en cours…</p>
     </main>
     <script nonce="{{ csp_nonce }}">
+        var searchTimers = new WeakMap();
         document.addEventListener('submit', function (event) {
             var form = event.target;
+            if (!form || typeof form.querySelector !== 'function') {
+                return;
+            }
+            var search = form.querySelector('input[name="q"]');
+            if (search && searchTimers.has(search)) {
+                window.clearTimeout(searchTimers.get(search));
+                searchTimers.delete(search);
+            }
             var button = form.querySelector('button[type="submit"]');
             var status = document.getElementById('action-status');
             if (button) {
@@ -151,6 +160,19 @@
             if (status) {
                 status.hidden = false;
             }
+        });
+        document.addEventListener('input', function (event) {
+            var input = event.target;
+            if (!input || input.name !== 'q' || !input.form || !input.form.hasAttribute('data-debounce-search')) {
+                return;
+            }
+            var form = input.form;
+            if (searchTimers.has(input)) {
+                window.clearTimeout(searchTimers.get(input));
+            }
+            searchTimers.set(input, window.setTimeout(function () {
+                form.requestSubmit();
+            }, 400));
         });
     </script>
 </body>

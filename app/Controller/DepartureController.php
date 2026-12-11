@@ -15,6 +15,8 @@ use flight\util\Collection;
 
 class DepartureController
 {
+    private const PAGE_SIZE = 10;
+
     /** @var Engine */
     private $app;
 
@@ -46,30 +48,89 @@ class DepartureController
 
     public function index(): void
     {
+        $filters = $this->departureFilters($this->app->request()->query);
+        $reservedSeats = "COALESCE(SUM(CASE
+            WHEN r.statut IN ('en_attente', 'validee', 'effectuee')
+            THEN l.nombre_places ELSE 0
+        END), 0)";
+        $availableSeats = "MAX(0, d.capacite - {$reservedSeats})";
+        $from = ' FROM departs d
+                  INNER JOIN trajets t ON t.id = d.trajet_id AND t.deleted_at IS NULL
+                  LEFT JOIN lignes_reservation l ON l.depart_id = d.id
+                  LEFT JOIN reservations r ON r.id = l.reservation_id
+                  WHERE d.deleted_at IS NULL
+                    AND d.statut = \'programme\'
+                    AND d.date_depart >= CURRENT_TIMESTAMP';
+        $params = [];
+
+        if ($filters['q'] !== '') {
+            $from .= ' AND (t.ville_depart LIKE ? OR t.ville_arrivee LIKE ?)';
+            $search = '%' . $filters['q'] . '%';
+            $params[] = $search;
+            $params[] = $search;
+        }
+        if ($filters['date_from'] !== '') {
+            $from .= ' AND d.date_depart >= ?';
+            $params[] = $filters['date_from'] . ' 00:00:00';
+        }
+        if ($filters['date_to'] !== '') {
+            $dateTo = new DateTimeImmutable($filters['date_to'], new DateTimeZone('UTC'));
+            $from .= ' AND d.date_depart < ?';
+            $params[] = $dateTo->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
+        }
+
+        $having = '';
+        if ($filters['availability'] === 'available') {
+            $having = " HAVING {$availableSeats} > 0";
+        } elseif ($filters['availability'] === 'full') {
+            $having = " HAVING {$availableSeats} = 0";
+        }
+
+        $count = $this->db->fetchRow(
+            'SELECT COUNT(*) AS total FROM (
+                SELECT d.id' . $from . '
+                GROUP BY d.id' . $having . '
+            ) AS matching_departures',
+            $params
+        );
+        $total = $count === null ? 0 : (int) $count['total'];
+        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $requested = filter_var(
+            $this->app->request()->query['page'],
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        $page = min(max(1, is_int($requested) ? $requested : 1), $lastPage);
+
+        $sortColumns = [
+            'date' => 'd.date_depart',
+            'route' => 't.ville_depart',
+            'price' => 'd.prix_place_ariary',
+            'availability' => 'places_disponibles',
+        ];
+        $direction = strtoupper($filters['direction']);
         $departures = $this->db->fetchAll(
             'SELECT d.id, d.date_depart, d.date_arrivee_prevue, d.prix_place_ariary,
                     d.capacite, t.ville_depart, t.ville_arrivee,
-                    COALESCE(SUM(CASE
-                        WHEN r.statut IN (\'en_attente\', \'validee\', \'effectuee\')
-                        THEN l.nombre_places ELSE 0
-                    END), 0) AS places_reservees,
-                    MAX(0, d.capacite - COALESCE(SUM(CASE
-                        WHEN r.statut IN (\'en_attente\', \'validee\', \'effectuee\')
-                        THEN l.nombre_places ELSE 0
-                    END), 0)) AS places_disponibles
-             FROM departs d
-             INNER JOIN trajets t ON t.id = d.trajet_id AND t.deleted_at IS NULL
-             LEFT JOIN lignes_reservation l ON l.depart_id = d.id
-             LEFT JOIN reservations r ON r.id = l.reservation_id
-             WHERE d.deleted_at IS NULL
-               AND d.statut = \'programme\'
-               AND d.date_depart >= CURRENT_TIMESTAMP
-             GROUP BY d.id
-             ORDER BY d.date_depart ASC'
+                    ' . $reservedSeats . ' AS places_reservees,
+                    ' . $availableSeats . ' AS places_disponibles' . $from . '
+             GROUP BY d.id' . $having . '
+             ORDER BY ' . $sortColumns[$filters['sort']] . ' ' . $direction . ', d.id ASC
+             LIMIT ? OFFSET ?',
+            array_merge($params, [self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE])
         );
 
         $this->app->render('departures/index', [
             'departures' => $departures,
+            'filters' => $filters,
+            'page' => $page,
+            'last_page' => $lastPage,
+            'previous_url' => $page > 1
+                ? $this->paginationUrl('departs', $filters, $page - 1)
+                : '',
+            'next_url' => $page < $lastPage
+                ? $this->paginationUrl('departs', $filters, $page + 1)
+                : '',
             'flash_success' => $this->consumeFlash(),
         ]);
     }
@@ -463,6 +524,76 @@ class DepartureController
         ]);
 
         return is_int($integer) ? $integer : null;
+    }
+
+    /**
+     * @return array{q: string, date_from: string, date_to: string, availability: string, sort: string, direction: string}
+     */
+    private function departureFilters(Collection $query): array
+    {
+        $sort = $this->queryString($query, 'sort');
+        $direction = $this->queryString($query, 'direction');
+        $availability = $this->queryString($query, 'availability');
+
+        return [
+            'q' => substr(trim($this->queryString($query, 'q')), 0, 200),
+            'date_from' => $this->queryDate($query, 'date_from'),
+            'date_to' => $this->queryDate($query, 'date_to'),
+            'availability' => in_array($availability, ['available', 'full'], true)
+                ? $availability
+                : '',
+            'sort' => in_array($sort, ['date', 'route', 'price', 'availability'], true)
+                ? $sort
+                : 'date',
+            'direction' => $direction === 'desc' ? 'desc' : 'asc',
+        ];
+    }
+
+    private function queryString(Collection $query, string $key): string
+    {
+        $value = $query[$key];
+
+        return is_string($value) ? $value : '';
+    }
+
+    private function queryDate(Collection $query, string $key): string
+    {
+        $value = $this->queryString($query, $key);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
+            return '';
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('UTC'));
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format('Y-m-d') !== $value
+        ) {
+            return '';
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array{q: string, date_from: string, date_to: string, availability: string, sort: string, direction: string} $filters
+     */
+    private function paginationUrl(string $path, array $filters, int $page): string
+    {
+        $query = [
+            'page' => $page,
+            'sort' => $filters['sort'],
+            'direction' => $filters['direction'],
+        ];
+        foreach (['q', 'date_from', 'date_to', 'availability'] as $key) {
+            if ($filters[$key] !== '') {
+                $query[$key] = $filters[$key];
+            }
+        }
+
+        return $this->config->baseUrl() . $path . '?' . http_build_query($query);
     }
 
     private function consumeFlash(): string

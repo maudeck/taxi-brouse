@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 1 | Trajets et départs (équivalent taxi-brousse des catégories/produits) | Terminé | 2026-12-11 |
 | 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | À faire | … |
+| 3 | Tri, recherche et filtres | En cours | … |
 | 4 | Formulaires complets | À faire | … |
 | 5 | Suppression logique et suppression définitive | À faire | … |
 | 6 | Tableau de bord | À faire | … |
@@ -100,17 +100,23 @@ Un utilisateur a ouvert `/reservations/1`, qui appartient à un autre :
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 2026-12-11 | 3960 |
+| Recherche textuelle avec délai de déclenchement | [x] | 2026-12-11 | 3960 |
+| Filtres (statut, date, catégorie) | [x] | 2026-12-11 | 3960 |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 2026-12-11 | 3960 |
+| Message clair quand aucun résultat ne correspond | [x] | 2026-12-11 | 3960 |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+Le formulaire GET transmet recherche, dates, statut, disponibilité et tri ; le contrôleur valide les dates et limite les options de tri à une liste autorisée.
 
-**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
+Les valeurs de recherche et de filtre sont liées comme paramètres aux requêtes SQL préparées ; le sens de tri provient également d'une liste autorisée.
+
+Les filtres sont conservés dans les URL de pagination ; la requête de comptage applique les mêmes critères que la liste paginée.
+
+**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** 1 000 départs générés dans SQLite en mémoire ; test de filtre et pagination réussi en 0,09 s (temps mur mesuré avec PHPUnit, démarrage PHP inclus).
+
+**Relecture du binôme :** à faire par ETU 4303 avant de déclarer l'étape terminée. La vérification manuelle dans un navigateur reste également à effectuer.
 
 ---
 
@@ -239,6 +245,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 1, étape 5 | Codex | Mettre le modèle dans schema.sql et retirer les détails du Markdown | Exécution SQLite en mémoire : sept tables, parcours valide, 17 rejets de données invalides, clés étrangères et réexécution vérifiés ; relecture du binôme à faire | SQL exécutable avec contraintes et index ; Markdown réduit à des liens ; base existante inchangée |
 | Niveau 1, étapes 6 à 9 | Copilot SDK dans VS Code | Compléter les écrans clients, ajouter les retours visuels, finaliser le jalon et documenter l’installation | `composer check` exécuté : 43 tests PHPUnit, 148 assertions et PHPStan niveau 8 sans erreur ; script SQLite vérifié avec 11 clients actifs | CRUD clients complet, maquettes ajoutées, messages flash, indicateur de chargement, README et script d’initialisation améliorés |
 | Niveau 2, étape 1 | Copilot SDK dans VS Code | Adapter le catalogue produits/catégories aux trajets et départs taxi-brousse | `composer check` : 49 tests, 164 assertions, PHPStan sans erreur ; quatre vues Twig compilées ; route protégée testée (visiteur redirigé vers connexion) | Consultation des départs, détail, formulaire gestionnaire de création/modification, contrôles de tarif/capacité/horaires et règles de rôles ajoutés |
+| Niveau 2, étape 3 | Copilot SDK dans VS Code | Ajouter recherche, filtres, tri et pagination aux départs et réservations | `composer check` : 82 tests, 292 assertions et PHPStan niveau 8 sans erreur ; trois vues Twig analysées ; test de 1 000 départs en mémoire : 0,09 s temps mur | Filtres GET préparés, tri sur listes blanches, pagination conservant les critères, recherche différée de 400 ms et états vides ; relecture ETU 4303 et vérification navigateur à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -258,6 +265,7 @@ Une ligne par séance de travail.
 |---|---|---|---|---|
 | 2026-12-10 | Séance de travail | Niveau 1 : authentification, rôles, CRUD clients, maquettes et test final | Préparer les fonctionnalités du niveau 2 | Aucun blocage majeur |
 | 2026-12-11 | Séance de travail | Jalon niveau 1, script SQLite, README et suivi niveau 2 | Implémenter les étapes du niveau 2 selon la présentation du contexte | Aucune difficulté bloquante |
+| 2026-12-11 | Séance de travail | Niveau 2, étape 3 : recherche, filtres, tri et pagination des départs/réservations ; tests automatisés réussis | Relecture par ETU 4303 et vérification manuelle dans un navigateur | Aucun blocage technique |
 
 ---
 

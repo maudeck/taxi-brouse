@@ -6,6 +6,8 @@ namespace App\Controller;
 
 use App\Utils\Auth;
 use App\Utils\Config;
+use DateTimeImmutable;
+use DateTimeZone;
 use DomainException;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -67,19 +69,63 @@ class ReservationController
 
     public function index(): void
     {
-        // Un utilisateur ne voit que les réservations de sa fiche client.
-        $where = $this->auth->isManager() ? '' : ' WHERE c.utilisateur_id = ?';
-        $params = $this->auth->isManager() ? [] : [$this->userId()];
+        $filters = $this->reservationFilters($this->app->request()->query);
+        $conditions = [];
+        $params = [];
+
+        if (!$this->auth->isManager()) {
+            $conditions[] = 'c.utilisateur_id = ?';
+            $params[] = $this->userId();
+        }
+        if ($filters['q'] !== '') {
+            $conditions[] = '(c.nom LIKE ? OR c.telephone LIKE ? OR EXISTS (
+                SELECT 1
+                FROM lignes_reservation rl
+                INNER JOIN departs rd ON rd.id = rl.depart_id AND rd.deleted_at IS NULL
+                INNER JOIN trajets rt ON rt.id = rd.trajet_id AND rt.deleted_at IS NULL
+                WHERE rl.reservation_id = r.id
+                  AND (rt.ville_depart LIKE ? OR rt.ville_arrivee LIKE ?)
+            ))';
+            $search = '%' . $filters['q'] . '%';
+            array_push($params, $search, $search, $search, $search);
+        }
+        if ($filters['status'] !== '') {
+            $conditions[] = 'r.statut = ?';
+            $params[] = $filters['status'];
+        }
+        if ($filters['date_from'] !== '') {
+            $conditions[] = 'r.created_at >= ?';
+            $params[] = $filters['date_from'] . ' 00:00:00';
+        }
+        if ($filters['date_to'] !== '') {
+            $dateTo = new DateTimeImmutable($filters['date_to'], new DateTimeZone('UTC'));
+            $conditions[] = 'r.created_at < ?';
+            $params[] = $dateTo->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
+        }
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
 
         $count = $this->db->fetchRow(
-            'SELECT COUNT(*) AS total FROM reservations r
+            'SELECT COUNT(r.id) AS total FROM reservations r
              INNER JOIN clients c ON c.id = r.client_id' . $where,
             $params
         );
         $total = $count === null ? 0 : (int) $count['total'];
         $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
-        $requested = filter_var($this->app->request()->query['page'], FILTER_VALIDATE_INT);
+        $requested = filter_var(
+            $this->app->request()->query['page'],
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
         $page = min(max(1, is_int($requested) ? $requested : 1), $lastPage);
+
+        $sortColumns = [
+            'id' => 'r.id',
+            'client' => 'c.nom',
+            'date' => 'r.created_at',
+            'total' => 'total_ariary',
+            'status' => 'r.statut',
+        ];
+        $direction = strtoupper($filters['direction']);
 
         $reservations = $this->db->fetchAll(
             'SELECT r.id, r.statut, r.created_at, c.nom AS client_nom,
@@ -89,7 +135,7 @@ class ReservationController
              INNER JOIN clients c ON c.id = r.client_id
              LEFT JOIN lignes_reservation l ON l.reservation_id = r.id' . $where . '
              GROUP BY r.id
-             ORDER BY r.id DESC
+             ORDER BY ' . $sortColumns[$filters['sort']] . ' ' . $direction . ', r.id DESC
              LIMIT ? OFFSET ?',
             array_merge($params, [self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE])
         );
@@ -99,6 +145,14 @@ class ReservationController
             'labels' => self::STATUS_LABELS,
             'page' => $page,
             'last_page' => $lastPage,
+            'filters' => $filters,
+            'status_labels' => self::STATUS_LABELS,
+            'previous_url' => $page > 1
+                ? $this->paginationUrl($filters, $page - 1)
+                : '',
+            'next_url' => $page < $lastPage
+                ? $this->paginationUrl($filters, $page + 1)
+                : '',
             'flash_success' => $this->consumeFlash(),
         ]);
     }
@@ -585,5 +639,69 @@ class ReservationController
         $this->session->set('reservation_flash_success', '');
 
         return is_string($message) ? $message : '';
+    }
+
+    /**
+     * @return array{q: string, status: string, date_from: string, date_to: string, sort: string, direction: string}
+     */
+    private function reservationFilters(Collection $query): array
+    {
+        $search = $query['q'];
+        $status = $query['status'];
+        $sort = $query['sort'];
+        $direction = $query['direction'];
+
+        return [
+            'q' => is_string($search) ? substr(trim($search), 0, 200) : '',
+            'status' => is_string($status) && isset(self::STATUS_LABELS[$status]) ? $status : '',
+            'date_from' => $this->queryDate($query, 'date_from'),
+            'date_to' => $this->queryDate($query, 'date_to'),
+            'sort' => is_string($sort) && in_array(
+                $sort,
+                ['id', 'client', 'date', 'total', 'status'],
+                true
+            ) ? $sort : 'id',
+            'direction' => $direction === 'asc' ? 'asc' : 'desc',
+        ];
+    }
+
+    private function queryDate(Collection $query, string $key): string
+    {
+        $value = $query[$key];
+        if (!is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
+            return '';
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('UTC'));
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format('Y-m-d') !== $value
+        ) {
+            return '';
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array{q: string, status: string, date_from: string, date_to: string, sort: string, direction: string} $filters
+     */
+    private function paginationUrl(array $filters, int $page): string
+    {
+        $query = [
+            'page' => $page,
+            'sort' => $filters['sort'],
+            'direction' => $filters['direction'],
+        ];
+        foreach (['q', 'status', 'date_from', 'date_to'] as $key) {
+            if ($filters[$key] !== '') {
+                $query[$key] = $filters[$key];
+            }
+        }
+
+        return $this->config->baseUrl() . 'reservations?' . http_build_query($query);
     }
 }

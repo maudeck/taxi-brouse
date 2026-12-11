@@ -7,8 +7,42 @@
     <h1>{{ auth and auth.isManager ? 'Réservations' : 'Mes réservations' }}</h1>
     <p><a href="{{ base_url }}reservations/create">Nouvelle réservation</a></p>
 
+    <form method="get" action="{{ base_url }}reservations" data-debounce-search>
+        <label for="reservation-search">Rechercher un client ou un trajet</label>
+        <input id="reservation-search" type="search" name="q" value="{{ filters.q }}" maxlength="200">
+
+        <label for="reservation-status">Statut</label>
+        <select id="reservation-status" name="status">
+            <option value="" {{ filters.status == '' ? 'selected' : '' }}>Tous les statuts</option>
+            {% for status, label in status_labels %}
+                <option value="{{ status }}" {{ filters.status == status ? 'selected' : '' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="reservation-date-from">Réservée à partir du</label>
+        <input id="reservation-date-from" type="date" name="date_from" value="{{ filters.date_from }}">
+        <label for="reservation-date-to">Réservée jusqu'au</label>
+        <input id="reservation-date-to" type="date" name="date_to" value="{{ filters.date_to }}">
+
+        <label for="reservation-sort">Trier par</label>
+        <select id="reservation-sort" name="sort">
+            <option value="id" {{ filters.sort == 'id' ? 'selected' : '' }}>Numéro</option>
+            <option value="client" {{ filters.sort == 'client' ? 'selected' : '' }}>Client</option>
+            <option value="date" {{ filters.sort == 'date' ? 'selected' : '' }}>Date</option>
+            <option value="total" {{ filters.sort == 'total' ? 'selected' : '' }}>Total</option>
+            <option value="status" {{ filters.sort == 'status' ? 'selected' : '' }}>Statut</option>
+        </select>
+        <label for="reservation-direction">Ordre</label>
+        <select id="reservation-direction" name="direction">
+            <option value="desc" {{ filters.direction == 'desc' ? 'selected' : '' }}>Décroissant</option>
+            <option value="asc" {{ filters.direction == 'asc' ? 'selected' : '' }}>Croissant</option>
+        </select>
+        <button type="submit">Filtrer</button>
+        <a href="{{ base_url }}reservations">Effacer les filtres</a>
+    </form>
+
     {% if reservations is empty %}
-        <p role="status">Aucune réservation pour le moment.</p>
+        <p role="status">Aucune réservation ne correspond à ces critères. Modifiez ou effacez les filtres.</p>
     {% else %}
         <table>
             <thead>
@@ -38,9 +72,9 @@
 
     {% if last_page > 1 %}
         <nav aria-label="Pagination des réservations">
-            {% if page > 1 %}<a href="{{ base_url }}reservations?page={{ page - 1 }}">Précédent</a>{% endif %}
+            {% if previous_url %}<a href="{{ previous_url }}">Précédent</a>{% endif %}
             <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
-            {% if page < last_page %}<a href="{{ base_url }}reservations?page={{ page + 1 }}">Suivant</a>{% endif %}
+            {% if next_url %}<a href="{{ next_url }}">Suivant</a>{% endif %}
         </nav>
     {% endif %}
 </div>
