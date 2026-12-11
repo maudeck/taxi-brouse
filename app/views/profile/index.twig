@@ -1,0 +1,87 @@
+{% extends 'layout.twig' %}
+{% import '_forms.twig' as forms %}
+
+{% block title %}Mon profil — Taxi-brousse{% endblock %}
+{% block main_class %} profile-main{% endblock %}
+
+{% block body %}
+    {% set breadcrumbs = [
+        {label: 'Accueil', url: base_url},
+        {label: 'Mon profil'}
+    ] %}
+    {% include '_breadcrumbs.twig' %}
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">Mon compte</p>
+            <h1>Profil et paramètres</h1>
+            <p class="muted">Gérez vos coordonnées et sécurisez votre compte.</p>
+        </div>
+    </div>
+
+    {% if profile_errors.form is defined %}
+        <p class="alert alert-error" role="alert">{{ profile_errors.form }}</p>
+    {% endif %}
+    {% if password_errors.form is defined %}
+        <p class="alert alert-error" role="alert">{{ password_errors.form }}</p>
+    {% endif %}
+
+    <div class="profile-grid">
+        <section class="card" aria-labelledby="profile-details-title">
+            <h2 id="profile-details-title">Coordonnées</h2>
+            <p class="muted">Ces informations sont associées à votre compte.</p>
+            <form method="post" action="{{ base_url }}profil">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <p>
+                    <label for="nom">Nom</label><br>
+                    <input id="nom" name="nom" type="text" maxlength="150" autocomplete="name" required
+                           value="{{ values.nom }}" {{ forms.attrs(profile_errors, 'nom') }}>
+                    {{ forms.error(profile_errors, 'nom') }}
+                </p>
+
+                <p>
+                    <label for="email">Adresse e-mail</label><br>
+                    <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required
+                           value="{{ values.email }}" {{ forms.attrs(profile_errors, 'email') }}>
+                    {{ forms.error(profile_errors, 'email') }}
+                </p>
+
+                <button type="submit">Enregistrer les coordonnées</button>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="profile-password-title">
+            <h2 id="profile-password-title">Mot de passe</h2>
+            <p class="muted">Confirmez votre mot de passe actuel avant d’en choisir un nouveau.</p>
+            <form method="post" action="{{ base_url }}profil/mot-de-passe">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <p>
+                    <label for="mot_de_passe_actuel">Mot de passe actuel</label><br>
+                    <input id="mot_de_passe_actuel" name="mot_de_passe_actuel" type="password"
+                           autocomplete="current-password" required
+                           {{ forms.attrs(password_errors, 'mot_de_passe_actuel') }}>
+                    {{ forms.error(password_errors, 'mot_de_passe_actuel') }}
+                </p>
+
+                <p>
+                    <label for="nouveau_mot_de_passe">Nouveau mot de passe</label><br>
+                    <input id="nouveau_mot_de_passe" name="nouveau_mot_de_passe" type="password"
+                           minlength="8" autocomplete="new-password" required
+                           {{ forms.attrs(password_errors, 'nouveau_mot_de_passe') }}>
+                    {{ forms.error(password_errors, 'nouveau_mot_de_passe') }}
+                </p>
+
+                <p>
+                    <label for="nouveau_mot_de_passe_confirmation">Confirmer le nouveau mot de passe</label><br>
+                    <input id="nouveau_mot_de_passe_confirmation" name="nouveau_mot_de_passe_confirmation"
+                           type="password" minlength="8" autocomplete="new-password" required
+                           {{ forms.attrs(password_errors, 'nouveau_mot_de_passe_confirmation') }}>
+                    {{ forms.error(password_errors, 'nouveau_mot_de_passe_confirmation') }}
+                </p>
+
+                <button type="submit">Changer le mot de passe</button>
+            </form>
+        </section>
+    </div>
+{% endblock %}

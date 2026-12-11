@@ -3,34 +3,102 @@
 {% block title %}{{ departure.ville_depart }} → {{ departure.ville_arrivee }} — Taxi-brousse{% endblock %}
 
 {% block body %}
-<div class="card">
-    <p><a href="{{ base_url }}departs">← Tous les départs</a></p>
-    <h1>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h1>
-    <dl>
-        <dt>Départ</dt>
-        <dd>{{ departure.date_depart|date('d/m/Y à H:i') }}</dd>
-        <dt>Arrivée prévue</dt>
-        <dd>{{ departure.date_arrivee_prevue|date('d/m/Y à H:i') }}</dd>
-        <dt>Durée indicative</dt>
-        <dd>{{ (departure.duree_minutes // 60) }} h {{ departure.duree_minutes % 60 }} min</dd>
-        <dt>Véhicule</dt>
-        <dd>{{ departure.vehicule_modele }}</dd>
-        <dt>Places disponibles</dt>
-        <dd>{{ places_disponibles }} sur {{ departure.capacite }}</dd>
-        <dt>Prix par place</dt>
-        <dd>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</dd>
-    </dl>
+<article class="card departure-detail">
+    {% set breadcrumbs = [
+        {label: 'Accueil', url: base_url},
+        {label: 'Départs', url: base_url ~ 'departs'},
+        {label: departure.ville_depart ~ ' → ' ~ departure.ville_arrivee}
+    ] %}
+    {% include '_breadcrumbs.twig' %}
 
-    {% if auth and auth.isManager and upcoming %}
-        <p><a class="button-link" href="{{ base_url }}departs/{{ departure.id }}/edit">Modifier ce départ</a></p>
-        <p><a href="{{ base_url }}departs/{{ departure.id }}/delete">Archiver ce départ</a></p>
-    {% endif %}
+    <header class="departure-detail-header">
+        <p class="departure-detail-eyebrow">Détail du départ</p>
+        <h1>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h1>
+        <p>Consultez les horaires, le véhicule et les places restantes avant de réserver.</p>
+    </header>
+
     {% if not upcoming %}
-        <p role="status">Ce départ est passé ou annulé.</p>
+        <p class="departure-status departure-status--unavailable" role="status">
+            <span aria-hidden="true">!</span>
+            Ce départ est passé ou annulé. La réservation n’est plus disponible.
+        </p>
     {% elseif places_disponibles > 0 %}
-        <p><a class="button-link" href="{{ base_url }}reservations/create?depart_id={{ departure.id }}">Choisir ce départ</a></p>
+        <p class="departure-status departure-status--available" role="status">
+            <span aria-hidden="true">✓</span>
+            Départ programmé — {{ places_disponibles }} place{{ places_disponibles > 1 ? 's' : '' }} disponible{{ places_disponibles > 1 ? 's' : '' }}.
+        </p>
     {% else %}
-        <p role="status">Ce départ est complet.</p>
+        <p class="departure-status departure-status--unavailable" role="status">
+            <span aria-hidden="true">!</span>
+            Ce départ est complet. Aucune place n’est disponible.
+        </p>
     {% endif %}
-</div>
+
+    <div class="departure-detail-grid">
+        <section class="departure-detail-section" aria-labelledby="departure-schedule-heading">
+            <h2 id="departure-schedule-heading">Horaires du trajet</h2>
+            <dl class="departure-detail-list">
+                <div>
+                    <dt>Départ</dt>
+                    <dd>{{ departure.date_depart|date('d/m/Y à H:i') }}</dd>
+                </div>
+                <div>
+                    <dt>Arrivée prévue</dt>
+                    <dd>{{ departure.date_arrivee_prevue|date('d/m/Y à H:i') }}</dd>
+                </div>
+                <div>
+                    <dt>Durée estimée</dt>
+                    <dd>{{ (departure.duree_minutes // 60) }} h {{ departure.duree_minutes % 60 }} min</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="departure-detail-section" aria-labelledby="departure-booking-heading">
+            <h2 id="departure-booking-heading">Places et tarif</h2>
+            <dl class="departure-detail-list">
+                <div>
+                    <dt>Places encore disponibles</dt>
+                    <dd>{{ places_disponibles }}</dd>
+                </div>
+                <div>
+                    <dt>Capacité du véhicule</dt>
+                    <dd>{{ departure.capacite }} places</dd>
+                </div>
+                <div>
+                    <dt>Prix par place</dt>
+                    <dd>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="departure-detail-section departure-detail-section--vehicle" aria-labelledby="departure-vehicle-heading">
+            <h2 id="departure-vehicle-heading">Véhicule et chauffeur</h2>
+            <dl class="departure-detail-list">
+                <div>
+                    <dt>Véhicule</dt>
+                    <dd>{{ departure.vehicule_modele }}</dd>
+                </div>
+                <div>
+                    <dt>Chauffeur</dt>
+                    <dd>{{ departure.chauffeur_nom }}</dd>
+                </div>
+            </dl>
+        </section>
+    </div>
+
+    <footer class="departure-detail-actions">
+        {% if auth and auth.isManager and upcoming %}
+            <div class="departure-management-actions">
+                <a class="btn btn-secondary" href="{{ base_url }}departs/{{ departure.id }}/edit">Modifier le départ</a>
+                <a class="departure-archive-link" href="{{ base_url }}departs/{{ departure.id }}/delete">Archiver le départ</a>
+            </div>
+        {% endif %}
+
+        {% if upcoming and places_disponibles > 0 %}
+            <a class="btn" href="{{ base_url }}reservations/create?depart_id={{ departure.id }}">Réserver une place</a>
+        {% else %}
+            <a class="departure-back-link" href="{{ base_url }}departs">Voir les autres départs</a>
+        {% endif %}
+    </footer>
+</article>
 {% endblock %}

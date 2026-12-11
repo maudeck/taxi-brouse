@@ -5,6 +5,13 @@
 
 {% block body %}
 <div class="card">
+    {% set breadcrumbs = [
+        {label: 'Accueil', url: base_url},
+        {label: 'Clients', url: base_url ~ 'clients'},
+        {label: client.nom, url: base_url ~ 'clients/' ~ client.id},
+        {label: 'Modifier'}
+    ] %}
+    {% include '_breadcrumbs.twig' %}
     <h1>Modifier le client</h1>
 
     {% if errors.form is defined %}

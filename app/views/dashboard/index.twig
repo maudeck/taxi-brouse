@@ -42,7 +42,10 @@
     </p>
 
     {% if days is empty %}
-        <p role="status">Aucune réservation effectuée sur cette période.</p>
+        <div class="empty-state" role="status">
+            <strong>Aucune réservation effectuée sur cette période</strong>
+            <p>Choisissez une période plus large pour consulter les chiffres disponibles.</p>
+        </div>
     {% else %}
         {% set points = chart.points %}
         <div class="chart" tabindex="0" role="group" aria-label="Courbe, détail dans le tableau ci-dessous">

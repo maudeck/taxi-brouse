@@ -42,9 +42,9 @@
 | 4 | Formulaires complets | À faire | … |
 | 5 | Suppression logique et suppression définitive | En cours | … |
 | 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
-| 9 | Design finalisé | À faire | … |
+| 7 | Profil et paramètres | Terminé | 2026-12-11 |
+| 8 | Navigation et retours à l'utilisateur | Terminé | 2026-12-11 |
+| 9 | Design finalisé | En cours | … |
 | 10 | Jalon final et démonstration | À faire | … |
 
 ---
@@ -196,38 +196,44 @@ ORDER BY jour
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
-- [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
+- [x] Modification du nom et de l'e-mail
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Aucun champ « rôle » accepté dans une requête de profil
+- [x] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** …
+**Résultat du test :** Tests PHPUnit réussis : les coordonnées sont modifiables, le changement de mot de passe exige l'ancien mot de passe et les requêtes de profil contenant un champ `role` ne modifient jamais le rôle enregistré.
 
 ---
 
 ## Étape 8 : Navigation et retours à l'utilisateur
 
-- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
-- [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Message de succès et d'erreur après chaque action
-- [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] État « liste vide » avec consigne
-- [ ] Aucune trace technique affichée à l'utilisateur
-- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
+- [x] Fil d'Ariane sur les écrans de détail et de formulaire
+- [x] Retour arrière et rafraîchissement sans perte de contexte
+- [x] Message de succès et d'erreur après chaque action
+- [x] Indicateur de chargement ou retour visuel après une action
+- [x] État « liste vide » avec consigne
+- [x] Aucune trace technique affichée à l'utilisateur
+- [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** …
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** Les tests automatisés vérifient la conservation des filtres dans les liens de pagination des départs et réservations. Les formulaires suivent une redirection après succès ; un contrôle visuel authentifié avec le navigateur reste à faire par le binôme.
 
 ---
 
 ## Étape 9 : Design finalisé
 
-- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
-- [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
-- [ ] Affichage correct sur téléphone
+- [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
+- [x] Contraste du texte vérifié avec un outil (valeur mesurée : texte principal 17,28:1 ; texte secondaire 6,69:1 ; texte de bouton 17,93:1)
+- [x] Affichage responsive vérifié sur l'accueil et la connexion à 390 px (logo chargé, aucun débordement horizontal, champs et boutons dans l'écran)
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
-**Remarques de la personne qui a testé et corrections apportées :**
+**Charte visuelle retenue :** Le logo Saovadia de `public/assets/logo/Black And Yellow Transportation Company Logo.png` est affiché dans un médaillon rond dans l'en-tête. Le noir (`#171717`) est la couleur principale pour les textes, liens et actions ; l'orange du logo (`#F59A2E`) sert d'accent et n'est pas utilisé seul pour du petit texte. Les surfaces sont claires et chaudes (`#FFFAF5` et blanc), avec des bordures sable. Les messages restent directs et utiles : ils expliquent le résultat et indiquent la prochaine action quand c'est nécessaire.
+
+**Composants :** Trois niveaux visuels sont conservés : bouton principal plein, bouton secondaire bordé et action tertiaire sous forme de lien. Le danger est un état du bouton principal, pas un quatrième niveau. Les champs partagent les mêmes dimensions, bordures et styles de focus ; les tableaux utilisent les mêmes fonds, en-têtes et séparateurs.
+
+**Mesure du contraste (formule WCAG, calculée avec Node.js) :** `#171717` sur `#FFFAF5` : 17,28:1 ; `#62584E` sur `#FFFAF5` : 6,69:1 ; texte blanc sur bouton `#171717` : 17,93:1 ; texte `#171717` sur l'accent `#F59A2E` : 8,15:1. L'anneau de focus `#9A4D00` sur blanc mesure 6,11:1. Les paires de texte dépassent le minimum WCAG AA de 4,5:1 pour le texte courant.
+
+**Remarques de la personne qui a testé et corrections apportées :** Le test du parcours par une personne extérieure au binôme reste à effectuer ; aucune remarque de test utilisateur n'est inventée.
 
 …
 
@@ -274,6 +280,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 2, étape 4 | Claude Code dans VS Code | Vérifier le lot 1 et compléter les formulaires (lot 2) | `composer check` : 108 tests, 378 assertions, PHPStan sans erreur ; formulaires essayés dans l'application sur une copie de la base | Erreurs près des champs, double envoi bloqué, règles de prix, de départ et de statut ajoutées ; relecture du binôme à faire |
 | Niveau 2, étape 5 | Copilot SDK dans VS Code | Ajouter l'archivage logique, la corbeille, la restauration et la suppression définitive contrôlée | `composer check` : 123 tests, 433 assertions, PHPStan niveau 8 sans erreur ; contrôles CSRF, rôles, historique lié, conflits de restauration et clés étrangères couverts par des tests | Archivage clients/départs, corbeille, restauration avec contrôles métier et suppression définitive réservée à l'administrateur ; relecture ETU 4303 et vérification manuelle à faire |
 | Niveau 2, étape 6 | Claude Code dans VS Code | Vérifier le lot 3 et faire le tableau de bord (lot 4) | `composer check` : 136 tests, 508 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base ; montant identique à celui de la liste | Tableau de bord ajouté ; trois défauts corrigés : erreur 500 de la corbeille, restauration de comptes par un gestionnaire, message « Traitement en cours » toujours affiché ; relecture du binôme à faire |
+| Niveau 2, étape 9 | Copilot SDK dans VS Code | Appliquer les couleurs du logo Saovadia, ajouter le logo rond à l'en-tête et consigner la charte | Contrastes calculés avec Node.js ; template Twig compilé ; accueil et connexion vérifiés à 390 px sans débordement | Palette noir/orange harmonisée, en-tête avec logo circulaire, états de focus et surfaces adaptés ; relecture par le binôme et test utilisateur extérieur à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -294,6 +301,7 @@ Une ligne par séance de travail.
 | 2026-12-10 | Séance de travail | Niveau 1 : authentification, rôles, CRUD clients, maquettes et test final | Préparer les fonctionnalités du niveau 2 | Aucun blocage majeur |
 | 2026-12-11 | Séance de travail | Jalon niveau 1, script SQLite, README et suivi niveau 2 | Implémenter les étapes du niveau 2 selon la présentation du contexte | Aucune difficulté bloquante |
 | 2026-12-11 | Séance de travail | Niveau 2, étape 3 : recherche, filtres, tri et pagination des départs/réservations ; tests automatisés réussis | Relecture par ETU 4303 et vérification manuelle dans un navigateur | Aucun blocage technique |
+| 2026-12-11 | Séance de travail | Niveau 2, étape 8 : fils d’Ariane, retours visuels, états vides, retours après actions et réponses d’erreur sans traces techniques ; tests automatisés réussis | Relecture par le binôme et contrôle visuel authentifié | Aucun blocage technique |
 
 ---
 

@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Utils\Config;
 use App\Controller\HomeController;
 use flight\Engine;
+use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 class HomeControllerTest extends TestCase
@@ -26,7 +27,9 @@ class HomeControllerTest extends TestCase
                 $this->callback(static function (array $data): bool {
                     return isset($data['message'], $data['env'], $data['debug'])
                         && $data['env'] === 'testing'
-                        && $data['debug'] === true;
+                        && $data['debug'] === true
+                        && $data['flash_success'] === 'Connexion réussie.'
+                        && $data['flash_error'] === '';
                 })
             );
 
@@ -37,7 +40,10 @@ class HomeControllerTest extends TestCase
             ],
         ]);
 
-        $controller = new HomeController($app, $config);
+        $session = new Session(['start_session' => false, 'test_mode' => true]);
+        $session->set('auth_flash_success', 'Connexion réussie.');
+        $controller = new HomeController($app, $config, $session);
         $controller->index();
+        $this->assertSame('', $session->get('auth_flash_success'));
     }
 }

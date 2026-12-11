@@ -13,6 +13,7 @@ use App\Controller\DashboardController;
 use App\Controller\CustomerPagesController;
 use App\Controller\DepartureController;
 use App\Controller\HomeController;
+use App\Controller\ProfileController;
 use App\Controller\ReservationController;
 use App\Controller\TrashController;
 use App\Controller\ClientController;
@@ -64,6 +65,12 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/destinations', [CustomerPagesController::class, 'destinations']);
             $router->get('/offres', [CustomerPagesController::class, 'offers']);
             $router->get('/aide', [CustomerPagesController::class, 'help']);
+        }, [AuthenticatedMiddleware::class]);
+
+        $router->group('/profil', function (Router $router) {
+            $router->get('', [ProfileController::class, 'index']);
+            $router->post('', [ProfileController::class, 'update']);
+            $router->post('/mot-de-passe', [ProfileController::class, 'updatePassword']);
         }, [AuthenticatedMiddleware::class]);
 
         $router->group('/departs', function (Router $router) {

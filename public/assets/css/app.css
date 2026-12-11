@@ -9,21 +9,25 @@
 :root {
     color-scheme: light;
 
+    /* Charte Saovadia : noir pour la lisibilité, orange comme accent du logo */
+    --brand-primary: #171717;
+    --brand-accent: #F59A2E;
+
     /* Surfaces */
-    --bg: #f4f7fb;
+    --bg: #FFFAF5;
     --panel: #ffffff;
-    --panel-alt: #eef3fa;
-    --border: #dbe3ef;
-    --border-strong: #c3cfe2;
+    --panel-alt: #FFF4E7;
+    --border: #E9DED2;
+    --border-strong: #CDB99F;
 
     /* Texte */
-    --text: #0f1f3a;
-    --muted: #5b6b85;
+    --text: #171717;
+    --muted: #62584E;
 
-    /* Action principale */
-    --accent: #1f5fd1;
-    --accent-hover: #174ba8;
-    --accent-soft: #e8f0fe;
+    /* Actions et liens : le texte reste foncé, l'orange sert d'accent visuel */
+    --accent: var(--brand-primary);
+    --accent-hover: #38332E;
+    --accent-soft: #FFF0D8;
     --accent-text: #ffffff;
 
     /* États */
@@ -40,8 +44,8 @@
     --warning-border: #f2cf8f;
 
     /* Détails */
-    --highlight: #f5b942;
-    --focus-ring: 0 0 0 3px rgba(31, 95, 209, 0.35);
+    --highlight: var(--brand-accent);
+    --focus-ring: 0 0 0 3px #9A4D00;
 
     /* Forme et rythme */
     --radius-sm: 6px;
@@ -165,11 +169,35 @@ header {
 }
 
 header .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
     font-family: var(--font-serif);
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: 0.01em;
     color: var(--text);
+    white-space: nowrap;
+}
+
+.brand-mark {
+    display: grid;
+    flex: 0 0 48px;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    background: #FFF4F7;
+    border: 2px solid var(--brand-accent);
+    border-radius: 50%;
+}
+
+.brand-mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
 }
 
 header .brand:hover {
@@ -204,6 +232,7 @@ header .brand:hover {
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 700;
+    box-shadow: inset 0 -2px 0 var(--brand-accent);
 }
 
 .account-actions {
@@ -221,6 +250,43 @@ header .brand:hover {
 }
 
 .departures-main { max-width: 1160px; }
+
+.profile-main { max-width: 1000px; }
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+}
+
+.profile-grid .card { margin-bottom: 0; }
+
+.breadcrumbs {
+    margin-bottom: 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.breadcrumbs li + li::before {
+    content: "/";
+    margin-right: 0.45rem;
+    color: var(--border-strong);
+}
+
+.breadcrumbs [aria-current="page"] {
+    color: var(--text);
+    font-weight: 600;
+}
 
 main {
     flex: 1;
@@ -400,6 +466,153 @@ main.narrow { max-width: 560px; }
     border-radius: var(--radius);
 }
 
+.departure-detail {
+    width: min(100%, 920px);
+    margin-inline: auto;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.departure-detail-header {
+    position: static;
+    z-index: auto;
+    display: block;
+    margin: 0.5rem 0 1.5rem;
+    padding: 0;
+    background: transparent;
+    border-bottom: 0;
+    backdrop-filter: none;
+}
+
+.departure-detail-eyebrow {
+    margin-bottom: 0.35rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.departure-detail-header h1 {
+    margin-bottom: 0.5rem;
+}
+
+.departure-detail-header > p:last-child {
+    margin-bottom: 0;
+    color: var(--muted);
+}
+
+.departure-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin: 0 0 1.5rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid;
+    border-radius: var(--radius-sm);
+    font-weight: 650;
+}
+
+.departure-status > span {
+    display: inline-flex;
+    flex: 0 0 1.4rem;
+    align-items: center;
+    justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    line-height: 1;
+}
+
+.departure-status--available {
+    color: var(--success);
+    background: var(--success-bg);
+    border-color: var(--success-border);
+}
+
+.departure-status--unavailable {
+    color: var(--warning);
+    background: var(--warning-bg);
+    border-color: var(--warning-border);
+}
+
+.departure-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.departure-detail-section {
+    min-width: 0;
+    padding: 1.15rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.departure-detail-section h2 {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    letter-spacing: 0;
+}
+
+.departure-detail-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.departure-detail-list > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.departure-detail-list > div:first-child {
+    padding-top: 0;
+}
+
+.departure-detail-list > div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.departure-detail-list dt {
+    color: var(--muted);
+}
+
+.departure-detail-list dd {
+    margin: 0;
+    font-weight: 650;
+    text-align: right;
+}
+
+.departure-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+}
+
+.departure-management-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.departure-archive-link,
+.departure-back-link {
+    font-weight: 650;
+}
+
 .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -545,7 +758,7 @@ textarea {
 }
 
 input::placeholder,
-textarea::placeholder { color: #66758f; }
+textarea::placeholder { color: var(--muted); }
 
 input:hover,
 select:hover,
@@ -631,6 +844,11 @@ textarea:disabled {
     border-color: var(--success-border);
 }
 
+.alert-success::before {
+    content: "✓";
+    font-weight: 800;
+}
+
 .alert-error,
 [role="alert"] { color: var(--error); }
 
@@ -639,9 +857,19 @@ textarea:disabled {
     border-color: var(--error-border);
 }
 
+.alert-error::before {
+    content: "!";
+    font-weight: 800;
+}
+
 .alert-warning {
     color: var(--warning);
     background: var(--warning-bg);
+}
+
+.alert-warning::before {
+    content: "!";
+    font-weight: 800;
     border-color: var(--warning-border);
 }
 
@@ -691,7 +919,7 @@ th {
 }
 
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: #f8fafd; }
+tbody tr:hover { background: #FFF8EE; }
 
 td.actions-cell,
 th.actions-cell {
@@ -825,7 +1053,7 @@ td.actions-cell button + a { margin-left: 1rem; }
 .stepper li.current::before {
     background: var(--accent);
     border-color: var(--accent);
-    box-shadow: 0 0 0 5px rgba(31, 95, 209, 0.2);
+    box-shadow: 0 0 0 5px rgba(245, 154, 46, 0.35);
 }
 
 .booking-layout {
@@ -909,7 +1137,7 @@ td.actions-cell button + a { margin-left: 1rem; }
 .seat:disabled {
     background: var(--panel-alt);
     border-color: var(--border);
-    color: #8a98af;
+    color: var(--muted);
     cursor: not-allowed;
     text-decoration: line-through;
 }
@@ -1019,6 +1247,10 @@ td.actions-cell button + a { margin-left: 1rem; }
     }
     .departures-header { align-items: flex-start; }
     .booking-layout { grid-template-columns: 1fr; }
+    .profile-grid { grid-template-columns: 1fr; }
+    .departure-detail-grid { grid-template-columns: 1fr; }
+    .departure-detail-actions { align-items: stretch; }
+    .departure-management-actions { align-items: stretch; }
     .ticket { position: static; }
     .stepper li { font-size: 0.75rem; }
 }
@@ -1044,6 +1276,10 @@ td.actions-cell button + a { margin-left: 1rem; }
         padding-top: 0.75rem;
     }
     .departure-booking .btn { width: 100%; }
+    .departure-detail-actions,
+    .departure-management-actions { flex-direction: column; }
+    .departure-detail-actions > .btn,
+    .departure-management-actions > .btn { width: 100%; }
     .results-heading { align-items: flex-start; }
 }
 

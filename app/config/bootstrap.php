@@ -60,8 +60,9 @@ error_reporting(E_ALL);
 $app->set('flight.base_url', $config->baseUrl());
 $app->set('flight.case_sensitive', false);
 $app->set('flight.log_errors', true);
-// Let Tracy handle errors when debug is on
-$app->set('flight.handle_errors', $config->isDebug() === false);
+// Keep exception details in logs, never in the response shown to a user.
+$app->set('flight.debug', false);
+$app->set('flight.handle_errors', true);
 $app->set('flight.views.path', __DIR__ . $ds . '..' . $ds . 'views');
 $app->set('flight.views.extension', '.twig');
 $app->set('flight.content_length', false);

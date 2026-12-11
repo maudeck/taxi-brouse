@@ -8,7 +8,11 @@
     <p><a href="{{ base_url }}clients/create">Créer un client</a></p>
 
     {% if clients is empty %}
-        <p>Aucun client actif pour le moment.</p>
+        <div class="empty-state" role="status">
+            <strong>Aucun client actif pour le moment</strong>
+            <p>Créez une fiche client pour pouvoir la retrouver et la gérer ici.</p>
+            <a class="btn" href="{{ base_url }}clients/create">Créer un client</a>
+        </div>
     {% else %}
         <p class="muted">{{ total }} client(s) actif(s)</p>
         <table>
