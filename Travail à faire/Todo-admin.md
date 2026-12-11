@@ -28,11 +28,11 @@ Même ordre que les fichiers Flightphp-Avancement : on avance de haut en bas.
 
 ### Étape 8 : Navigation et retours (écrans admin)
 
-- [ ] Fil d'Ariane sur les détails et les formulaires
-- [ ] Retour arrière et rafraîchissement testés
-- [ ] Message de succès ou d'erreur après chaque action
-- [ ] État « liste vide » avec consigne
-- [ ] Aucune erreur technique affichée
+- [x] Fil d'Ariane sur les détails et les formulaires
+- [x] Retour arrière et rafraîchissement testés
+- [x] Message de succès ou d'erreur après chaque action
+- [x] État « liste vide » avec consigne
+- [x] Aucune erreur technique affichée
 
 ### Étape 9 : Design (écrans admin)
 

@@ -4,7 +4,10 @@
 
 {% block body %}
 <div class="card">
-    <p><a href="{{ base_url }}reservations">← Toutes les réservations</a></p>
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Réservations', url: base_url ~ 'reservations'},
+        {label: 'Réservation n° ' ~ reservation.id}
+    ]} %}
     <h1>Réservation n° {{ reservation.id }}</h1>
     {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
 

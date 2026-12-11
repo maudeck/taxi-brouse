@@ -7,12 +7,15 @@
 
 {% block body %}
 <div class="card">
-    <p><a href="{{ base_url }}reservations">← Toutes les réservations</a></p>
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Réservations', url: base_url ~ 'reservations'},
+        {label: title}
+    ]} %}
     <h1>{{ title }}</h1>
     {% if errors.form is defined %}<p class="alert alert-error" role="alert">{{ errors.form }}</p>{% endif %}
 
     {% if departures is empty %}
-        <p role="status">Aucun départ disponible pour le moment.</p>
+        <p class="empty-state" role="status">Aucun départ disponible pour le moment. Revenez à la liste des réservations ou réessayez plus tard.</p>
     {% else %}
     <form method="post" action="{{ reservation ? base_url ~ 'reservations/' ~ reservation.id : base_url ~ 'reservations' }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

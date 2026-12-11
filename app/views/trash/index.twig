@@ -8,7 +8,10 @@
     <p>Les éléments archivés sont masqués des listes normales. Leur historique lié est conservé.</p>
 
     {% if items is empty %}
-        <p role="status">La corbeille est vide.</p>
+        <div class="empty-state" role="status">
+            <strong>La corbeille est vide.</strong>
+            <p>Les éléments archivés apparaîtront ici et pourront être restaurés.</p>
+        </div>
     {% else %}
         <table>
             <thead>

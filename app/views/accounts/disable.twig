@@ -4,6 +4,10 @@
 
 {% block body %}
 <div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Comptes', url: base_url ~ 'admin/comptes'},
+        {label: 'Désactiver un compte'}
+    ]} %}
     <h1>Désactiver un compte</h1>
     <p>Voulez-vous désactiver le compte de <strong>{{ account.nom }}</strong> ({{ account.email }}) ? Cette personne ne pourra plus se connecter. Vous pourrez restaurer le compte depuis la corbeille.</p>
 

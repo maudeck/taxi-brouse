@@ -42,7 +42,7 @@
     </form>
 
     {% if reservations is empty %}
-        <p role="status">Aucune réservation ne correspond à ces critères. Modifiez ou effacez les filtres.</p>
+        <p class="empty-state" role="status">Aucune réservation ne correspond à ces critères. Modifiez ou effacez les filtres, ou créez une réservation.</p>
     {% else %}
         <p class="muted">{{ total }} réservation(s) — {{ total_ariary|number_format(0, ',', ' ') }} Ar au total</p>
         <table>

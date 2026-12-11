@@ -5,6 +5,11 @@
 
 {% block body %}
 <div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Clients', url: base_url ~ 'clients'},
+        {label: client.nom, url: base_url ~ 'clients/' ~ client.id},
+        {label: 'Modifier'}
+    ]} %}
     <h1>Modifier le client</h1>
 
     {% if errors.form is defined %}
@@ -40,7 +45,5 @@
 
         <button type="submit">Enregistrer les modifications</button>
     </form>
-
-    <p><a href="{{ base_url }}clients/{{ client.id }}">Retour au détail</a></p>
 </div>
 {% endblock %}

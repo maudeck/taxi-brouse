@@ -4,6 +4,11 @@
 
 {% block body %}
 <div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Clients', url: base_url ~ 'clients'},
+        {label: client.nom, url: base_url ~ 'clients/' ~ client.id},
+        {label: 'Archiver'}
+    ]} %}
     <h1>Archiver le client</h1>
     <p>Voulez-vous archiver <strong>{{ client.nom }}</strong> ? Ses réservations et leur historique seront conservés. Vous pourrez le restaurer depuis la corbeille.</p>
 

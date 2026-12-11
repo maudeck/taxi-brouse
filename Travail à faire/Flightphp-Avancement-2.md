@@ -43,7 +43,7 @@
 | 5 | Suppression logique et suppression définitive | En cours | … |
 | 6 | Tableau de bord | À faire | … |
 | 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
+| 8 | Navigation et retours à l'utilisateur | Terminé | 2026-12-11 |
 | 9 | Design finalisé | À faire | … |
 | 10 | Jalon final et démonstration | À faire | … |
 
@@ -208,15 +208,15 @@ ORDER BY jour
 
 ## Étape 8 : Navigation et retours à l'utilisateur
 
-- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
-- [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Message de succès et d'erreur après chaque action
-- [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] État « liste vide » avec consigne
-- [ ] Aucune trace technique affichée à l'utilisateur
-- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
+- [x] Fil d'Ariane sur les écrans de détail et de formulaire
+- [x] Retour arrière et rafraîchissement sans perte de contexte
+- [x] Message de succès et d'erreur après chaque action
+- [x] Indicateur de chargement ou retour visuel après une action
+- [x] État « liste vide » avec consigne
+- [x] Aucune trace technique affichée à l'utilisateur
+- [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** …
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** liste des départs filtrée puis détail ; le filtre reste présent au retour et après actualisation. Formulaires clients, trajets, véhicules, chauffeurs, départs et réservations, corbeille et comptes testés sur une copie SQLite. Une création client affiche une erreur claire puis un succès ; le 404 ne montre aucune trace technique.
 
 ---
 
@@ -276,6 +276,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 2, étape 5 | Copilot SDK dans VS Code | Ajouter l'archivage logique, la corbeille, la restauration et la suppression définitive contrôlée | `composer check` : 123 tests, 433 assertions, PHPStan niveau 8 sans erreur ; contrôles CSRF, rôles, historique lié, conflits de restauration et clés étrangères couverts par des tests | Archivage clients/départs, corbeille, restauration avec contrôles métier et suppression définitive réservée à l'administrateur ; relecture ETU 4303 et vérification manuelle à faire |
 | Niveau 2, étape 6 | Claude Code dans VS Code | Vérifier le lot 3 et faire le tableau de bord (lot 4) | `composer check` : 136 tests, 508 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base ; montant identique à celui de la liste | Tableau de bord ajouté ; trois défauts corrigés : erreur 500 de la corbeille, restauration de comptes par un gestionnaire, message « Traitement en cours » toujours affiché ; relecture du binôme à faire |
 | Niveau 1 étape 7, niveau 2 étape 1 | Claude Code dans VS Code | Ajouter la gestion des comptes, trajets, véhicules et chauffeurs | `composer check` : 171 tests, 611 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base | Écrans d'administration ajoutés ; marqueurs de conflit retirés du menu ; relecture du binôme à faire |
+| Niveau 2, étape 8 | Copilot SDK dans VS Code | Compléter la navigation et les retours des écrans admin | `composer check` : 172 tests, 614 assertions, PHPStan niveau 8 sans erreur ; parcours HTTP et navigateur vérifiés sur une copie SQLite | Fil d'Ariane partagé, états vides et messages vérifiés ; retour navigateur, actualisation, erreur 422, succès et 404 testés ; relecture du binôme à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

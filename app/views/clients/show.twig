@@ -4,6 +4,10 @@
 
 {% block body %}
 <div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Clients', url: base_url ~ 'clients'},
+        {label: client.nom}
+    ]} %}
     <h1>{{ client.nom }}</h1>
     <dl>
         <dt>Téléphone</dt>
@@ -17,6 +21,5 @@
         <a href="{{ base_url }}clients/{{ client.id }}/edit">Modifier</a>
         <a href="{{ base_url }}clients/{{ client.id }}/delete">Supprimer</a>
     </p>
-    <p><a href="{{ base_url }}clients">Retour à la liste</a></p>
 </div>
 {% endblock %}

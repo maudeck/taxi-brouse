@@ -44,7 +44,7 @@
     </form>
 
     {% if departures is empty %}
-        <p role="status">Aucun départ ne correspond à ces critères. Modifiez ou effacez les filtres.</p>
+        <p class="empty-state" role="status">Aucun départ ne correspond à ces critères. Modifiez ou effacez les filtres.</p>
     {% else %}
         <p class="muted">{{ total }} départ(s)</p>
         <div class="departure-list">

@@ -7,6 +7,12 @@
     <h1>Comptes</h1>
     <p class="muted">{{ total }} compte(s) actif(s). Les comptes désactivés sont dans la <a href="{{ base_url }}corbeille">corbeille</a>.</p>
 
+    {% if accounts is empty %}
+        <div class="empty-state" role="status">
+            <strong>Aucun compte actif.</strong>
+            <p>Les comptes désactivés sont conservés dans la corbeille.</p>
+        </div>
+    {% else %}
     <div class="table-wrap">
         <table>
             <thead>
@@ -45,6 +51,7 @@
             </tbody>
         </table>
     </div>
+    {% endif %}
 
     {% if last_page > 1 %}
         <nav class="pagination" aria-label="Pagination des comptes">

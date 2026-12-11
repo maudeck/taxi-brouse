@@ -8,7 +8,10 @@
     <p><a href="{{ base_url }}{{ path }}/create">{{ labels.new }}</a></p>
 
     {% if items is empty %}
-        <p>{{ labels.empty }}</p>
+        <div class="empty-state" role="status">
+            <strong>{{ labels.empty }}</strong>
+            <p>Pour commencer, utilisez le lien « {{ labels.new }} » ci-dessus.</p>
+        </div>
     {% else %}
         <p class="muted">{{ total }} au total</p>
         <div class="table-wrap">

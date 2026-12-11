@@ -4,7 +4,10 @@
 
 {% block body %}
 <div class="card">
-    <p><a href="{{ base_url }}departs">← Tous les départs</a></p>
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Départs', url: base_url ~ 'departs'},
+        {label: departure.ville_depart ~ ' → ' ~ departure.ville_arrivee}
+    ]} %}
     <h1>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h1>
     <dl>
         <dt>Départ</dt>

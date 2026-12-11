@@ -4,6 +4,10 @@
 
 {% block body %}
 <div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Corbeille', url: base_url ~ 'corbeille'},
+        {label: 'Suppression définitive'}
+    ]} %}
     <h1>Suppression définitive</h1>
     <p>Cette action est irréversible. Confirmez la suppression de <strong>{{ item.label }}</strong>. La base refusera l’opération si des données liées doivent être conservées.</p>
 

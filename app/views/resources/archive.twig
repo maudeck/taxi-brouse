@@ -4,6 +4,10 @@
 
 {% block body %}
 <div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: labels.list, url: base_url ~ path},
+        {label: 'Archiver ' ~ labels.one}
+    ]} %}
     <h1>Archiver {{ labels.one }}</h1>
     <p>Voulez-vous archiver <strong>{{ item.name }}</strong> ? Vous pourrez le restaurer depuis la corbeille.</p>
 

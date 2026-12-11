@@ -6,7 +6,10 @@
 
 {% block body %}
 <div class="card">
-    <p><a href="{{ base_url }}{{ path }}">← {{ labels.list }}</a></p>
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: labels.list, url: base_url ~ path},
+        {label: title}
+    ]} %}
     <h1>{{ title }}</h1>
     {% if errors.form is defined %}<p class="alert alert-error" role="alert">{{ errors.form }}</p>{% endif %}
 
