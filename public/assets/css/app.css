@@ -222,6 +222,17 @@ header .brand:hover {
 
 .departures-main { max-width: 1160px; }
 
+.profile-main { max-width: 1000px; }
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+}
+
+.profile-grid .card { margin-bottom: 0; }
+
 main {
     flex: 1;
     width: 100%;
@@ -1019,6 +1030,7 @@ td.actions-cell button + a { margin-left: 1rem; }
     }
     .departures-header { align-items: flex-start; }
     .booking-layout { grid-template-columns: 1fr; }
+    .profile-grid { grid-template-columns: 1fr; }
     .ticket { position: static; }
     .stepper li { font-size: 0.75rem; }
 }

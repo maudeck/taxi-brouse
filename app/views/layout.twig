@@ -34,6 +34,7 @@
         </nav>
         {% if auth and auth.user %}
             <div class="account-actions">
+                <a href="{{ base_url }}profil">Mon profil</a>
                 <span class="muted">{{ auth.user.nom }}</span>
                 <form method="post" action="{{ base_url }}deconnexion">
                     <input type="hidden" name="csrf_token" value="{{ auth.csrfToken }}">
