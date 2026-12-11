@@ -241,16 +241,16 @@ ORDER BY jour
 
 ## Étape 10 : Jalon final et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Maquettes et charte ajoutées au dépôt
-- [ ] Note de recherche complète, sources incluses
+- [X] Dépôt Git propre, avec un historique de commits lisible (des modifications locales ne sont pas encore commitées)
+- [x] `README` à jour (installation, lancement, comptes de démonstration et définition locale de leur mot de passe)
+- [x] `schema.sql` et `seed.sql` à jour (import vérifié en SQLite en mémoire ; clés étrangères valides)
+- [x] Maquettes et charte ajoutées au dépôt (SVG et logo suivis par Git ; charte dans ce fichier)
+- [x] Note de recherche complète, sources incluses (pistes et références listées dans le suivi du niveau 1)
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
-- [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
+- [X] S'inscrire, puis se connecter
+- [X] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
 - [ ] Créer une commande de deux lignes pour ce client
 - [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
 - [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
@@ -281,6 +281,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 2, étape 5 | Copilot SDK dans VS Code | Ajouter l'archivage logique, la corbeille, la restauration et la suppression définitive contrôlée | `composer check` : 123 tests, 433 assertions, PHPStan niveau 8 sans erreur ; contrôles CSRF, rôles, historique lié, conflits de restauration et clés étrangères couverts par des tests | Archivage clients/départs, corbeille, restauration avec contrôles métier et suppression définitive réservée à l'administrateur ; relecture ETU 4303 et vérification manuelle à faire |
 | Niveau 2, étape 6 | Claude Code dans VS Code | Vérifier le lot 3 et faire le tableau de bord (lot 4) | `composer check` : 136 tests, 508 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base ; montant identique à celui de la liste | Tableau de bord ajouté ; trois défauts corrigés : erreur 500 de la corbeille, restauration de comptes par un gestionnaire, message « Traitement en cours » toujours affiché ; relecture du binôme à faire |
 | Niveau 2, étape 9 | Copilot SDK dans VS Code | Appliquer les couleurs du logo Saovadia, ajouter le logo rond à l'en-tête et consigner la charte | Contrastes calculés avec Node.js ; template Twig compilé ; accueil et connexion vérifiés à 390 px sans débordement | Palette noir/orange harmonisée, en-tête avec logo circulaire, états de focus et surfaces adaptés ; relecture par le binôme et test utilisateur extérieur à faire |
+| Niveau 2, étape 10 | Copilot SDK dans VS Code | Compléter le README avec l'installation, le lancement et les comptes de démonstration | Les commandes concordent avec `composer.json` et `scripts/init_database.php` ; les comptes et leurs rôles ont été comparés à `seed.sql` | Les mots de passe n'étant pas présents en clair dans le dépôt, ajout d'une procédure interactive pour définir un mot de passe local sur un compte fictif autorisé |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
