@@ -1,0 +1,108 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Tableau de bord — Taxi-brousse{% endblock %}
+
+{% block body %}
+<h1>Tableau de bord</h1>
+
+<div class="grid stats">
+    <a class="card stat" href="{{ departures_url }}">
+        <span>Départs restants aujourd’hui</span>
+        <strong>{{ departures_today }}</strong>
+    </a>
+    <a class="card stat" href="{{ reservations_url }}">
+        <span>Réservations du jour</span>
+        <strong>{{ reservations_today }}</strong>
+    </a>
+    <a class="card stat" href="{{ pending_url }}">
+        <span>Réservations en attente</span>
+        <strong>{{ pending }}</strong>
+    </a>
+</div>
+
+<div class="card">
+    <h2>Montant des réservations effectuées</h2>
+
+    <form class="period" method="get" action="{{ base_url }}tableau-de-bord">
+        <p>
+            <label for="date_from">Du</label>
+            <input id="date_from" name="date_from" type="date" required value="{{ date_from }}">
+        </p>
+        <p>
+            <label for="date_to">Au</label>
+            <input id="date_to" name="date_to" type="date" required value="{{ date_to }}">
+        </p>
+        <p><button type="submit">Afficher</button></p>
+    </form>
+    {% if period_error %}<p class="alert alert-error" role="alert">{{ period_error }}</p>{% endif %}
+
+    <p class="stat">
+        <strong>{{ amount|number_format(0, ',', ' ') }} Ar</strong>
+        <a href="{{ amount_url }}">Voir les réservations</a>
+    </p>
+
+    {% if days is empty %}
+        <p role="status">Aucune réservation effectuée sur cette période.</p>
+    {% else %}
+        {% set points = chart.points %}
+        <div class="chart" tabindex="0" role="group" aria-label="Courbe, détail dans le tableau ci-dessous">
+            <svg id="amount-chart" viewBox="0 0 720 235" role="img"
+                 aria-label="Montant par jour, du {{ date_from|date('d/m/Y') }} au {{ date_to|date('d/m/Y') }}"
+                 data-points="{{ points|json_encode }}">
+                {% for tick in chart.ticks %}
+                    <line class="chart-grid" x1="90" x2="700" y1="{{ tick.y }}" y2="{{ tick.y }}"/>
+                    <text x="82" y="{{ tick.y + 4 }}" text-anchor="end">{{ tick.value|number_format(0, ',', ' ') }} Ar</text>
+                {% endfor %}
+                <text x="{{ points|first.x }}" y="225" text-anchor="{{ points|length > 1 ? 'start' : 'middle' }}">{{ points|first.date|date('d/m/Y') }}</text>
+                {% if points|length > 1 %}
+                    <text x="{{ points|last.x }}" y="225" text-anchor="end">{{ points|last.date|date('d/m/Y') }}</text>
+                {% endif %}
+                <polyline class="chart-line" points="{% for point in points %}{{ point.x }},{{ point.y }} {% endfor %}"/>
+                {% for point in points %}
+                    {% if point.amount > 0 %}<circle class="chart-dot" cx="{{ point.x }}" cy="{{ point.y }}" r="4"/>{% endif %}
+                {% endfor %}
+                <line id="chart-cursor" class="chart-cursor" y1="15" y2="200" visibility="hidden"/>
+                <circle id="chart-focus" class="chart-dot" r="6" visibility="hidden"/>
+            </svg>
+        </div>
+        <p id="chart-value" class="muted">Passez sur la courbe pour lire un jour.</p>
+
+        <details>
+            <summary>Voir les chiffres</summary>
+            <table>
+                <thead><tr><th scope="col">Jour</th><th scope="col">Montant</th></tr></thead>
+                <tbody>
+                    {% for date, montant in days %}
+                        <tr><td>{{ date|date('d/m/Y') }}</td><td>{{ montant|number_format(0, ',', ' ') }} Ar</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </details>
+
+        <script nonce="{{ csp_nonce }}">
+            (function () {
+                var svg = document.getElementById('amount-chart');
+                var points = JSON.parse(svg.dataset.points);
+                var cursor = document.getElementById('chart-cursor');
+                var focus = document.getElementById('chart-focus');
+                var value = document.getElementById('chart-value');
+                svg.addEventListener('pointermove', function (event) {
+                    var box = svg.getBoundingClientRect();
+                    var x = (event.clientX - box.left) * 720 / box.width;
+                    var near = points.reduce(function (best, point) {
+                        return Math.abs(point.x - x) < Math.abs(best.x - x) ? point : best;
+                    });
+                    cursor.setAttribute('x1', near.x);
+                    cursor.setAttribute('x2', near.x);
+                    focus.setAttribute('cx', near.x);
+                    focus.setAttribute('cy', near.y);
+                    cursor.setAttribute('visibility', 'visible');
+                    focus.setAttribute('visibility', 'visible');
+                    value.textContent = near.date.split('-').reverse().join('/') + ' : '
+                        + near.amount.toLocaleString('fr-FR') + ' Ar';
+                });
+            }());
+        </script>
+    {% endif %}
+</div>
+{% endblock %}

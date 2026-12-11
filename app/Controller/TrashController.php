@@ -60,6 +60,10 @@ class TrashController
             return;
         }
         $table = $this->tableForType((string) $type);
+        // La gestion des comptes est réservée à l'administrateur.
+        if ($table === 'utilisateurs' && !$this->isAdministrator()) {
+            return;
+        }
         $idNumber = $this->validId($id);
         if ($table === null || $idNumber === null || !$this->isArchived($table, $idNumber)) {
             $this->notFound();
@@ -162,6 +166,12 @@ class TrashController
      */
     private function archivedItems(): array
     {
+        $accounts = $this->auth->hasRole([Auth::ADMINISTRATEUR])
+            ? "UNION ALL
+             SELECT 'utilisateur', id, nom || ' — ' || email, deleted_at
+             FROM utilisateurs WHERE deleted_at IS NOT NULL"
+            : '';
+
         return $this->db->fetchAll(
             "SELECT 'client' AS type, id, nom AS label, deleted_at FROM clients WHERE deleted_at IS NOT NULL
              UNION ALL
@@ -176,9 +186,7 @@ class TrashController
              FROM vehicules WHERE deleted_at IS NOT NULL
              UNION ALL
              SELECT 'chauffeur', id, nom, deleted_at FROM chauffeurs WHERE deleted_at IS NOT NULL
-             UNION ALL
-             SELECT 'utilisateur', id, nom || ' — ' || email, deleted_at
-             FROM utilisateurs WHERE deleted_at IS NOT NULL
+             {$accounts}
              ORDER BY deleted_at DESC, type ASC, id ASC"
         );
     }

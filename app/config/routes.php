@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\DashboardController;
 use App\Controller\DepartureController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
@@ -40,6 +41,10 @@ $router->group('', function (Router $router) use ($config) {
         }, [AuthenticatedMiddleware::class]);
 
         // Gestionnaire et administrateur
+        $router->group('/tableau-de-bord', function (Router $router) {
+            $router->get('', [DashboardController::class, 'index']);
+        }, [ManagerMiddleware::class]);
+
         $router->group('/clients', function (Router $router) {
             $router->get('', [ClientController::class, 'index']);
             $router->get('/create', [ClientController::class, 'create']);

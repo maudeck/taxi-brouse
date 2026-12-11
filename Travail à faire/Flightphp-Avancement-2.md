@@ -171,19 +171,25 @@ Les clients et les départs sont archivés avec `deleted_at`, sans effacer leurs
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Commandes du jour | [x] | 2026-12-11 | … |
+| Chiffre d'affaires | [x] | 2026-12-11 | … |
+| Commandes en attente | [x] | 2026-12-11 | … |
+| Choix de la période | [x] | 2026-12-11 | … |
+| Graphique d'évolution adapté à la donnée | [x] | 2026-12-11 | … |
+| Totaux identiques à ceux des listes | [x] | 2026-12-11 | … |
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :** Une courbe, car elle montre bien l'évolution d'un montant jour après jour.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+SELECT date(r.created_at) AS jour,
+       SUM(l.nombre_places * l.prix_unitaire_ariary) AS montant
+FROM reservations r
+INNER JOIN lignes_reservation l ON l.reservation_id = r.id
+WHERE r.statut = 'effectuee' AND r.created_at >= ? AND r.created_at < ?
+GROUP BY date(r.created_at)
+ORDER BY jour
 ```
 
 ---
@@ -267,6 +273,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 2, étape 3 | Copilot SDK dans VS Code | Ajouter recherche, filtres, tri et pagination aux départs et réservations | `composer check` : 82 tests, 292 assertions et PHPStan niveau 8 sans erreur ; trois vues Twig analysées ; test de 1 000 départs en mémoire : 0,09 s temps mur | Filtres GET préparés, tri sur listes blanches, pagination conservant les critères, recherche différée de 400 ms et états vides ; relecture ETU 4303 et vérification navigateur à faire |
 | Niveau 2, étape 4 | Claude Code dans VS Code | Vérifier le lot 1 et compléter les formulaires (lot 2) | `composer check` : 108 tests, 378 assertions, PHPStan sans erreur ; formulaires essayés dans l'application sur une copie de la base | Erreurs près des champs, double envoi bloqué, règles de prix, de départ et de statut ajoutées ; relecture du binôme à faire |
 | Niveau 2, étape 5 | Copilot SDK dans VS Code | Ajouter l'archivage logique, la corbeille, la restauration et la suppression définitive contrôlée | `composer check` : 123 tests, 433 assertions, PHPStan niveau 8 sans erreur ; contrôles CSRF, rôles, historique lié, conflits de restauration et clés étrangères couverts par des tests | Archivage clients/départs, corbeille, restauration avec contrôles métier et suppression définitive réservée à l'administrateur ; relecture ETU 4303 et vérification manuelle à faire |
+| Niveau 2, étape 6 | Claude Code dans VS Code | Vérifier le lot 3 et faire le tableau de bord (lot 4) | `composer check` : 136 tests, 508 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base ; montant identique à celui de la liste | Tableau de bord ajouté ; trois défauts corrigés : erreur 500 de la corbeille, restauration de comptes par un gestionnaire, message « Traitement en cours » toujours affiché ; relecture du binôme à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

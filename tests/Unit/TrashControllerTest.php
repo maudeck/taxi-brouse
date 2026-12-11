@@ -130,6 +130,23 @@ class TrashControllerTest extends TestCase
         $this->assertSame(['client', 'depart'], array_column($items, 'type'));
     }
 
+    public function testOnlyAdministratorSeesAndRestoresAccounts(): void
+    {
+        $this->db->exec("INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, deleted_at)
+                         VALUES (3, 'Ancien', 'ancien@example.test', 'hash', CURRENT_TIMESTAMP)");
+
+        $this->controller(1)->index();
+        $this->assertSame([], $this->viewData['items']);
+        $this->controller(1)->restore('utilisateur', 3);
+        $this->assertSame(403, $this->status);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM utilisateurs WHERE id = 3 AND deleted_at IS NOT NULL'));
+
+        $this->controller(2)->index();
+        $this->assertCount(1, $this->viewData['items']);
+        $this->controller(2)->restore('utilisateur', 3);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM utilisateurs WHERE id = 3 AND deleted_at IS NULL'));
+    }
+
     public function testManagerCannotPermanentlyDeleteArchivedData(): void
     {
         $this->db->exec('UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1');

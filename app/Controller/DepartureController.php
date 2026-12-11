@@ -123,6 +123,7 @@ class DepartureController
 
         $this->app->render('departures/index', [
             'departures' => $departures,
+            'total' => $total,
             'filters' => $filters,
             'page' => $page,
             'last_page' => $lastPage,

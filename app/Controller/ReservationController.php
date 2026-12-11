@@ -105,7 +105,11 @@ class ReservationController
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
 
         $count = $this->db->fetchRow(
-            'SELECT COUNT(r.id) AS total FROM reservations r
+            'SELECT COUNT(r.id) AS total, COALESCE(SUM((
+                    SELECT SUM(l.nombre_places * l.prix_unitaire_ariary)
+                    FROM lignes_reservation l WHERE l.reservation_id = r.id
+                )), 0) AS montant
+             FROM reservations r
              INNER JOIN clients c ON c.id = r.client_id' . $where,
             $params
         );
@@ -143,6 +147,8 @@ class ReservationController
         $this->app->render('reservations/index', [
             'reservations' => $reservations,
             'labels' => self::STATUS_LABELS,
+            'total' => $total,
+            'total_ariary' => $count === null ? 0 : (int) $count['montant'],
             'page' => $page,
             'last_page' => $lastPage,
             'filters' => $filters,

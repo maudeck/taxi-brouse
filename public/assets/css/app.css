@@ -63,6 +63,8 @@
     box-sizing: border-box;
 }
 
+[hidden] { display: none !important; }
+
 html {
     -webkit-text-size-adjust: 100%;
 }
@@ -569,6 +571,35 @@ td.actions-cell button + a { margin-left: 1rem; }
     border-color: var(--accent);
     color: var(--accent-text);
 }
+
+.stat { color: var(--muted); }
+.stat strong {
+    display: block;
+    font-size: 1.9rem;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+.period {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    align-items: flex-end;
+}
+
+/* Petit écran : le graphique défile au lieu de devenir illisible */
+.chart { overflow-x: auto; }
+.chart svg {
+    display: block;
+    width: 100%;
+    min-width: 560px;
+    touch-action: pan-x pan-y;
+}
+.chart text { font-size: 12px; fill: var(--muted); }
+.chart-grid { stroke: var(--border); }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.chart-cursor { stroke: var(--border-strong); }
 
 /* 9. Réservation --------------------------------------------------------- */
 .stepper {
