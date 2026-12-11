@@ -16,9 +16,9 @@ Même ordre que les fichiers Flightphp-Avancement : on avance de haut en bas.
 ### Étape 1 : Trajets et départs
 
 - [x] Départs
-- [ ] Trajets : liste, création, modification, archivage
-- [ ] Véhicules : liste, création, modification, archivage
-- [ ] Chauffeurs : liste, création, modification, archivage
+- [x] Trajets : liste, création, modification, archivage
+- [x] Véhicules : liste, création, modification, archivage
+- [x] Chauffeurs : liste, création, modification, archivage
 
 ### Étapes 2 à 6 : terminées
 

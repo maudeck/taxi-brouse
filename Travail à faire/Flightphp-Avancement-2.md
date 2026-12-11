@@ -58,6 +58,7 @@
 | Détail d'un départ (date, véhicule, places, tarif) | [x] | 2026-12-11 | À valider par le binôme |
 | Création et modification d'un départ (tarif, capacité, trajet) | [x] | 2026-12-11 | À valider par le binôme |
 | Droits : lecture pour l'utilisateur connecté, écriture pour le gestionnaire | [x] | 2026-12-11 | À valider par le binôme |
+| Gestion des trajets, véhicules et chauffeurs (liste, création, modification, archivage) | [x] | 2026-12-11 | … |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -274,6 +275,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 2, étape 4 | Claude Code dans VS Code | Vérifier le lot 1 et compléter les formulaires (lot 2) | `composer check` : 108 tests, 378 assertions, PHPStan sans erreur ; formulaires essayés dans l'application sur une copie de la base | Erreurs près des champs, double envoi bloqué, règles de prix, de départ et de statut ajoutées ; relecture du binôme à faire |
 | Niveau 2, étape 5 | Copilot SDK dans VS Code | Ajouter l'archivage logique, la corbeille, la restauration et la suppression définitive contrôlée | `composer check` : 123 tests, 433 assertions, PHPStan niveau 8 sans erreur ; contrôles CSRF, rôles, historique lié, conflits de restauration et clés étrangères couverts par des tests | Archivage clients/départs, corbeille, restauration avec contrôles métier et suppression définitive réservée à l'administrateur ; relecture ETU 4303 et vérification manuelle à faire |
 | Niveau 2, étape 6 | Claude Code dans VS Code | Vérifier le lot 3 et faire le tableau de bord (lot 4) | `composer check` : 136 tests, 508 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base ; montant identique à celui de la liste | Tableau de bord ajouté ; trois défauts corrigés : erreur 500 de la corbeille, restauration de comptes par un gestionnaire, message « Traitement en cours » toujours affiché ; relecture du binôme à faire |
+| Niveau 1 étape 7, niveau 2 étape 1 | Claude Code dans VS Code | Ajouter la gestion des comptes, trajets, véhicules et chauffeurs | `composer check` : 171 tests, 611 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base | Écrans d'administration ajoutés ; marqueurs de conflit retirés du menu ; relecture du binôme à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

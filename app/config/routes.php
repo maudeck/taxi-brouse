@@ -13,9 +13,12 @@ use App\Controller\AuthController;
 use App\Controller\DashboardController;
 use App\Controller\CustomerPagesController;
 use App\Controller\DepartureController;
+use App\Controller\DriverController;
 use App\Controller\HomeController;
 use App\Controller\ReservationController;
+use App\Controller\RouteController;
 use App\Controller\TrashController;
+use App\Controller\VehicleController;
 use App\Controller\ClientController;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthenticatedMiddleware;
@@ -75,6 +78,23 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/@id:[0-9]+/delete', [DepartureController::class, 'deleteConfirm']);
             $router->post('/@id:[0-9]+/delete', [DepartureController::class, 'delete']);
         }, [ManagerMiddleware::class]);
+
+        $resources = [
+            '/trajets' => RouteController::class,
+            '/vehicules' => VehicleController::class,
+            '/chauffeurs' => DriverController::class,
+        ];
+        foreach ($resources as $path => $controller) {
+            $router->group($path, function (Router $router) use ($controller) {
+                $router->get('', [$controller, 'index']);
+                $router->get('/create', [$controller, 'create']);
+                $router->post('', [$controller, 'store']);
+                $router->get('/@id:[0-9]+/edit', [$controller, 'edit']);
+                $router->post('/@id:[0-9]+', [$controller, 'update']);
+                $router->get('/@id:[0-9]+/delete', [$controller, 'archiveConfirm']);
+                $router->post('/@id:[0-9]+/delete', [$controller, 'archive']);
+            }, [ManagerMiddleware::class]);
+        }
 
         $router->group('/admin/comptes', function (Router $router) {
             $router->get('', [AccountController::class, 'index']);

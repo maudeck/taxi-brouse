@@ -1,0 +1,28 @@
+{% extends 'layout.twig' %}
+{% import '_forms.twig' as forms %}
+
+{% set title = id ? 'Modifier ' ~ labels.one : labels.new %}
+{% block title %}{{ title }} — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <p><a href="{{ base_url }}{{ path }}">← {{ labels.list }}</a></p>
+    <h1>{{ title }}</h1>
+    {% if errors.form is defined %}<p class="alert alert-error" role="alert">{{ errors.form }}</p>{% endif %}
+
+    <form method="post" action="{{ base_url }}{{ path }}{{ id ? '/' ~ id : '' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% for name, field in fields %}
+            <p>
+                <label for="{{ name }}">{{ field.label }}</label><br>
+                <input id="{{ name }}" name="{{ name }}" type="{{ field.type }}" required
+                       {% if field.type == 'number' %}min="1" max="{{ field.max }}" step="1"{% else %}maxlength="{{ field.max }}"{% endif %}
+                       value="{{ values[name] }}" {{ forms.attrs(errors, name) }}>
+                {{ forms.error(errors, name) }}
+            </p>
+        {% endfor %}
+        <button type="submit">Enregistrer</button>
+        <a href="{{ base_url }}{{ path }}">Annuler</a>
+    </form>
+</div>
+{% endblock %}
