@@ -21,10 +21,12 @@
         <dd>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</dd>
     </dl>
 
-    {% if auth and auth.isManager %}
+    {% if auth and auth.isManager and upcoming %}
         <p><a class="button-link" href="{{ base_url }}departs/{{ departure.id }}/edit">Modifier ce départ</a></p>
     {% endif %}
-    {% if places_disponibles > 0 %}
+    {% if not upcoming %}
+        <p role="status">Ce départ est passé ou annulé.</p>
+    {% elseif places_disponibles > 0 %}
         <p><a class="button-link" href="{{ base_url }}reservations/create?depart_id={{ departure.id }}">Choisir ce départ</a></p>
     {% else %}
         <p role="status">Ce départ est complet.</p>

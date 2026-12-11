@@ -8,7 +8,7 @@
     <p>Voulez-vous vraiment supprimer <strong>{{ client.nom }}</strong> ?</p>
 
     {% for error in errors %}
-        <p role="alert">{{ error }}</p>
+        <p class="alert alert-error" role="alert">{{ error }}</p>
     {% endfor %}
 
     <form method="post" action="{{ base_url }}clients/{{ client.id }}/delete">

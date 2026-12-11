@@ -332,6 +332,114 @@ class DepartureControllerTest extends TestCase
         $this->assertSame(10, (int) $departure['capacite']);
     }
 
+    /**
+     * @dataProvider invalidFields
+     */
+    public function testStoreRejectsInvalidFieldAndKeepsValues(string $field, string $value): void
+    {
+        $data = [$field => $value] + $this->validForm();
+        $app = $this->app($data);
+        $app->method('response')->willReturn($this->responseExpecting(422));
+        $app->expects($this->once())->method('render')->with(
+            'departures/form',
+            $this->callback(static function (array $view) use ($field, $value): bool {
+                return array_keys($view['errors']) === [$field] && $view['values'][$field] === $value;
+            })
+        );
+
+        $this->controller($app)->store();
+        $this->assertSame(1, $this->departureCount());
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public function invalidFields(): array
+    {
+        return [
+            'trajet inconnu' => ['trajet_id', '99'],
+            'véhicule vide' => ['vehicule_id', ''],
+            'chauffeur inconnu' => ['chauffeur_id', '99'],
+            'départ passé' => ['date_depart', '2020-01-01T06:00'],
+            'date inexistante' => ['date_arrivee_prevue', '2030-02-31T06:00'],
+            'arrivée avant départ' => ['date_arrivee_prevue', '2020-01-01T06:00'],
+            'prix négatif' => ['prix_place_ariary', '-1'],
+            'prix décimal' => ['prix_place_ariary', '10.5'],
+            'prix trop grand' => ['prix_place_ariary', '10000001'],
+            'prix énorme' => ['prix_place_ariary', str_repeat('9', 30)],
+            'capacité nulle' => ['capacite', '0'],
+        ];
+    }
+
+    public function testStoreRejectsInvalidCsrfToken(): void
+    {
+        $app = $this->app(['csrf_token' => 'faux'] + $this->validForm());
+        $app->method('response')->willReturn($this->responseExpecting(403));
+        $this->controller($app)->store();
+
+        $this->assertSame(1, $this->departureCount());
+    }
+
+    /**
+     * @dataProvider closedDepartures
+     */
+    public function testClosedDepartureCannotBeModified(string $sql): void
+    {
+        $this->db->exec($sql);
+        $app = $this->app($this->validForm());
+        $app->method('response')->willReturn($this->responseExpecting(409));
+        $app->expects($this->once())->method('render')->with('departures/show');
+        $app->expects($this->never())->method('redirect');
+
+        $this->controller($app)->update(1);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public function closedDepartures(): array
+    {
+        return [
+            'passé' => ["UPDATE departs SET date_depart = '2020-01-01 06:00:00'"],
+            'annulé' => ["UPDATE departs SET statut = 'annule'"],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function validForm(): array
+    {
+        return [
+            'csrf_token' => 'valid-token',
+            'trajet_id' => '1',
+            'vehicule_id' => '1',
+            'chauffeur_id' => '1',
+            'date_depart' => $this->futureDate('+20 days'),
+            'date_arrivee_prevue' => $this->futureDate('+20 days +4 hours'),
+            'prix_place_ariary' => '28000',
+            'capacite' => '12',
+        ];
+    }
+
+    private function responseExpecting(int $status): Response
+    {
+        $response = $this->getMockBuilder(Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['status'])
+            ->getMock();
+        $response->expects($this->once())->method('status')->with($status);
+
+        return $response;
+    }
+
+    private function departureCount(): int
+    {
+        $row = $this->db->fetchRow('SELECT COUNT(*) AS total FROM departs');
+
+        return $row === null ? 0 : (int) $row['total'];
+    }
+
     public function testUpdateRejectsCapacityBelowReservedSeats(): void
     {
         $this->reserve(3, 'validee');

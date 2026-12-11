@@ -16,6 +16,7 @@ use flight\util\Collection;
 class DepartureController
 {
     private const PAGE_SIZE = 10;
+    private const PRICE_MAX = 10000000;
 
     /** @var Engine */
     private $app;
@@ -148,6 +149,7 @@ class DepartureController
 
         $this->app->render('departures/show', [
             'departure' => $departure,
+            'upcoming' => $this->isUpcoming($departure),
             'places_disponibles' => max(
                 0,
                 (int) $departure['capacite'] - (int) $departure['places_reservees']
@@ -168,7 +170,7 @@ class DepartureController
         if (!$this->auth->isCsrfValid($data['csrf_token'])) {
             $this->app->response()->status(403);
             $this->renderForm(
-                ['form' => 'Le formulaire a expiré. Veuillez réessayer.'],
+                ['form' => 'Le formulaire a expiré ou a déjà été envoyé. Vérifiez la liste avant de réessayer.'],
                 $values,
                 'Créer un départ'
             );
@@ -190,6 +192,7 @@ class DepartureController
             $this->databaseValues($values)
         );
         $id = (int) $this->db->lastInsertId();
+        $this->auth->rotateCsrfToken();
         $this->session->set('departure_flash_success', 'Départ créé avec succès.');
         $this->app->redirect($this->config->baseUrl() . 'departs/' . $id, 303);
     }
@@ -202,6 +205,11 @@ class DepartureController
         $departure = $this->findDeparture($id);
         if ($departure === null) {
             $this->renderNotFound();
+            return;
+        }
+
+        if (!$this->isUpcoming($departure)) {
+            $this->renderNotEditable($departure);
             return;
         }
 
@@ -226,13 +234,17 @@ class DepartureController
             $this->renderNotFound();
             return;
         }
+        if (!$this->isUpcoming($departure)) {
+            $this->renderNotEditable($departure);
+            return;
+        }
 
         $data = $this->app->request()->data;
         $values = $this->submittedValues($data);
         if (!$this->auth->isCsrfValid($data['csrf_token'])) {
             $this->app->response()->status(403);
             $this->renderForm(
-                ['form' => 'Le formulaire a expiré. Veuillez réessayer.'],
+                ['form' => 'Le formulaire a expiré ou a déjà été envoyé. Vérifiez la liste avant de réessayer.'],
                 $values,
                 'Modifier le départ',
                 (int) $id
@@ -298,6 +310,23 @@ class DepartureController
              GROUP BY d.id',
             [$idNumber]
         );
+    }
+
+    /** Programmé et pas encore parti : seul cas où on peut le modifier. */
+    private function isUpcoming(Collection $departure): bool
+    {
+        return $departure['statut'] === 'programme'
+            && (string) $departure['date_depart'] > gmdate('Y-m-d H:i:s');
+    }
+
+    private function renderNotEditable(Collection $departure): void
+    {
+        $this->app->response()->status(409);
+        $this->app->render('departures/show', [
+            'departure' => $departure,
+            'upcoming' => false,
+            'places_disponibles' => 0,
+        ]);
     }
 
     private function renderNotFound(): void
@@ -409,6 +438,8 @@ class DepartureController
 
         if (preg_match('/^[0-9]+$/D', $values['prix_place_ariary']) !== 1) {
             $errors['prix_place_ariary'] = 'Le prix doit être un montant entier positif ou nul.';
+        } elseif (strlen($values['prix_place_ariary']) > 8 || (int) $values['prix_place_ariary'] > self::PRICE_MAX) {
+            $errors['prix_place_ariary'] = 'Le prix ne peut pas dépasser 10 000 000 Ar.';
         }
 
         $start = $this->parseDate($values['date_depart']);

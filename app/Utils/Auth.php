@@ -137,6 +137,12 @@ class Auth
             && hash_equals($token, $submitted);
     }
 
+    /** À appeler après une création : renvoyer le même formulaire sera refusé. */
+    public function rotateCsrfToken(): void
+    {
+        $this->session->delete(self::SESSION_CSRF);
+    }
+
     /** Vide la session et change son identifiant (anti-fixation de session). */
     private function resetSession(): void
     {

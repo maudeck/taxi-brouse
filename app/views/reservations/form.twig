@@ -1,4 +1,5 @@
 {% extends 'layout.twig' %}
+{% import '_forms.twig' as forms %}
 
 {% set title = reservation ? 'Modifier la réservation n° ' ~ reservation.id : 'Nouvelle réservation' %}
 
@@ -19,7 +20,7 @@
         {% if ask_client %}
             <p>
                 <label for="client_id">Client</label><br>
-                <select id="client_id" name="client_id" required>
+                <select id="client_id" name="client_id" required {{ forms.attrs(errors, 'client_id') }}>
                     <option value="">Choisir un client</option>
                     {% for client in clients %}
                         <option value="{{ client.id }}" {% if values.client_id == client.id ~ '' %}selected{% endif %}>
@@ -27,15 +28,15 @@
                         </option>
                     {% endfor %}
                 </select>
-                {% if errors.client_id is defined %}<span role="alert">{{ errors.client_id }}</span>{% endif %}
+                {{ forms.error(errors, 'client_id') }}
             </p>
         {% endif %}
 
         {% if ask_phone %}
             <p>
                 <label for="telephone">Votre téléphone</label><br>
-                <input id="telephone" name="telephone" type="tel" maxlength="30" required value="{{ values.telephone }}">
-                {% if errors.telephone is defined %}<span role="alert">{{ errors.telephone }}</span>{% endif %}
+                <input id="telephone" name="telephone" type="tel" maxlength="30" required value="{{ values.telephone }}" {{ forms.attrs(errors, 'telephone') }}>
+                {{ forms.error(errors, 'telephone') }}
             </p>
         {% endif %}
 
@@ -58,7 +59,8 @@
                         <td>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</td>
                         <td>{{ departure.places_libres }}</td>
                         <td><input id="places_{{ departure.id }}" name="places[{{ departure.id }}]" type="number"
-                                   min="0" max="{{ departure.places_libres }}" value="{{ places[departure.id] ?? 0 }}"></td>
+                                   min="0" max="{{ departure.places_libres }}" value="{{ places[departure.id] ?? 0 }}" {{ forms.attrs(errors, 'places_' ~ departure.id) }}>
+                            {{ forms.error(errors, 'places_' ~ departure.id) }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

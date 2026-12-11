@@ -1,4 +1,5 @@
 {% extends 'layout.twig' %}
+{% import '_forms.twig' as forms %}
 
 {% block title %}Créer un client — Taxi-brousse{% endblock %}
 
@@ -7,7 +8,7 @@
     <h1>Créer un client</h1>
 
     {% if errors.form is defined %}
-        <p role="alert">{{ errors.form }}</p>
+        <p class="alert alert-error" role="alert">{{ errors.form }}</p>
     {% endif %}
 
     <form method="post" action="{{ base_url }}clients">
@@ -17,24 +18,24 @@
             <label for="nom">Nom complet</label><br>
             <input id="nom" name="nom" type="text" maxlength="150" required
                    value="{{ values.nom }}"
-                   {% if errors.nom is defined %}aria-invalid="true"{% endif %}>
-            {% if errors.nom is defined %}<span role="alert">{{ errors.nom }}</span>{% endif %}
+                   {{ forms.attrs(errors, 'nom') }}>
+            {{ forms.error(errors, 'nom') }}
         </p>
 
         <p>
             <label for="telephone">Téléphone</label><br>
             <input id="telephone" name="telephone" type="tel" maxlength="30" required
                    value="{{ values.telephone }}"
-                   {% if errors.telephone is defined %}aria-invalid="true"{% endif %}>
-            {% if errors.telephone is defined %}<span role="alert">{{ errors.telephone }}</span>{% endif %}
+                   {{ forms.attrs(errors, 'telephone') }}>
+            {{ forms.error(errors, 'telephone') }}
         </p>
 
         <p>
             <label for="email">E-mail (facultatif)</label><br>
             <input id="email" name="email" type="email" maxlength="254"
                    value="{{ values.email }}"
-                   {% if errors.email is defined %}aria-invalid="true"{% endif %}>
-            {% if errors.email is defined %}<span role="alert">{{ errors.email }}</span>{% endif %}
+                   {{ forms.attrs(errors, 'email') }}>
+            {{ forms.error(errors, 'email') }}
         </p>
 
         <button type="submit">Enregistrer le client</button>

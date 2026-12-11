@@ -190,7 +190,7 @@ class ReservationController
 
         if (!$this->auth->isCsrfValid($data['csrf_token'])) {
             $this->app->response()->status(403);
-            $this->renderForm(null, ['form' => 'Le formulaire a expiré. Veuillez réessayer.'], $values, $places);
+            $this->renderForm(null, ['form' => 'Le formulaire a expiré ou a déjà été envoyé. Vérifiez la liste avant de réessayer.'], $values, $places);
             return;
         }
 
@@ -201,8 +201,9 @@ class ReservationController
             return;
         }
 
+        $errors = [];
         try {
-            $id = $this->db->transaction(function () use ($values, $places): int {
+            $id = $this->db->transaction(function () use ($values, $places, &$errors): int {
                 // L'écriture d'abord : elle verrouille la base, les places
                 // libres lues ensuite ne peuvent plus changer.
                 $this->db->runQuery(
@@ -210,16 +211,17 @@ class ReservationController
                     [$this->resolveClientId($values), $this->userId()]
                 );
                 $id = (int) $this->db->lastInsertId();
-                $this->saveLines($id, $places);
+                $this->saveLines($id, $places, $errors);
 
                 return $id;
             });
         } catch (DomainException $e) {
             $this->app->response()->status(422);
-            $this->renderForm(null, ['places' => $e->getMessage()], $values, $places);
+            $this->renderForm(null, $errors, $values, $places);
             return;
         }
 
+        $this->auth->rotateCsrfToken();
         $this->redirectTo($id, 'Réservation créée avec succès.');
     }
 
@@ -265,21 +267,23 @@ class ReservationController
             return;
         }
 
+        $errors = [];
         try {
-            $this->db->transaction(function () use ($id, $places): void {
+            $this->db->transaction(function () use ($id, $places, &$errors): void {
                 // Verrouille la base et revérifie le statut en une seule requête.
                 $locked = $this->db->runQuery(
                     "UPDATE reservations SET statut = statut WHERE id = ? AND statut = 'en_attente'",
                     [(int) $id]
                 );
                 if ($locked->rowCount() === 0) {
-                    throw new DomainException('Cette réservation n’est plus modifiable.');
+                    $errors['form'] = 'Cette réservation n’est plus modifiable.';
+                    throw new DomainException('Statut modifié entre-temps.');
                 }
-                $this->saveLines((int) $id, $places);
+                $this->saveLines((int) $id, $places, $errors);
             });
         } catch (DomainException $e) {
             $this->app->response()->status(422);
-            $this->renderForm($reservation, ['places' => $e->getMessage()], [], $places);
+            $this->renderForm($reservation, $errors, [], $places);
             return;
         }
 
@@ -306,7 +310,7 @@ class ReservationController
         $current = (string) $reservation['statut'];
         $new = is_string($data['statut']) ? $data['statut'] : '';
         // « AND statut = ? » : refuse si quelqu'un l'a changé entre-temps.
-        $done = in_array($new, $this->allowedStatuses($current), true)
+        $done = in_array($new, $this->allowedStatuses($reservation), true)
             && $this->db->runQuery(
                 'UPDATE reservations SET statut = ? WHERE id = ? AND statut = ?',
                 [$new, (int) $id, $current]
@@ -357,10 +361,20 @@ class ReservationController
     /**
      * @return array<int, string>
      */
-    private function allowedStatuses(string $current): array
+    private function allowedStatuses(Collection $reservation): array
     {
+        $current = (string) $reservation['statut'];
         if ($this->auth->isManager()) {
-            return self::TRANSITIONS[$current] ?? [];
+            $statuses = self::TRANSITIONS[$current] ?? [];
+            // Valider : tous les départs sont à venir. Effectuer : tous sont partis.
+            if (!$this->allLines($reservation, self::BOOKABLE)) {
+                $statuses = array_diff($statuses, ['validee']);
+            }
+            if (!$this->allLines($reservation, "d.statut <> 'annule' AND d.date_depart <= CURRENT_TIMESTAMP")) {
+                $statuses = array_diff($statuses, ['effectuee']);
+            }
+
+            return array_values($statuses);
         }
 
         // Un utilisateur peut seulement annuler, avant validation.
@@ -370,11 +384,21 @@ class ReservationController
     /** En attente, et aucun de ses départs n'est passé ou annulé. */
     private function isEditable(Collection $reservation): bool
     {
-        return $reservation['statut'] === 'en_attente' && $this->db->fetchRow(
+        return $reservation['statut'] === 'en_attente' && $this->allLines($reservation, self::BOOKABLE);
+    }
+
+    /**
+     * Vrai si tous les départs de la réservation respectent la condition.
+     *
+     * @param string $condition SQL écrit dans ce fichier, jamais une saisie
+     */
+    private function allLines(Collection $reservation, string $condition): bool
+    {
+        return $this->db->fetchRow(
             'SELECT l.id FROM lignes_reservation l
              INNER JOIN departs d ON d.id = l.depart_id
              INNER JOIN trajets t ON t.id = d.trajet_id
-             WHERE l.reservation_id = ? AND NOT (' . self::BOOKABLE . ')',
+             WHERE l.reservation_id = ? AND NOT (' . $condition . ')',
             [(int) $reservation['id']]
         ) === null;
     }
@@ -444,44 +468,47 @@ class ReservationController
      * Enregistre les lignes. À appeler dans une transaction, après une écriture.
      *
      * @param array<int|string, string> $places
-     * @throws DomainException si une ligne est invalide
+     * @param array<string, string> $errors Rempli avec une erreur par champ
+     * @throws DomainException si une ligne est invalide (rien n'est alors écrit)
      */
-    private function saveLines(int $reservationId, array $places): void
+    private function saveLines(int $reservationId, array $places, array &$errors): void
     {
         if ($places === []) {
-            throw new DomainException('Choisissez au moins une place.');
+            $errors['places'] = 'Choisissez au moins une place.';
         }
 
         $departures = [];
         foreach ($this->bookableDepartures($reservationId) as $departure) {
             $departures[(int) $departure['id']] = $departure;
         }
+
+        foreach ($places as $departId => $value) {
+            $departure = $departures[$departId] ?? null;
+            $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($departure === null) {
+                // Le champ n'est plus affiché : message général
+                $errors['places'] = 'Un des départs choisis n’est plus disponible.';
+            } elseif (!is_int($number)) {
+                $errors['places_' . $departId] = 'Saisissez un nombre entier positif.';
+            } elseif ($number > (int) $departure['places_libres']) {
+                $errors['places_' . $departId] = 'Il reste '
+                    . max(0, (int) $departure['places_libres']) . ' place(s).';
+            }
+        }
+        if ($errors !== []) {
+            throw new DomainException('Lignes invalides.');
+        }
+
         $existing = [];
         foreach ($this->lines($reservationId) as $line) {
             $existing[(int) $line['depart_id']] = (int) $line['id'];
         }
-
         foreach ($places as $departId => $value) {
-            $departure = $departures[$departId] ?? null;
-            if ($departure === null) {
-                throw new DomainException('Un des départs choisis n’est plus disponible.');
-            }
-            $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if (!is_int($number)) {
-                throw new DomainException('Le nombre de places doit être un nombre entier positif.');
-            }
-            if ($number > (int) $departure['places_libres']) {
-                throw new DomainException(
-                    $departure['ville_depart'] . ' → ' . $departure['ville_arrivee'] . ' : il reste '
-                    . max(0, (int) $departure['places_libres']) . ' place(s).'
-                );
-            }
-
             if (isset($existing[$departId])) {
                 // Le prix copié à la réservation ne change pas.
                 $this->db->runQuery(
                     'UPDATE lignes_reservation SET nombre_places = ? WHERE id = ?',
-                    [$number, $existing[$departId]]
+                    [(int) $value, $existing[$departId]]
                 );
                 unset($existing[$departId]);
             } else {
@@ -489,7 +516,12 @@ class ReservationController
                     'INSERT INTO lignes_reservation
                         (reservation_id, depart_id, nombre_places, prix_unitaire_ariary)
                      VALUES (?, ?, ?, ?)',
-                    [$reservationId, (int) $departId, $number, (int) $departure['prix_place_ariary']]
+                    [
+                        $reservationId,
+                        (int) $departId,
+                        (int) $value,
+                        (int) $departures[$departId]['prix_place_ariary'],
+                    ]
                 );
             }
         }
@@ -518,7 +550,7 @@ class ReservationController
         if ($this->auth->isManager()) {
             return $this->db->fetchRow(
                 'SELECT id FROM clients WHERE id = ? AND deleted_at IS NULL',
-                [(int) $values['client_id']]
+                [ctype_digit($values['client_id']) ? (int) $values['client_id'] : 0]
             ) === null ? ['client_id' => 'Choisissez un client.'] : [];
         }
 
@@ -611,7 +643,7 @@ class ReservationController
             'lines' => $lines,
             'total' => $total,
             'labels' => self::STATUS_LABELS,
-            'next_statuses' => $this->allowedStatuses((string) $reservation['statut']),
+            'next_statuses' => $this->allowedStatuses($reservation),
             'editable' => $this->isEditable($reservation),
             'error' => $error,
             'flash_success' => $this->consumeFlash(),

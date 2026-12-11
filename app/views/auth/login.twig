@@ -1,4 +1,5 @@
 {% extends 'layout.twig' %}
+{% import '_forms.twig' as forms %}
 
 {% block title %}Connexion — Taxi-brousse{% endblock %}
 
@@ -7,7 +8,7 @@
     <h1>Connexion</h1>
 
     {% if errors.form is defined %}
-        <p role="alert">{{ errors.form }}</p>
+        <p class="alert alert-error" role="alert">{{ errors.form }}</p>
     {% endif %}
 
     <form method="post" action="{{ base_url }}connexion">
@@ -17,15 +18,15 @@
             <label for="email">E-mail</label><br>
             <input id="email" name="email" type="email" maxlength="254" autocomplete="username" required
                    value="{{ values.email }}"
-                   {% if errors.email is defined %}aria-invalid="true"{% endif %}>
-            {% if errors.email is defined %}<span role="alert">{{ errors.email }}</span>{% endif %}
+                   {{ forms.attrs(errors, 'email') }}>
+            {{ forms.error(errors, 'email') }}
         </p>
 
         <p>
             <label for="mot_de_passe">Mot de passe</label><br>
             <input id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="current-password" required
-                   {% if errors.mot_de_passe is defined %}aria-invalid="true"{% endif %}>
-            {% if errors.mot_de_passe is defined %}<span role="alert">{{ errors.mot_de_passe }}</span>{% endif %}
+                   {{ forms.attrs(errors, 'mot_de_passe') }}>
+            {{ forms.error(errors, 'mot_de_passe') }}
         </p>
 
         <button type="submit">Se connecter</button>

@@ -221,6 +221,58 @@ class ClientControllerTest extends TestCase
         $this->assertSame('nouveau@example.com', $client['email']);
     }
 
+    /**
+     * @dataProvider rejectedUpdates
+     * @param array<string, string> $override
+     */
+    public function testRejectedUpdateChangesNothingAndKeepsValues(
+        array $override,
+        int $status,
+        string $field
+    ): void {
+        $this->db->runQuery('INSERT INTO clients (nom, telephone) VALUES (?, ?)', ['Ancien', '0340000001']);
+        $app = $this->app($this->request([], $override + [
+            'csrf_token' => 'valid-token',
+            'nom' => 'Saisie',
+            'telephone' => '0340000002',
+            'email' => '',
+        ]));
+        $response = $this->getMockBuilder(Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['status'])
+            ->getMock();
+        $response->expects($this->once())->method('status')->with($status);
+        $app->method('response')->willReturn($response);
+        $app->expects($this->once())->method('render')->with(
+            'clients/edit',
+            $this->callback(static function (array $view) use ($field, $override): bool {
+                return array_keys($view['errors']) === [$field]
+                    && $view['values']['nom'] === ($override['nom'] ?? 'Saisie');
+            })
+        );
+
+        $this->controller($app, $this->session())->update(1);
+
+        $client = $this->db->fetchRow('SELECT nom, telephone FROM clients');
+        $this->assertNotNull($client);
+        $this->assertSame('Ancien', $client['nom']);
+        $this->assertSame('0340000001', $client['telephone']);
+    }
+
+    /**
+     * @return array<string, array{0: array<string, string>, 1: int, 2: string}>
+     */
+    public function rejectedUpdates(): array
+    {
+        return [
+            'jeton faux' => [['csrf_token' => 'faux'], 403, 'form'],
+            'nom vide' => [['nom' => ''], 422, 'nom'],
+            'nom trop long' => [['nom' => str_repeat('a', 151)], 422, 'nom'],
+            'téléphone' => [['telephone' => 'abc'], 422, 'telephone'],
+            'e-mail' => [['email' => 'abc'], 422, 'email'],
+        ];
+    }
+
     public function testDeleteSoftDeletesClientAndRedirects(): void
     {
         $this->db->runQuery(

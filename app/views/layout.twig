@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -82,7 +82,7 @@
             text-align: left;
         }
         th { color: var(--muted); }
-        button, input {
+        button, input, select {
             font: inherit;
         }
         button {
@@ -94,7 +94,7 @@
             cursor: pointer;
         }
         button:disabled { opacity: 0.65; cursor: wait; }
-        input {
+        input, select {
             max-width: 100%;
             background: #0f1419;
             color: var(--text);
@@ -102,6 +102,8 @@
             border-radius: 6px;
             padding: 0.55rem;
         }
+        [aria-invalid="true"] { border-color: #ff8a8a; }
+        .field-error { display: block; }
         .loading-indicator {
             display: inline-block;
             margin-left: 0.75rem;
@@ -155,6 +157,7 @@
             var status = document.getElementById('action-status');
             if (button) {
                 button.disabled = true;
+                button.dataset.label = button.textContent;
                 button.textContent = 'Traitement en cours…';
             }
             if (status) {
@@ -171,9 +174,32 @@
                 window.clearTimeout(searchTimers.get(input));
             }
             searchTimers.set(input, window.setTimeout(function () {
+                try { sessionStorage.setItem('searchFocus', '1'); } catch (e) { /* stockage bloqué */ }
                 form.requestSubmit();
             }, 400));
         });
+        // Bouton « retour » : la page revient telle quelle, on réactive ses boutons.
+        window.addEventListener('pageshow', function (event) {
+            if (!event.persisted) {
+                return;
+            }
+            document.querySelectorAll('button[data-label]').forEach(function (button) {
+                button.disabled = false;
+                button.textContent = button.dataset.label;
+            });
+            document.getElementById('action-status').hidden = true;
+        });
+        // Après une recherche automatique, remet le curseur dans le champ.
+        try {
+            if (sessionStorage.getItem('searchFocus')) {
+                sessionStorage.removeItem('searchFocus');
+                var searchInput = document.querySelector('[data-debounce-search] input[name="q"]');
+                if (searchInput) {
+                    searchInput.focus();
+                    searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+                }
+            }
+        } catch (e) { /* stockage bloqué */ }
     </script>
 </body>
 </html>

@@ -122,15 +122,34 @@ Les filtres sont conservés dans les URL de pagination ; la requête de comptage
 
 ## Étape 4 : Formulaires complets
 
-- [ ] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
-- [ ] Protection contre le double envoi (bouton désactivé ou jeton)
-- [ ] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Message d'erreur affiché près du champ concerné
+- [x] Saisie conservée après une erreur
+- [x] Protection contre le double envoi (bouton désactivé ou jeton)
+- [x] Validation côté serveur au moins aussi stricte que côté client
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Inscription | Nom obligatoire (150 caractères max) | Le nom est obligatoire. |
+| Inscription | E-mail valide et pas déjà pris | Saisissez une adresse e-mail valide. / Cette adresse e-mail est déjà utilisée. |
+| Inscription | Mot de passe de 8 caractères minimum, saisi deux fois | Le mot de passe doit contenir au moins 8 caractères. / Les deux mots de passe ne correspondent pas. |
+| Connexion | E-mail et mot de passe corrects | Adresse e-mail ou mot de passe incorrect. |
+| Client | Nom obligatoire | Le nom est obligatoire. |
+| Client | Téléphone de 5 à 15 chiffres | Saisissez un numéro de téléphone valide. |
+| Client | E-mail facultatif, mais valide | Saisissez une adresse e-mail valide. |
+| Suppression d'un client | Aucune réservation liée | Ce client ne peut pas être supprimé car il possède des réservations. |
+| Départ | Trajet, véhicule et chauffeur existants | Choisissez un trajet actif. (idem véhicule et chauffeur) |
+| Départ | Date future | Choisissez une date de départ future valide. |
+| Départ | Arrivée après le départ | L’arrivée doit être postérieure au départ. |
+| Départ | Véhicule et chauffeur libres | Le véhicule ou le chauffeur est déjà affecté à cette période. |
+| Départ | Prix entier, de 0 à 10 000 000 Ar | Le prix doit être un montant entier positif ou nul. / Le prix ne peut pas dépasser 10 000 000 Ar. |
+| Départ | Capacité : pas plus que le véhicule, pas moins que les places réservées | La capacité ne peut pas dépasser les places du véhicule. / La capacité ne peut pas être inférieure aux places déjà réservées. |
+| Réservation | Au moins une place | Choisissez au moins une place. |
+| Réservation | Pas plus que les places libres | Il reste X place(s). |
+| Réservation | Client choisi (gestionnaire) | Choisissez un client. |
+| Réservation | Téléphone valide (première réservation) | Saisissez un numéro de téléphone valide. |
+| Changement de statut | Valider avant le départ, effectuer après | Ce changement de statut n’est pas autorisé. |
+| Tous | Jeton valide (sécurité) | Le formulaire a expiré. Veuillez réessayer. |
 
 ---
 
@@ -246,6 +265,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 1, étapes 6 à 9 | Copilot SDK dans VS Code | Compléter les écrans clients, ajouter les retours visuels, finaliser le jalon et documenter l’installation | `composer check` exécuté : 43 tests PHPUnit, 148 assertions et PHPStan niveau 8 sans erreur ; script SQLite vérifié avec 11 clients actifs | CRUD clients complet, maquettes ajoutées, messages flash, indicateur de chargement, README et script d’initialisation améliorés |
 | Niveau 2, étape 1 | Copilot SDK dans VS Code | Adapter le catalogue produits/catégories aux trajets et départs taxi-brousse | `composer check` : 49 tests, 164 assertions, PHPStan sans erreur ; quatre vues Twig compilées ; route protégée testée (visiteur redirigé vers connexion) | Consultation des départs, détail, formulaire gestionnaire de création/modification, contrôles de tarif/capacité/horaires et règles de rôles ajoutés |
 | Niveau 2, étape 3 | Copilot SDK dans VS Code | Ajouter recherche, filtres, tri et pagination aux départs et réservations | `composer check` : 82 tests, 292 assertions et PHPStan niveau 8 sans erreur ; trois vues Twig analysées ; test de 1 000 départs en mémoire : 0,09 s temps mur | Filtres GET préparés, tri sur listes blanches, pagination conservant les critères, recherche différée de 400 ms et états vides ; relecture ETU 4303 et vérification navigateur à faire |
+| Niveau 2, étape 4 | Claude Code dans VS Code | Vérifier le lot 1 et compléter les formulaires (lot 2) | `composer check` : 108 tests, 378 assertions, PHPStan sans erreur ; formulaires essayés dans l'application sur une copie de la base | Erreurs près des champs, double envoi bloqué, règles de prix, de départ et de statut ajoutées ; relecture du binôme à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

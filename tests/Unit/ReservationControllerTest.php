@@ -77,31 +77,31 @@ class ReservationControllerTest extends TestCase
      * @dataProvider invalidPlaces
      * @param mixed $places
      */
-    public function testStoreRejectsInvalidPlacesAndWritesNothing($places): void
+    public function testStoreRejectsInvalidPlacesAndWritesNothing($places, string $field): void
     {
         $this->controller(2, ['places' => $places])->store();
 
         $this->assertSame(422, $this->status);
-        $this->assertArrayHasKey('places', $this->viewData['errors']);
+        $this->assertSame([$field], array_keys($this->viewData['errors']));
         $this->assertSame(0, $this->rowCount('reservations'));
         $this->assertSame(0, $this->rowCount('lignes_reservation'));
     }
 
     /**
-     * @return array<string, array{0: mixed}>
+     * @return array<string, array{0: mixed, 1: string}>
      */
     public function invalidPlaces(): array
     {
         return [
-            'rien' => [['1' => '0', '2' => '']],
-            'pas un tableau' => ['1'],
-            'négatif' => [['1' => '-1']],
-            'décimal' => [['1' => '1.5']],
-            'tableau imbriqué' => [['1' => ['1']]],
-            'trop de places' => [['1' => '11']],
-            'deuxième ligne invalide' => [['1' => '1', '2' => '6']],
-            'départ passé' => [['3' => '1']],
-            'départ inconnu' => [['99' => '1']],
+            'rien' => [['1' => '0', '2' => ''], 'places'],
+            'pas un tableau' => ['1', 'places'],
+            'négatif' => [['1' => '-1'], 'places_1'],
+            'décimal' => [['1' => '1.5'], 'places_1'],
+            'tableau imbriqué' => [['1' => ['1']], 'places_1'],
+            'trop de places' => [['1' => '11'], 'places_1'],
+            'deuxième ligne invalide' => [['1' => '1', '2' => '6'], 'places_2'],
+            'départ passé' => [['3' => '1'], 'places'],
+            'départ inconnu' => [['99' => '1'], 'places'],
         ];
     }
 
@@ -230,10 +230,19 @@ class ReservationControllerTest extends TestCase
     /**
      * @dataProvider statusChanges
      */
-    public function testStatusChanges(int $userId, string $from, string $to, bool $allowed): void
+    public function testStatusChanges(
+        int $userId,
+        string $from,
+        string $to,
+        bool $allowed,
+        bool $departed = false
+    ): void
     {
         $this->reserve(2, ['1' => '1']);
         $this->db->runQuery('UPDATE reservations SET statut = ?', [$from]);
+        if ($departed) {
+            $this->db->exec('UPDATE lignes_reservation SET depart_id = 3');
+        }
         $this->controller($userId, ['statut' => $to])->changeStatus(1);
 
         $this->assertSame($allowed ? $to : $from, $this->statusOf(1));
@@ -241,13 +250,16 @@ class ReservationControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: int, 1: string, 2: string, 3: bool}>
+     * @return array<string, array{0: int, 1: string, 2: string, 3: bool, 4?: bool}>
      */
     public function statusChanges(): array
     {
         return [
             'gestionnaire valide' => [1, 'en_attente', 'validee', true],
-            'gestionnaire effectue' => [1, 'validee', 'effectuee', true],
+            'gestionnaire effectue après le départ' => [1, 'validee', 'effectuee', true, true],
+            'gestionnaire effectue avant le départ' => [1, 'validee', 'effectuee', false],
+            'gestionnaire valide après le départ' => [1, 'en_attente', 'validee', false, true],
+            'gestionnaire annule après le départ' => [1, 'en_attente', 'annulee', true, true],
             'gestionnaire annule' => [1, 'validee', 'annulee', true],
             'gestionnaire saute une étape' => [1, 'en_attente', 'effectuee', false],
             'annulée est final' => [1, 'annulee', 'validee', false],
@@ -280,6 +292,48 @@ class ReservationControllerTest extends TestCase
         $this->assertSame(1, $this->rowCount('reservations'));
         $this->assertSame([[1, 1, 30000]], $this->linesOf(1));
         $this->assertSame('en_attente', $this->statusOf(1));
+    }
+
+    public function testReservationWithPastDepartureIsNotEditable(): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $this->db->exec('UPDATE lignes_reservation SET depart_id = 3');
+        $this->controller(2, ['places' => ['1' => '3']])->update(1);
+
+        $this->assertSame(409, $this->status);
+        $this->assertSame([[3, 1, 30000]], $this->linesOf(1));
+    }
+
+    public function testInvalidUpdateKeepsLinesAndSubmittedValues(): void
+    {
+        $this->reserve(2, ['1' => '2', '2' => '1']);
+        $this->controller(2, ['places' => ['1' => '3', '2' => '99']])->update(1);
+
+        $this->assertSame(422, $this->status);
+        $this->assertSame(['places_2'], array_keys($this->viewData['errors']));
+        $this->assertSame([1 => '3', 2 => '99'], $this->viewData['places']);
+        $this->assertSame([[1, 2, 30000], [2, 1, 50000]], $this->linesOf(1));
+    }
+
+    public function testSameFormCannotBeSentTwice(): void
+    {
+        $controller = $this->controller(2, ['places' => ['1' => '1']]);
+        $controller->store();
+        $controller->store();
+
+        $this->assertSame(403, $this->status);
+        $this->assertSame(1, $this->rowCount('reservations'));
+    }
+
+    public function testDeletedClientCannotReserve(): void
+    {
+        $this->db->exec("UPDATE clients SET deleted_at = '2026-01-01' WHERE id = 1");
+        $this->controller(2, ['places' => ['1' => '1']])->store();
+        $this->assertArrayHasKey('form', $this->viewData['errors']);
+
+        $this->controller(1, ['places' => ['1' => '1'], 'client_id' => '1'])->store();
+        $this->assertArrayHasKey('client_id', $this->viewData['errors']);
+        $this->assertSame(0, $this->rowCount('reservations'));
     }
 
     public function testFirstReservationCreatesTheClientRecord(): void

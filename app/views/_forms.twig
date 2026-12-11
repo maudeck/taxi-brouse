@@ -1,0 +1,5 @@
+{# Attributs d'un champ en erreur : le lecteur d'écran lit le message avec le champ. #}
+{% macro attrs(errors, name) %}{% if errors[name] is defined %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
+
+{# Message d'erreur, à placer juste après le champ. #}
+{% macro error(errors, name) %}{% if errors[name] is defined %}<span id="{{ name }}-error" class="field-error" role="alert">{{ errors[name] }}</span>{% endif %}{% endmacro %}
