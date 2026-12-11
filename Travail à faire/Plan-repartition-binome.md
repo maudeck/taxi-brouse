@@ -32,7 +32,7 @@ Les deux maquettes à suivre pour le parcours de réservation sont [maquette-res
 2. La personne propriétaire implémente le lot, ajoute ou met à jour ses tests et exécute les validations demandées. **Le cahier d'avancement se remplit en même temps que le travail, tâche par tâche**, et non uniquement à la fin du lot ou du niveau.
 3. L'autre membre relit le diff, lance les vérifications disponibles et confirme que les critères d'acceptation du lot sont compris. Ne pas cocher une preuve de test manuel ou de testeur extérieur qui n'a pas réellement eu lieu.
 4. Avant le commit, vérifier `git status` et `git diff --check`. Ne sélectionner que les fichiers du lot ; conserver les changements locaux préexistants.
-5. Après chaque lot validé, créer **un commit local** avec le message proposé. Puis passer la main à l'autre membre.
+5. Après chaque lot validé, **le membre propriétaire crée lui-même le commit local** avec le message suggéré. L'assistant peut préparer les changements, exécuter les vérifications et indiquer que le lot est prêt, mais **ne crée jamais le commit**. Le membre propriétaire peut alors passer la main à l'autre membre.
 6. **Ne pas pousser après chaque lot.** Le binôme a choisi de pousser lui-même à la fin : aucun `git push` n'est lancé par l'assistant. Après le dernier lot, l'utilisateur relit l'historique puis pousse l'ensemble.
 7. Ne jamais utiliser `git reset --hard`, `git checkout --`, ni réécrire/amender les commits déjà partagés ou existants.
 8. Pour chaque lot contenant du PHP, exécuter au minimum `composer check` (`composer test` et `composer analyse`). Pour les vues, compiler/rendre les templates ; pour le parcours navigateur, faire le test manuel décrit et noter le résultat.
@@ -47,17 +47,15 @@ Les deux maquettes à suivre pour le parcours de réservation sont [maquette-res
 - Renseigner la section « Usage de l'IA » au moment des usages concernés. Les deux membres doivent comprendre, tester et pouvoir expliquer le code généré avant de déclarer la tâche achevée.
 - À la fin du lot, relire ensemble le cahier pour vérifier que ses cases, dates, auteurs, statuts et preuves correspondent exactement au code livré ; inclure sa mise à jour dans le commit du lot.
 
-### Modèle de commit
+### Message de commit suggéré
 
-Un commit par lot terminé, avec le trailer Copilot si le commit est créé par l'assistant :
+Utiliser un message par lot terminé. Le membre propriétaire crée le commit depuis son poste et garde l'identité Git réellement configurée. L'assistant ne fait ni commit ni push ; le texte ci-dessous est uniquement une suggestion :
 
 ```text
 feat(scope): résumé court du lot
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 ```
 
-Les auteurs étudiants ne doivent pas être simulés : conserver l'identité Git réellement configurée sur chaque poste.
+Ne pas ajouter de trailer ni simuler l'identité d'un membre du binôme.
 
 ## Lots de travail ordonnés
 
@@ -339,7 +337,7 @@ Les auteurs étudiants ne doivent pas être simulés : conserver l'identité Git
 | 3960 — maudeck | 01, 03, 05, 07, 09, 11, 13, 15, 17, 19 | 10 |
 | 4303 — taarriq-69 | 02, 04, 06, 08, 10, 12, 14, 16, 18, 20 | 10 |
 
-Chaque lot garde une alternance stricte et se termine par un commit local avant le passage de main. Le second membre reste relecteur du lot de son binôme.
+Chaque lot garde une alternance stricte. Après les vérifications et la relecture, l'assistant indique que le lot est prêt ; le membre propriétaire crée le commit local, puis passe la main. Le second membre reste relecteur du lot de son binôme.
 
 ## Liste de contrôle avant chaque commit
 
@@ -352,7 +350,7 @@ Chaque lot garde une alternance stricte et se termine par un commit local avant 
 [ ] Le suivi de niveau a été mis à jour au fil du travail et reflète uniquement ce qui a réellement été fait.
 [ ] git diff --check passe.
 [ ] git status et le diff ne contiennent aucun changement étranger au lot.
-[ ] Un commit local avec le message du lot est créé.
+[ ] Le membre propriétaire a créé lui-même le commit local avec le message suggéré.
 [ ] Aucun push n'est lancé avant la fin du lot 20 et l'accord de l'utilisateur.
 ```
 
