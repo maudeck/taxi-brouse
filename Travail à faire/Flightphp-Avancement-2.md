@@ -40,7 +40,7 @@
 | 2 | Commandes et lignes de commande | À faire | … |
 | 3 | Tri, recherche et filtres | En cours | … |
 | 4 | Formulaires complets | À faire | … |
-| 5 | Suppression logique et suppression définitive | À faire | … |
+| 5 | Suppression logique et suppression définitive | En cours | … |
 | 6 | Tableau de bord | À faire | … |
 | 7 | Profil et paramètres | À faire | … |
 | 8 | Navigation et retours à l'utilisateur | À faire | … |
@@ -137,7 +137,7 @@ Les filtres sont conservés dans les URL de pagination ; la requête de comptage
 | Client | Nom obligatoire | Le nom est obligatoire. |
 | Client | Téléphone de 5 à 15 chiffres | Saisissez un numéro de téléphone valide. |
 | Client | E-mail facultatif, mais valide | Saisissez une adresse e-mail valide. |
-| Suppression d'un client | Aucune réservation liée | Ce client ne peut pas être supprimé car il possède des réservations. |
+| Suppression d'un client | Archivage logique ; l'historique des réservations reste conservé | Les réservations et leur historique seront conservés. Une suppression définitive est bloquée si des données sont liées. |
 | Départ | Trajet, véhicule et chauffeur existants | Choisissez un trajet actif. (idem véhicule et chauffeur) |
 | Départ | Date future | Choisissez une date de départ future valide. |
 | Départ | Arrivée après le départ | L’arrivée doit être postérieure au départ. |
@@ -155,15 +155,15 @@ Les filtres sont conservés dans les URL de pagination ; la requête de comptage
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Champ `deleted_at` présent sur les entités concernées
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
+- [x] Suppression définitive réservée à l'administrateur
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
 
-…
+Les clients et les départs sont archivés avec `deleted_at`, sans effacer leurs réservations ni leur historique. Un départ avec des réservations en attente ou validées ne peut pas être archivé ; une réservation effectuée est conservée comme historique. La restauration d'un départ exige un trajet, un véhicule et un chauffeur actifs, une capacité suffisante et l'absence de conflit d'affectation. La suppression définitive est réservée à l'administrateur et n'est possible que si aucune clé étrangère ne référence la ligne ; aucune suppression en cascade n'est appliquée afin de préserver l'historique.
 
 ---
 
@@ -266,6 +266,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 2, étape 1 | Copilot SDK dans VS Code | Adapter le catalogue produits/catégories aux trajets et départs taxi-brousse | `composer check` : 49 tests, 164 assertions, PHPStan sans erreur ; quatre vues Twig compilées ; route protégée testée (visiteur redirigé vers connexion) | Consultation des départs, détail, formulaire gestionnaire de création/modification, contrôles de tarif/capacité/horaires et règles de rôles ajoutés |
 | Niveau 2, étape 3 | Copilot SDK dans VS Code | Ajouter recherche, filtres, tri et pagination aux départs et réservations | `composer check` : 82 tests, 292 assertions et PHPStan niveau 8 sans erreur ; trois vues Twig analysées ; test de 1 000 départs en mémoire : 0,09 s temps mur | Filtres GET préparés, tri sur listes blanches, pagination conservant les critères, recherche différée de 400 ms et états vides ; relecture ETU 4303 et vérification navigateur à faire |
 | Niveau 2, étape 4 | Claude Code dans VS Code | Vérifier le lot 1 et compléter les formulaires (lot 2) | `composer check` : 108 tests, 378 assertions, PHPStan sans erreur ; formulaires essayés dans l'application sur une copie de la base | Erreurs près des champs, double envoi bloqué, règles de prix, de départ et de statut ajoutées ; relecture du binôme à faire |
+| Niveau 2, étape 5 | Copilot SDK dans VS Code | Ajouter l'archivage logique, la corbeille, la restauration et la suppression définitive contrôlée | `composer check` : 123 tests, 433 assertions, PHPStan niveau 8 sans erreur ; contrôles CSRF, rôles, historique lié, conflits de restauration et clés étrangères couverts par des tests | Archivage clients/départs, corbeille, restauration avec contrôles métier et suppression définitive réservée à l'administrateur ; relecture ETU 4303 et vérification manuelle à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

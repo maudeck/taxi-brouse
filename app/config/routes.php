@@ -13,7 +13,9 @@ use App\Controller\DepartureController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\ReservationController;
+use App\Controller\TrashController;
 use App\Controller\ClientController;
+use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthenticatedMiddleware;
 use App\Middleware\ManagerMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -61,7 +63,19 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('', [DepartureController::class, 'store']);
             $router->get('/@id:[0-9]+/edit', [DepartureController::class, 'edit']);
             $router->post('/@id:[0-9]+', [DepartureController::class, 'update']);
+            $router->get('/@id:[0-9]+/delete', [DepartureController::class, 'deleteConfirm']);
+            $router->post('/@id:[0-9]+/delete', [DepartureController::class, 'delete']);
         }, [ManagerMiddleware::class]);
+
+        $router->group('/corbeille', function (Router $router) {
+            $router->get('', [TrashController::class, 'index']);
+            $router->post('/@type:[a-z]+/@id:[0-9]+/restaurer', [TrashController::class, 'restore']);
+        }, [ManagerMiddleware::class]);
+
+        $router->group('/corbeille', function (Router $router) {
+            $router->get('/@type:[a-z]+/@id:[0-9]+/supprimer', [TrashController::class, 'deleteConfirm']);
+            $router->post('/@type:[a-z]+/@id:[0-9]+/supprimer', [TrashController::class, 'delete']);
+        }, [AdminMiddleware::class]);
 
         // Le contrôleur vérifie en plus à qui appartient la réservation
         $router->group('/reservations', function (Router $router) {

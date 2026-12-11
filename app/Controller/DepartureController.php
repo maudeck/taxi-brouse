@@ -279,6 +279,68 @@ class DepartureController
 
     /**
      * @param string|int $id
+     */
+    public function deleteConfirm($id): void
+    {
+        $departure = $this->findDeparture($id);
+        if ($departure === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->app->render('departures/delete', [
+            'departure' => $departure,
+            'csrf_token' => $this->auth->csrfToken(),
+            'errors' => [],
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function delete($id): void
+    {
+        $departure = $this->findDeparture($id);
+        if ($departure === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        if (!$this->auth->isCsrfValid($data['csrf_token'])) {
+            $this->app->response()->status(403);
+            $this->renderDeleteConfirm($departure, ['Le formulaire a expiré. Veuillez réessayer.']);
+            return;
+        }
+
+        $activeReservation = $this->db->fetchRow(
+            "SELECT r.id
+             FROM lignes_reservation l
+             INNER JOIN reservations r ON r.id = l.reservation_id
+             WHERE l.depart_id = ? AND r.statut IN ('en_attente', 'validee')
+             LIMIT 1",
+            [(int) $id]
+        );
+        if ($activeReservation !== null) {
+            $this->app->response()->status(409);
+            $this->renderDeleteConfirm(
+                $departure,
+                ['Ce départ ne peut pas être archivé tant qu’il possède des réservations en attente ou validées.']
+            );
+            return;
+        }
+
+        $this->db->runQuery(
+            'UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+            [(int) $id]
+        );
+        $this->auth->rotateCsrfToken();
+        $this->session->set('trash_flash_success', 'Départ archivé. Les réservations restent dans l’historique.');
+        $this->app->redirect($this->config->baseUrl() . 'corbeille', 303);
+    }
+
+    /**
+     * @param string|int $id
      * @return Collection|null
      */
     private function findDeparture($id): ?Collection
@@ -333,6 +395,18 @@ class DepartureController
     {
         $this->app->response()->status(404);
         $this->app->render('departures/not_found', []);
+    }
+
+    /**
+     * @param array<int, string> $errors
+     */
+    private function renderDeleteConfirm(Collection $departure, array $errors): void
+    {
+        $this->app->render('departures/delete', [
+            'departure' => $departure,
+            'csrf_token' => $this->auth->csrfToken(),
+            'errors' => $errors,
+        ]);
     }
 
     /**

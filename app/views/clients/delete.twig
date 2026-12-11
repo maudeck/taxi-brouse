@@ -1,11 +1,11 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Supprimer {{ client.nom }} — Client{% endblock %}
+{% block title %}Archiver {{ client.nom }} — Client{% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>Supprimer le client</h1>
-    <p>Voulez-vous vraiment supprimer <strong>{{ client.nom }}</strong> ?</p>
+    <h1>Archiver le client</h1>
+    <p>Voulez-vous archiver <strong>{{ client.nom }}</strong> ? Ses réservations et leur historique seront conservés. Vous pourrez le restaurer depuis la corbeille.</p>
 
     {% for error in errors %}
         <p class="alert alert-error" role="alert">{{ error }}</p>
@@ -13,7 +13,7 @@
 
     <form method="post" action="{{ base_url }}clients/{{ client.id }}/delete">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit">Confirmer la suppression</button>
+        <button type="submit">Confirmer l’archivage</button>
         <a href="{{ base_url }}clients/{{ client.id }}">Annuler</a>
     </form>
 </div>

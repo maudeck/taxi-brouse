@@ -1,0 +1,43 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Corbeille — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Corbeille</h1>
+    <p>Les éléments archivés sont masqués des listes normales. Leur historique lié est conservé.</p>
+
+    {% if items is empty %}
+        <p role="status">La corbeille est vide.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Type</th>
+                    <th scope="col">Élément</th>
+                    <th scope="col">Archivé le</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>{{ item.type|capitalize }}</td>
+                        <td>{{ item.label }}</td>
+                        <td>{{ item.deleted_at|date('d/m/Y à H:i') }}</td>
+                        <td>
+                            <form method="post" action="{{ base_url }}corbeille/{{ item.type }}/{{ item.id }}/restaurer">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit">Restaurer</button>
+                            </form>
+                            {% if is_admin %}
+                                <a href="{{ base_url }}corbeille/{{ item.type }}/{{ item.id }}/supprimer">Supprimer définitivement</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}

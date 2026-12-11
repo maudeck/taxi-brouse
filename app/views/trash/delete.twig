@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Suppression définitive — Corbeille{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Suppression définitive</h1>
+    <p>Cette action est irréversible. Confirmez la suppression de <strong>{{ item.label }}</strong>. La base refusera l’opération si des données liées doivent être conservées.</p>
+
+    {% if error %}
+        <p class="alert alert-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ base_url }}corbeille/{{ type }}/{{ id }}/supprimer">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Supprimer définitivement</button>
+        <a href="{{ base_url }}corbeille">Annuler</a>
+    </form>
+</div>
+{% endblock %}

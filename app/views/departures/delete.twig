@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Archiver le départ — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Archiver le départ</h1>
+    <p>Voulez-vous archiver le départ <strong>{{ departure.ville_depart }} → {{ departure.ville_arrivee }}</strong> du {{ departure.date_depart|date('d/m/Y à H:i') }} ? L’historique des réservations sera conservé. Un départ avec des réservations en attente ou validées ne peut pas être archivé.</p>
+
+    {% for error in errors %}
+        <p class="alert alert-error" role="alert">{{ error }}</p>
+    {% endfor %}
+
+    <form method="post" action="{{ base_url }}departs/{{ departure.id }}/delete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Confirmer l’archivage</button>
+        <a href="{{ base_url }}departs/{{ departure.id }}">Annuler</a>
+    </form>
+</div>
+{% endblock %}

@@ -122,7 +122,10 @@
             {% if auth and auth.user %}
                 <a href="{{ base_url }}departs">Réserver</a>
                 <a href="{{ base_url }}reservations">Réservations</a>
-                {% if auth.isManager %}<a href="{{ base_url }}clients">Clients</a>{% endif %}
+                {% if auth.isManager %}
+                    <a href="{{ base_url }}clients">Clients</a>
+                    <a href="{{ base_url }}corbeille">Corbeille</a>
+                {% endif %}
                 <span class="muted">{{ auth.user.nom }} ({{ auth.user.role }})</span>
                 <form method="post" action="{{ base_url }}deconnexion">
                     <input type="hidden" name="csrf_token" value="{{ auth.csrfToken }}">
@@ -137,6 +140,9 @@
     <main>
         {% if flash_success is defined and flash_success %}
             <p class="alert alert-success" role="status">{{ flash_success }}</p>
+        {% endif %}
+        {% if flash_error is defined and flash_error %}
+            <p class="alert alert-error" role="alert">{{ flash_error }}</p>
         {% endif %}
         {% block body %}{% endblock %}
         <p id="action-status" class="loading-indicator" role="status" aria-live="polite" hidden>Traitement en cours…</p>

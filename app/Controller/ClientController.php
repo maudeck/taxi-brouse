@@ -240,24 +240,14 @@ class ClientController
             return;
         }
 
-        $reservation = $this->db->fetchRow(
-            'SELECT id FROM reservations WHERE client_id = ? LIMIT 1',
-            [(int) $id]
-        );
-        if ($reservation !== null) {
-            $this->app->response()->status(409);
-            $this->renderDeleteConfirm($client, ['Ce client ne peut pas être supprimé car il possède des réservations.']);
-            return;
-        }
-
         $this->db->runQuery(
             'UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
             [(int) $id]
         );
 
         $this->rotateCsrfToken();
-        $this->session->set('clients_flash_success', 'Client supprimé avec succès.');
-        $this->app->redirect($this->config->baseUrl() . 'clients', 303);
+        $this->session->set('trash_flash_success', 'Client archivé. Son historique de réservations est conservé.');
+        $this->app->redirect($this->config->baseUrl() . 'corbeille', 303);
     }
 
     /**

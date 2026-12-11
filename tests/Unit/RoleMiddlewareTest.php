@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthenticatedMiddleware;
 use App\Middleware\ManagerMiddleware;
 use App\Middleware\RoleMiddleware;
@@ -61,6 +62,10 @@ class RoleMiddlewareTest extends TestCase
             'gestion : utilisateur' => [ManagerMiddleware::class, 'utilisateur', 403],
             'gestion : gestionnaire' => [ManagerMiddleware::class, 'gestionnaire', null],
             'gestion : administrateur' => [ManagerMiddleware::class, 'administrateur', null],
+            'administration : visiteur' => [AdminMiddleware::class, null, 303],
+            'administration : utilisateur' => [AdminMiddleware::class, 'utilisateur', 403],
+            'administration : gestionnaire' => [AdminMiddleware::class, 'gestionnaire', 403],
+            'administration : administrateur' => [AdminMiddleware::class, 'administrateur', null],
             'connecté : visiteur' => [AuthenticatedMiddleware::class, null, 303],
             'connecté : utilisateur' => [AuthenticatedMiddleware::class, 'utilisateur', null],
             'connecté : administrateur' => [AuthenticatedMiddleware::class, 'administrateur', null],

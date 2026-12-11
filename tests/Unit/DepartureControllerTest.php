@@ -467,6 +467,64 @@ class DepartureControllerTest extends TestCase
         $this->assertSame(15, (int) $departure['capacite']);
     }
 
+    public function testDeleteRejectsDepartureWithActiveReservations(): void
+    {
+        $this->reserve(2, 'en_attente');
+        $app = $this->app(['csrf_token' => 'valid-token']);
+        $response = $this->getMockBuilder(Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['status'])
+            ->getMock();
+        $response->expects($this->once())->method('status')->with(409);
+        $app->method('response')->willReturn($response);
+        $app->expects($this->once())->method('render')->with(
+            'departures/delete',
+            $this->callback(static function (array $data): bool {
+                return count($data['errors']) === 1;
+            })
+        );
+
+        $this->controller($app)->delete(1);
+
+        $departure = $this->db->fetchRow('SELECT deleted_at FROM departs WHERE id = ?', [1]);
+        $this->assertNotNull($departure);
+        $this->assertNull($departure['deleted_at']);
+    }
+
+    public function testDeleteArchivesDepartureWithOnlyCancelledReservations(): void
+    {
+        $this->reserve(2, 'annulee');
+        $app = $this->app(['csrf_token' => 'valid-token']);
+        $app->expects($this->once())->method('redirect')->with('/corbeille', 303);
+        $session = $this->session('valid-token');
+
+        $this->controller($app, $session)->delete(1);
+
+        $departure = $this->db->fetchRow('SELECT deleted_at FROM departs WHERE id = ?', [1]);
+        $reservationLine = $this->db->fetchRow(
+            'SELECT id FROM lignes_reservation WHERE depart_id = ?',
+            [1]
+        );
+        $this->assertNotNull($departure);
+        $this->assertNotNull($departure['deleted_at']);
+        $this->assertNotNull($reservationLine);
+        $this->assertStringContainsString('Départ archivé', (string) $session->get('trash_flash_success'));
+    }
+
+    public function testDeleteArchivesDepartureWithCompletedReservationHistory(): void
+    {
+        $this->reserve(2, 'effectuee');
+        $app = $this->app(['csrf_token' => 'valid-token']);
+        $app->expects($this->once())->method('redirect')->with('/corbeille', 303);
+
+        $this->controller($app)->delete(1);
+
+        $departure = $this->db->fetchRow('SELECT deleted_at FROM departs WHERE id = ?', [1]);
+        $this->assertNotNull($departure);
+        $this->assertNotNull($departure['deleted_at']);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM lignes_reservation WHERE depart_id = 1'));
+    }
+
     private function reserve(int $seats, string $status, int $departureId = 1): void
     {
         $this->db->runQuery('INSERT INTO reservations (statut) VALUES (?)', [$status]);
@@ -547,13 +605,20 @@ class DepartureControllerTest extends TestCase
         return $app;
     }
 
-    private function controller(Engine $app): DepartureController
+    private function session(string $token = 'valid-token'): Session
     {
         $session = new Session([
             'start_session' => false,
             'test_mode' => true,
         ]);
-        $session->set('auth_csrf_token', 'valid-token');
+        $session->set('auth_csrf_token', $token);
+
+        return $session;
+    }
+
+    private function controller(Engine $app, ?Session $session = null): DepartureController
+    {
+        $session = $session ?? $this->session();
 
         return new DepartureController(
             $app,

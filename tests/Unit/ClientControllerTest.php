@@ -282,40 +282,37 @@ class ClientControllerTest extends TestCase
 
         $request = $this->request([], ['csrf_token' => 'valid-token']);
         $app = $this->app($request);
-        $app->expects($this->once())->method('redirect')->with('/clients', 303);
+        $app->expects($this->once())->method('redirect')->with('/corbeille', 303);
+        $session = $this->session('valid-token');
 
-        $this->controller($app, $this->session('valid-token'))->delete(1);
+        $this->controller($app, $session)->delete(1);
 
         $client = $this->db->fetchRow('SELECT deleted_at FROM clients WHERE id = ?', [1]);
         $this->assertNotNull($client);
         $this->assertNotNull($client['deleted_at']);
+        $this->assertStringContainsString('Client archivé', (string) $session->get('trash_flash_success'));
     }
 
-    public function testDeleteRefusesClientWithReservations(): void
+    public function testDeleteArchivesClientAndKeepsReservationHistory(): void
     {
         $this->db->runQuery(
             'INSERT INTO clients (nom, telephone) VALUES (?, ?)',
             ['Aina Rakoto', '0340000001']
         );
         $this->db->runQuery('INSERT INTO reservations (client_id) VALUES (?)', [1]);
+        $reservationId = (int) $this->db->lastInsertId();
 
         $request = $this->request([], ['csrf_token' => 'valid-token']);
         $app = $this->app($request);
-        $response = $this->getMockBuilder(Response::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['status'])
-            ->getMock();
-        $response->expects($this->once())->method('status')->with(409);
-        $app->method('response')->willReturn($response);
-        $app->expects($this->once())->method('render')->with('clients/delete', $this->callback(static function (array $data): bool {
-            return count($data['errors']) === 1;
-        }));
+        $app->expects($this->once())->method('redirect')->with('/corbeille', 303);
 
         $this->controller($app, $this->session('valid-token'))->delete(1);
 
         $client = $this->db->fetchRow('SELECT deleted_at FROM clients WHERE id = ?', [1]);
         $this->assertNotNull($client);
-        $this->assertNull($client['deleted_at']);
+        $this->assertNotNull($client['deleted_at']);
+        $reservation = $this->db->fetchRow('SELECT id FROM reservations WHERE id = ?', [$reservationId]);
+        $this->assertNotNull($reservation);
     }
 
     /**

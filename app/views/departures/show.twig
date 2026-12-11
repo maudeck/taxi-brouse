@@ -23,6 +23,7 @@
 
     {% if auth and auth.isManager and upcoming %}
         <p><a class="button-link" href="{{ base_url }}departs/{{ departure.id }}/edit">Modifier ce départ</a></p>
+        <p><a href="{{ base_url }}departs/{{ departure.id }}/delete">Archiver ce départ</a></p>
     {% endif %}
     {% if not upcoming %}
         <p role="status">Ce départ est passé ou annulé.</p>
