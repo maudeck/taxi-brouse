@@ -1,0 +1,30 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Destinations — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <h1>Destinations</h1>
+        <p class="muted">Découvrez les trajets avec des départs à venir.</p>
+    </div>
+</div>
+
+{% if destinations is empty %}
+    <div class="card">
+        <p role="status">Aucune destination n’a de départ programmé pour le moment.</p>
+        <a class="btn" href="{{ base_url }}departs">Voir les départs</a>
+    </div>
+{% else %}
+    <div class="grid">
+        {% for destination in destinations %}
+            <article class="card">
+                <h2>{{ destination.ville_depart }} → {{ destination.ville_arrivee }}</h2>
+                <p>{{ destination.prochains_departs }} départ(s) à venir</p>
+                <p class="muted">À partir de {{ destination.prix_minimum|number_format(0, ',', ' ') }} Ar</p>
+                <a class="btn" href="{{ base_url }}departs?q={{ destination.ville_arrivee|url_encode }}">Voir les départs</a>
+            </article>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

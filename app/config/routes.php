@@ -10,9 +10,9 @@
 
 use App\Controller\AuthController;
 use App\Controller\DashboardController;
+use App\Controller\CustomerPagesController;
 use App\Controller\DepartureController;
 use App\Controller\HomeController;
-use App\Controller\PostController;
 use App\Controller\ReservationController;
 use App\Controller\TrashController;
 use App\Controller\ClientController;
@@ -26,10 +26,7 @@ use flight\net\Router;
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
 
-    // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
-        $router->get('/posts', [PostController::class, 'index']);
-        $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
         $router->get('/inscription', [AuthController::class, 'registerForm']);
         $router->post('/inscription', [AuthController::class, 'register']);
         $router->get('/connexion', [AuthController::class, 'loginForm']);
@@ -63,6 +60,12 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/@id:[0-9]+', [DepartureController::class, 'show']);
         }, [AuthenticatedMiddleware::class]);
 
+        $router->group('', function (Router $router) {
+            $router->get('/destinations', [CustomerPagesController::class, 'destinations']);
+            $router->get('/offres', [CustomerPagesController::class, 'offers']);
+            $router->get('/aide', [CustomerPagesController::class, 'help']);
+        }, [AuthenticatedMiddleware::class]);
+
         $router->group('/departs', function (Router $router) {
             $router->get('/create', [DepartureController::class, 'create']);
             $router->post('', [DepartureController::class, 'store']);
@@ -92,10 +95,5 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/@id:[0-9]+', [ReservationController::class, 'update']);
             $router->post('/@id:[0-9]+/statut', [ReservationController::class, 'changeStatus']);
         }, [AuthenticatedMiddleware::class]);
-
-        $router->group('/api', function (Router $router) {
-            $router->get('/posts', [PostController::class, 'apiIndex']);
-            $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
-        });
     }
 }, [SecurityHeadersMiddleware::class]);
