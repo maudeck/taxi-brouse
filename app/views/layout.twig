@@ -9,7 +9,17 @@
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="{{ base_url }}">Taxi-brousse</a>
+        <a class="brand" href="{{ base_url }}">
+            <span class="brand-mark">
+                <img
+                    src="{{ base_url }}assets/logo/Black%20And%20Yellow%20Transportation%20Company%20Logo.png"
+                    alt=""
+                    width="48"
+                    height="48"
+                >
+            </span>
+            <span class="brand-name">Taxi-brousse</span>
+        </a>
         <nav class="primary-nav" aria-label="Navigation principale">
             {% if auth and auth.user %}
                 {% if auth.user.role == 'utilisateur' %}

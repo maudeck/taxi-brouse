@@ -9,21 +9,25 @@
 :root {
     color-scheme: light;
 
+    /* Charte Saovadia : noir pour la lisibilité, orange comme accent du logo */
+    --brand-primary: #171717;
+    --brand-accent: #F59A2E;
+
     /* Surfaces */
-    --bg: #f4f7fb;
+    --bg: #FFFAF5;
     --panel: #ffffff;
-    --panel-alt: #eef3fa;
-    --border: #dbe3ef;
-    --border-strong: #c3cfe2;
+    --panel-alt: #FFF4E7;
+    --border: #E9DED2;
+    --border-strong: #CDB99F;
 
     /* Texte */
-    --text: #0f1f3a;
-    --muted: #5b6b85;
+    --text: #171717;
+    --muted: #62584E;
 
-    /* Action principale */
-    --accent: #1f5fd1;
-    --accent-hover: #174ba8;
-    --accent-soft: #e8f0fe;
+    /* Actions et liens : le texte reste foncé, l'orange sert d'accent visuel */
+    --accent: var(--brand-primary);
+    --accent-hover: #38332E;
+    --accent-soft: #FFF0D8;
     --accent-text: #ffffff;
 
     /* États */
@@ -40,8 +44,8 @@
     --warning-border: #f2cf8f;
 
     /* Détails */
-    --highlight: #f5b942;
-    --focus-ring: 0 0 0 3px rgba(31, 95, 209, 0.35);
+    --highlight: var(--brand-accent);
+    --focus-ring: 0 0 0 3px #9A4D00;
 
     /* Forme et rythme */
     --radius-sm: 6px;
@@ -165,11 +169,35 @@ header {
 }
 
 header .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
     font-family: var(--font-serif);
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: 0.01em;
     color: var(--text);
+    white-space: nowrap;
+}
+
+.brand-mark {
+    display: grid;
+    flex: 0 0 48px;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    background: #FFF4F7;
+    border: 2px solid var(--brand-accent);
+    border-radius: 50%;
+}
+
+.brand-mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
 }
 
 header .brand:hover {
@@ -204,6 +232,7 @@ header .brand:hover {
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 700;
+    box-shadow: inset 0 -2px 0 var(--brand-accent);
 }
 
 .account-actions {
@@ -729,7 +758,7 @@ textarea {
 }
 
 input::placeholder,
-textarea::placeholder { color: #66758f; }
+textarea::placeholder { color: var(--muted); }
 
 input:hover,
 select:hover,
@@ -890,7 +919,7 @@ th {
 }
 
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: #f8fafd; }
+tbody tr:hover { background: #FFF8EE; }
 
 td.actions-cell,
 th.actions-cell {
@@ -1024,7 +1053,7 @@ td.actions-cell button + a { margin-left: 1rem; }
 .stepper li.current::before {
     background: var(--accent);
     border-color: var(--accent);
-    box-shadow: 0 0 0 5px rgba(31, 95, 209, 0.2);
+    box-shadow: 0 0 0 5px rgba(245, 154, 46, 0.35);
 }
 
 .booking-layout {
@@ -1108,7 +1137,7 @@ td.actions-cell button + a { margin-left: 1rem; }
 .seat:disabled {
     background: var(--panel-alt);
     border-color: var(--border);
-    color: #8a98af;
+    color: var(--muted);
     cursor: not-allowed;
     text-decoration: line-through;
 }
