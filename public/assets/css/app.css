@@ -437,6 +437,153 @@ main.narrow { max-width: 560px; }
     border-radius: var(--radius);
 }
 
+.departure-detail {
+    width: min(100%, 920px);
+    margin-inline: auto;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.departure-detail-header {
+    position: static;
+    z-index: auto;
+    display: block;
+    margin: 0.5rem 0 1.5rem;
+    padding: 0;
+    background: transparent;
+    border-bottom: 0;
+    backdrop-filter: none;
+}
+
+.departure-detail-eyebrow {
+    margin-bottom: 0.35rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.departure-detail-header h1 {
+    margin-bottom: 0.5rem;
+}
+
+.departure-detail-header > p:last-child {
+    margin-bottom: 0;
+    color: var(--muted);
+}
+
+.departure-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin: 0 0 1.5rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid;
+    border-radius: var(--radius-sm);
+    font-weight: 650;
+}
+
+.departure-status > span {
+    display: inline-flex;
+    flex: 0 0 1.4rem;
+    align-items: center;
+    justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    line-height: 1;
+}
+
+.departure-status--available {
+    color: var(--success);
+    background: var(--success-bg);
+    border-color: var(--success-border);
+}
+
+.departure-status--unavailable {
+    color: var(--warning);
+    background: var(--warning-bg);
+    border-color: var(--warning-border);
+}
+
+.departure-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.departure-detail-section {
+    min-width: 0;
+    padding: 1.15rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.departure-detail-section h2 {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    letter-spacing: 0;
+}
+
+.departure-detail-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.departure-detail-list > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.departure-detail-list > div:first-child {
+    padding-top: 0;
+}
+
+.departure-detail-list > div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.departure-detail-list dt {
+    color: var(--muted);
+}
+
+.departure-detail-list dd {
+    margin: 0;
+    font-weight: 650;
+    text-align: right;
+}
+
+.departure-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+}
+
+.departure-management-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.departure-archive-link,
+.departure-back-link {
+    font-weight: 650;
+}
+
 .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -1072,6 +1219,9 @@ td.actions-cell button + a { margin-left: 1rem; }
     .departures-header { align-items: flex-start; }
     .booking-layout { grid-template-columns: 1fr; }
     .profile-grid { grid-template-columns: 1fr; }
+    .departure-detail-grid { grid-template-columns: 1fr; }
+    .departure-detail-actions { align-items: stretch; }
+    .departure-management-actions { align-items: stretch; }
     .ticket { position: static; }
     .stepper li { font-size: 0.75rem; }
 }
@@ -1097,6 +1247,10 @@ td.actions-cell button + a { margin-left: 1rem; }
         padding-top: 0.75rem;
     }
     .departure-booking .btn { width: 100%; }
+    .departure-detail-actions,
+    .departure-management-actions { flex-direction: column; }
+    .departure-detail-actions > .btn,
+    .departure-management-actions > .btn { width: 100%; }
     .results-heading { align-items: flex-start; }
 }
 
