@@ -1,0 +1,16 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Désactiver un compte — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Désactiver un compte</h1>
+    <p>Voulez-vous désactiver le compte de <strong>{{ account.nom }}</strong> ({{ account.email }}) ? Cette personne ne pourra plus se connecter. Vous pourrez restaurer le compte depuis la corbeille.</p>
+
+    <form method="post" action="{{ base_url }}admin/comptes/{{ account.id }}/desactiver">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn-danger" type="submit">Désactiver le compte</button>
+        <a href="{{ base_url }}admin/comptes">Annuler</a>
+    </form>
+</div>
+{% endblock %}

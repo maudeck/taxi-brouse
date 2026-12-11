@@ -170,6 +170,7 @@ La liste exclut les clients supprimés logiquement et utilise une pagination cô
 | Déconnexion | [x] | 2026-12-10 | … |
 | Protection des pages selon le rôle | [x] | 2026-12-10 | … |
 | Contrôle des droits sur chaque route | [x] | 2026-12-10 | … |
+| Gestion des comptes et des rôles (administrateur) | [x] | 2026-12-11 | … |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 

@@ -465,6 +465,8 @@ textarea:disabled {
     box-shadow: 0 0 0 3px rgba(198, 40, 57, 0.25);
 }
 
+.select-inline { width: auto; }
+
 .form-group { margin-bottom: 1.1rem; }
 
 .field-error {

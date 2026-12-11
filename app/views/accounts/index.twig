@@ -1,0 +1,57 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Comptes — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Comptes</h1>
+    <p class="muted">{{ total }} compte(s) actif(s). Les comptes désactivés sont dans la <a href="{{ base_url }}corbeille">corbeille</a>.</p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Nom</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Rôle</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in accounts %}
+                    <tr>
+                        <td>{{ account.nom }}</td>
+                        <td>{{ account.email }}</td>
+                        {% if account.id == current_id %}
+                            <td>{{ roles[account.role] }}</td>
+                            <td class="muted">Votre compte</td>
+                        {% else %}
+                            <td>
+                                <form class="toolbar mb-0" method="post" action="{{ base_url }}admin/comptes/{{ account.id }}/role">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <label class="visually-hidden" for="role_{{ account.id }}">Rôle de {{ account.nom }}</label>
+                                    <select class="select-inline" id="role_{{ account.id }}" name="role">
+                                        {% for role, label in roles %}
+                                            <option value="{{ role }}" {{ account.role == role ? 'selected' : '' }}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button class="btn-secondary" type="submit">Changer</button>
+                                </form>
+                            </td>
+                            <td><a class="link-danger" href="{{ base_url }}admin/comptes/{{ account.id }}/desactiver">Désactiver</a></td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if last_page > 1 %}
+        <nav class="pagination" aria-label="Pagination des comptes">
+            {% if page > 1 %}<a href="{{ base_url }}admin/comptes?page={{ page - 1 }}">Précédent</a>{% endif %}
+            <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
+            {% if page < last_page %}<a href="{{ base_url }}admin/comptes?page={{ page + 1 }}">Suivant</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

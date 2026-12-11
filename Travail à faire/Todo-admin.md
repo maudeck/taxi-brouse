@@ -1,0 +1,98 @@
+# Todo côté admin
+
+Même ordre que les fichiers Flightphp-Avancement : on avance de haut en bas.
+« Admin » = gestionnaire et administrateur.
+
+## Avancement-1
+
+### Étape 7 : Authentification et rôles
+
+- [x] Liste des comptes (administrateur seulement)
+- [x] Changer le rôle d'un compte
+- [x] Désactiver un compte
+
+## Avancement-2
+
+### Étape 1 : Trajets et départs
+
+- [x] Départs
+- [ ] Trajets : liste, création, modification, archivage
+- [ ] Véhicules : liste, création, modification, archivage
+- [ ] Chauffeurs : liste, création, modification, archivage
+
+### Étapes 2 à 6 : terminées
+
+- [x] Réservations, filtres, formulaires, suppression, tableau de bord
+
+### Étape 7 : Profil → binôme (client)
+
+### Étape 8 : Navigation et retours (écrans admin)
+
+- [ ] Fil d'Ariane sur les détails et les formulaires
+- [ ] Retour arrière et rafraîchissement testés
+- [ ] Message de succès ou d'erreur après chaque action
+- [ ] État « liste vide » avec consigne
+- [ ] Aucune erreur technique affichée
+
+### Étape 9 : Design (écrans admin)
+
+- [ ] Boutons, tableaux et formulaires homogènes
+- [ ] Affichage correct sur téléphone
+- [ ] À deux : charte, contraste, test par une personne extérieure
+
+### Étape 10 : Jalon niveau 2
+
+- [ ] À deux : README, base à jour, démonstration
+
+## Avancement-3-1
+
+### Étapes 1 et 2 : Mot de passe oublié, e-mail → binôme (client)
+
+### Étape 3 : Journal des actions
+
+- [ ] Table du journal
+- [ ] Connexions échouées, suppressions et changements de rôle enregistrés
+- [ ] Écran `/admin/journal`, administrateur seulement
+- [ ] Pagination et filtres par action, utilisateur et date
+- [ ] Aucun mot de passe ni jeton dans le journal
+- [ ] Tableau des actions journalisées rempli
+
+### Étape 4 : Historique des statuts
+
+- [ ] Table d'historique
+- [ ] Enregistrement à chaque changement de statut
+- [ ] Affichage dans le détail d'une réservation
+- [x] Transitions contrôlées par le serveur (reste à remplir le tableau)
+
+### Étape 5 : Tests de sécurité
+
+- [ ] Journal refusé (403) à un non-administrateur
+- [ ] Changement de statut refusé à un utilisateur
+
+### Étape 6 : Jalon partie 1
+
+- [ ] À deux : README, base à jour, démonstration
+
+## Avancement-3-2
+
+### Étape 1 : Corbeille
+
+- [x] Écran, restauration et suppression définitive
+- [ ] Restaurations et suppressions écrites dans le journal
+- [ ] Répondre : faut-il vider la corbeille automatiquement ?
+
+### Étape 2 : Alertes du tableau de bord
+
+- [ ] Départs presque complets (choisir le seuil)
+- [ ] Réservations en retard (choisir la règle)
+- [ ] Texte et icône, avec un lien vers la liste filtrée
+
+### Étapes 3 et 4 : Langue, perte de connexion → binôme (client)
+
+### Étape 5 : Contrôle final
+
+- [ ] Droits vérifiés sur chaque page admin
+
+### Étape 6 : Jalon final
+
+- [ ] À deux : README, base à jour, démonstration
