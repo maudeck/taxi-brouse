@@ -1,6 +1,6 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Réservation n° {{ reservation.id }} — Taxi-brousse{% endblock %}
+{% block title %}Réservation n° {{ reservation.id }} — Soavadia{% endblock %}
 
 {% block body %}
 <div class="card">
@@ -26,7 +26,7 @@
         <thead>
             <tr>
                 <th scope="col">Départ</th>
-                <th scope="col">Places</th>
+                <th scope="col">Sièges</th>
                 <th scope="col">Prix unitaire</th>
                 <th scope="col">Sous-total</th>
             </tr>
@@ -36,7 +36,10 @@
                 <tr>
                     <td>{{ line.ville_depart }} → {{ line.ville_arrivee }}<br>
                         <span class="muted">{{ line.date_depart|date('d/m/Y à H:i') }}</span></td>
-                    <td>{{ line.nombre_places }}</td>
+                    <td>
+                        {{ line.nombre_places }} place(s)<br>
+                        <span class="muted">N° {{ line.sieges ?: '—' }}</span>
+                    </td>
                     <td>{{ line.prix_unitaire_ariary|number_format(0, ',', ' ') }} Ar</td>
                     <td>{{ line.sous_total|number_format(0, ',', ' ') }} Ar</td>
                 </tr>

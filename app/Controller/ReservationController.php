@@ -13,9 +13,10 @@ use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 use flight\util\Collection;
+use PDOException;
 
 /**
- * Réservations (commandes) et leurs lignes : un départ et un nombre de places.
+ * Réservations (commandes), lignes et sièges attribués.
  */
 class ReservationController
 {
@@ -176,12 +177,15 @@ class ReservationController
 
     public function create(): void
     {
-        $departId = $this->app->request()->query['depart_id'];
+        $preferredDepartureId = $this->preferredDepartureId(
+            $this->app->request()->query['depart_id']
+        );
         $this->renderForm(
             null,
             [],
             ['client_id' => '', 'telephone' => ''],
-            is_string($departId) ? [$departId => '1'] : []
+            [],
+            $preferredDepartureId
         );
     }
 
@@ -192,24 +196,25 @@ class ReservationController
             'client_id' => is_string($data['client_id']) ? $data['client_id'] : '',
             'telephone' => is_string($data['telephone']) ? trim($data['telephone']) : '',
         ];
-        $places = $this->submittedPlaces();
+        $seats = $this->submittedSeats();
+        $preferredDepartureId = $this->preferredDepartureId($data['preferred_departure_id']);
 
         if (!$this->auth->isCsrfValid($data['csrf_token'])) {
             $this->app->response()->status(403);
-            $this->renderForm(null, ['form' => 'Le formulaire a expiré ou a déjà été envoyé. Vérifiez la liste avant de réessayer.'], $values, $places);
+            $this->renderForm(null, ['form' => 'Le formulaire a expiré ou a déjà été envoyé. Vérifiez la liste avant de réessayer.'], $values, $seats, $preferredDepartureId);
             return;
         }
 
         $errors = $this->validateClient($values);
         if ($errors !== []) {
             $this->app->response()->status(422);
-            $this->renderForm(null, $errors, $values, $places);
+            $this->renderForm(null, $errors, $values, $seats, $preferredDepartureId);
             return;
         }
 
         $errors = [];
         try {
-            $id = $this->db->transaction(function () use ($values, $places, &$errors): int {
+            $id =             $this->db->transaction(function () use ($values, $seats, $preferredDepartureId, &$errors): int {
                 // L'écriture d'abord : elle verrouille la base, les places
                 // libres lues ensuite ne peuvent plus changer.
                 $this->db->runQuery(
@@ -217,13 +222,26 @@ class ReservationController
                     [$this->resolveClientId($values), $this->userId()]
                 );
                 $id = (int) $this->db->lastInsertId();
-                $this->saveLines($id, $places, $errors);
+                $this->saveLines($id, $seats, $errors, $preferredDepartureId);
 
                 return $id;
             });
         } catch (DomainException $e) {
             $this->app->response()->status(422);
-            $this->renderForm(null, $errors, $values, $places);
+            $this->renderForm(null, $errors, $values, $seats, $preferredDepartureId);
+            return;
+        } catch (PDOException $e) {
+            if (!$this->isSeatConflict($e)) {
+                throw $e;
+            }
+            $this->app->response()->status(409);
+            $this->renderForm(
+                null,
+                ['seats' => 'Une place vient d’être réservée par un autre client. Vérifiez le plan et réessayez.'],
+                $values,
+                $seats,
+                $preferredDepartureId
+            );
             return;
         }
 
@@ -245,11 +263,7 @@ class ReservationController
             return;
         }
 
-        $places = [];
-        foreach ($this->lines((int) $id) as $line) {
-            $places[(int) $line['depart_id']] = (string) $line['nombre_places'];
-        }
-        $this->renderForm($reservation, [], [], $places);
+        $this->renderForm($reservation, [], [], $this->reservationSeats((int) $id));
     }
 
     /**
@@ -266,16 +280,16 @@ class ReservationController
             return;
         }
 
-        $places = $this->submittedPlaces();
+        $seats = $this->submittedSeats();
         if (!$this->auth->isCsrfValid($this->app->request()->data['csrf_token'])) {
             $this->app->response()->status(403);
-            $this->renderForm($reservation, ['form' => 'Le formulaire a expiré. Veuillez réessayer.'], [], $places);
+            $this->renderForm($reservation, ['form' => 'Le formulaire a expiré. Veuillez réessayer.'], [], $seats);
             return;
         }
 
         $errors = [];
         try {
-            $this->db->transaction(function () use ($id, $places, &$errors): void {
+            $this->db->transaction(function () use ($id, $seats, &$errors): void {
                 // Verrouille la base et revérifie le statut en une seule requête.
                 $locked = $this->db->runQuery(
                     "UPDATE reservations SET statut = statut WHERE id = ? AND statut = 'en_attente'",
@@ -285,11 +299,23 @@ class ReservationController
                     $errors['form'] = 'Cette réservation n’est plus modifiable.';
                     throw new DomainException('Statut modifié entre-temps.');
                 }
-                $this->saveLines((int) $id, $places, $errors);
+                $this->saveLines((int) $id, $seats, $errors);
             });
         } catch (DomainException $e) {
             $this->app->response()->status(422);
-            $this->renderForm($reservation, $errors, [], $places);
+            $this->renderForm($reservation, $errors, [], $seats);
+            return;
+        } catch (PDOException $e) {
+            if (!$this->isSeatConflict($e)) {
+                throw $e;
+            }
+            $this->app->response()->status(409);
+            $this->renderForm(
+                $reservation,
+                ['seats' => 'Une place vient d’être réservée par un autre client. Vérifiez le plan et réessayez.'],
+                [],
+                $seats
+            );
             return;
         }
 
@@ -317,10 +343,20 @@ class ReservationController
         $new = is_string($data['statut']) ? $data['statut'] : '';
         // « AND statut = ? » : refuse si quelqu'un l'a changé entre-temps.
         $done = in_array($new, $this->allowedStatuses($reservation), true)
-            && $this->db->runQuery(
-                'UPDATE reservations SET statut = ? WHERE id = ? AND statut = ?',
-                [$new, (int) $id, $current]
-            )->rowCount() === 1;
+            && $this->db->transaction(function () use ($new, $id, $current): bool {
+                $updated = $this->db->runQuery(
+                    'UPDATE reservations SET statut = ? WHERE id = ? AND statut = ?',
+                    [$new, (int) $id, $current]
+                )->rowCount() === 1;
+                if ($updated && $new === 'annulee') {
+                    $this->db->runQuery(
+                        'DELETE FROM sieges_reservation WHERE reservation_id = ?',
+                        [(int) $id]
+                    );
+                }
+
+                return $updated;
+            });
         if (!$done) {
             $this->app->response()->status(409);
             $this->renderShow($reservation, 'Ce changement de statut n’est pas autorisé.');
@@ -414,7 +450,7 @@ class ReservationController
      */
     private function lines(int $reservationId): array
     {
-        return $this->db->fetchAll(
+        $lines = $this->db->fetchAll(
             'SELECT l.id, l.depart_id, l.nombre_places, l.prix_unitaire_ariary,
                     l.nombre_places * l.prix_unitaire_ariary AS sous_total,
                     d.date_depart, t.ville_depart, t.ville_arrivee
@@ -425,6 +461,13 @@ class ReservationController
              ORDER BY d.date_depart',
             [$reservationId]
         );
+        $seats = $this->reservationSeats($reservationId);
+
+        foreach ($lines as $line) {
+            $line['sieges'] = implode(', ', $seats[(int) $line['depart_id']] ?? []);
+        }
+
+        return $lines;
     }
 
     /**
@@ -433,72 +476,105 @@ class ReservationController
      *
      * @return array<int, array<string, mixed>|Collection>
      */
-    private function bookableDepartures(int $reservationId): array
+    private function bookableDepartures(int $reservationId, ?int $departureId = null): array
     {
+        $departureFilter = $departureId === null ? '' : ' AND d.id = ?';
+        $params = $departureId === null ? [$reservationId] : [$reservationId, $departureId];
+
         return $this->db->fetchAll(
             "SELECT d.id, d.date_depart, d.prix_place_ariary, t.ville_depart, t.ville_arrivee,
-                    d.capacite - COALESCE((
-                        SELECT SUM(l.nombre_places)
-                        FROM lignes_reservation l
-                        INNER JOIN reservations r ON r.id = l.reservation_id
-                        WHERE l.depart_id = d.id AND r.statut <> 'annulee' AND r.id <> ?
-                    ), 0) AS places_libres
+                    d.capacite, d.capacite - (
+                        SELECT COUNT(*)
+                        FROM sieges_reservation s
+                        INNER JOIN reservations r ON r.id = s.reservation_id
+                        WHERE s.depart_id = d.id
+                          AND r.statut <> 'annulee' AND r.id <> ?
+                    ) AS places_libres
              FROM departs d
              INNER JOIN trajets t ON t.id = d.trajet_id
-             WHERE " . self::BOOKABLE . '
+             WHERE " . self::BOOKABLE . $departureFilter . '
              ORDER BY d.date_depart',
-            [$reservationId]
+            $params
         );
     }
 
     /**
-     * Places saisies par départ ; les champs vides ou à 0 sont ignorés.
+     * Sièges cochés par départ ; les groupes vides sont ignorés.
      *
-     * @return array<int|string, string>
+     * @return array<int|string, array<int, string>>
      */
-    private function submittedPlaces(): array
+    private function submittedSeats(): array
     {
-        $submitted = $this->app->request()->data['places'];
-        $places = [];
-        foreach (is_array($submitted) ? $submitted : [] as $departId => $value) {
-            $value = is_string($value) ? trim($value) : 'invalide';
-            if ($value !== '' && $value !== '0') {
-                $places[$departId] = $value;
+        $submitted = $this->app->request()->data['seats'];
+        $seats = [];
+        foreach (is_array($submitted) ? $submitted : [] as $departId => $values) {
+            if (!is_array($values)) {
+                $seats[$departId] = ['invalide'];
+                continue;
+            }
+
+            $selected = [];
+            foreach ($values as $value) {
+                $value = is_string($value) ? trim($value) : 'invalide';
+                if ($value !== '') {
+                    $selected[] = $value;
+                }
+            }
+            if ($selected !== []) {
+                $seats[$departId] = $selected;
             }
         }
 
-        return $places;
+        return $seats;
     }
 
     /**
      * Enregistre les lignes. À appeler dans une transaction, après une écriture.
      *
-     * @param array<int|string, string> $places
+     * @param array<int|string, array<int, string>> $seats
      * @param array<string, string> $errors Rempli avec une erreur par champ
      * @throws DomainException si une ligne est invalide (rien n'est alors écrit)
      */
-    private function saveLines(int $reservationId, array $places, array &$errors): void
+    private function saveLines(
+        int $reservationId,
+        array $seats,
+        array &$errors,
+        ?int $departureId = null
+    ): void
     {
-        if ($places === []) {
-            $errors['places'] = 'Choisissez au moins une place.';
+        if ($seats === []) {
+            $errors['seats'] = 'Choisissez au moins une place sur le plan.';
         }
 
         $departures = [];
-        foreach ($this->bookableDepartures($reservationId) as $departure) {
+        foreach ($this->bookableDepartures($reservationId, $departureId) as $departure) {
             $departures[(int) $departure['id']] = $departure;
         }
 
-        foreach ($places as $departId => $value) {
+        $occupiedSeats = $this->occupiedSeats($reservationId);
+        foreach ($seats as $departId => $numbers) {
             $departure = $departures[$departId] ?? null;
-            $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($departure === null) {
                 // Le champ n'est plus affiché : message général
-                $errors['places'] = 'Un des départs choisis n’est plus disponible.';
-            } elseif (!is_int($number)) {
-                $errors['places_' . $departId] = 'Saisissez un nombre entier positif.';
-            } elseif ($number > (int) $departure['places_libres']) {
-                $errors['places_' . $departId] = 'Il reste '
-                    . max(0, (int) $departure['places_libres']) . ' place(s).';
+                $errors['seats'] = 'Un des départs choisis n’est plus disponible.';
+                continue;
+            }
+
+            $seen = [];
+            foreach ($numbers as $value) {
+                $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if (!is_int($number) || $number > (int) $departure['capacite']) {
+                    $errors['seats_' . $departId] = 'Choisissez uniquement des places du véhicule.';
+                    continue;
+                }
+                if (isset($seen[$number])) {
+                    $errors['seats_' . $departId] = 'Une place ne peut être choisie qu’une seule fois.';
+                    continue;
+                }
+                $seen[$number] = true;
+                if (in_array($number, $occupiedSeats[$departId] ?? [], true)) {
+                    $errors['seats_' . $departId] = 'La place ' . $number . ' vient d’être réservée. Choisissez-en une autre.';
+                }
             }
         }
         if ($errors !== []) {
@@ -509,14 +585,13 @@ class ReservationController
         foreach ($this->lines($reservationId) as $line) {
             $existing[(int) $line['depart_id']] = (int) $line['id'];
         }
-        foreach ($places as $departId => $value) {
+        foreach ($seats as $departId => $numbers) {
             if (isset($existing[$departId])) {
                 // Le prix copié à la réservation ne change pas.
                 $this->db->runQuery(
                     'UPDATE lignes_reservation SET nombre_places = ? WHERE id = ?',
-                    [(int) $value, $existing[$departId]]
+                    [count($numbers), $existing[$departId]]
                 );
-                unset($existing[$departId]);
             } else {
                 $this->db->runQuery(
                     'INSERT INTO lignes_reservation
@@ -525,17 +600,84 @@ class ReservationController
                     [
                         $reservationId,
                         (int) $departId,
-                        (int) $value,
+                        count($numbers),
                         (int) $departures[$departId]['prix_place_ariary'],
                     ]
                 );
             }
+
+            $this->db->runQuery(
+                'DELETE FROM sieges_reservation WHERE reservation_id = ? AND depart_id = ?',
+                [$reservationId, (int) $departId]
+            );
+            foreach ($numbers as $number) {
+                $this->db->runQuery(
+                    'INSERT INTO sieges_reservation (reservation_id, depart_id, numero_place)
+                     VALUES (?, ?, ?)',
+                    [$reservationId, (int) $departId, (int) $number]
+                );
+            }
+            unset($existing[$departId]);
         }
 
-        // Lignes remises à zéro dans le formulaire
+        // Départs désélectionnés dans le formulaire.
         foreach ($existing as $lineId) {
             $this->db->runQuery('DELETE FROM lignes_reservation WHERE id = ?', [$lineId]);
         }
+    }
+
+    /**
+     * @return array<int, array<int, int>>
+     */
+    private function reservationSeats(int $reservationId): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT depart_id, numero_place
+             FROM sieges_reservation
+             WHERE reservation_id = ?
+             ORDER BY depart_id, numero_place',
+            [$reservationId]
+        );
+        $seats = [];
+        foreach ($rows as $row) {
+            $seats[(int) $row['depart_id']][] = (int) $row['numero_place'];
+        }
+
+        return $seats;
+    }
+
+    /**
+     * Seats held by active reservations, excluding the reservation being edited.
+     *
+     * @return array<int, array<int, int>>
+     */
+    private function occupiedSeats(int $reservationId): array
+    {
+        $rows = $this->db->fetchAll(
+            "SELECT s.depart_id, s.numero_place
+             FROM sieges_reservation s
+             INNER JOIN reservations r ON r.id = s.reservation_id
+             WHERE r.statut <> 'annulee' AND r.id <> ?
+             ORDER BY s.depart_id, s.numero_place",
+            [$reservationId]
+        );
+        $seats = [];
+        foreach ($rows as $row) {
+            $seats[(int) $row['depart_id']][] = (int) $row['numero_place'];
+        }
+
+        return $seats;
+    }
+
+    private function isSeatConflict(PDOException $exception): bool
+    {
+        $message = $exception->getMessage();
+
+        return (string) $exception->getCode() === '23000'
+            && (
+                strpos($message, 'sieges_reservation') !== false
+                || strpos($message, 'uq_sieges_depart_place') !== false
+            );
     }
 
     /** Fiche client liée au compte connecté. */
@@ -615,24 +757,48 @@ class ReservationController
     /**
      * @param array<string, string> $errors
      * @param array<string, string> $values
-     * @param array<int|string, string> $places
+     * @param array<int|string, array<int, int|string>> $seats
      */
-    private function renderForm(?Collection $reservation, array $errors, array $values, array $places): void
+    private function renderForm(
+        ?Collection $reservation,
+        array $errors,
+        array $values,
+        array $seats,
+        ?int $preferredDepartureId = null
+    ): void
     {
         $isManager = $this->auth->isManager();
+        $reservationId = $reservation === null ? 0 : (int) $reservation['id'];
         $this->app->render('reservations/form', [
             'csrf_token' => $this->auth->csrfToken(),
             'reservation' => $reservation,
             'errors' => $errors,
             'values' => $values,
-            'places' => $places,
-            'departures' => $this->bookableDepartures($reservation === null ? 0 : (int) $reservation['id']),
+            'selected_seats' => $seats,
+            'preferred_departure_id' => $preferredDepartureId,
+            'occupied_seats' => $this->occupiedSeats($reservationId),
+            'departures' => $this->bookableDepartures(
+                $reservationId,
+                $reservation === null ? $preferredDepartureId : null
+            ),
             'clients' => $reservation === null && $isManager ? $this->db->fetchAll(
                 'SELECT id, nom, telephone FROM clients WHERE deleted_at IS NULL ORDER BY nom'
             ) : [],
             'ask_client' => $reservation === null && $isManager,
             'ask_phone' => $reservation === null && !$isManager && $this->ownClient() === null,
         ]);
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function preferredDepartureId($value): ?int
+    {
+        $id = is_string($value)
+            ? filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+
+        return is_int($id) ? $id : null;
     }
 
     private function renderShow(Collection $reservation, string $error = ''): void

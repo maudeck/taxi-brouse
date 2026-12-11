@@ -60,24 +60,27 @@ class ReservationControllerTest extends TestCase
         );
     }
 
-    public function testStoreCreatesSeveralLinesWithCopiedPrices(): void
+    public function testStoreCreatesLinesAndPersistsSelectedSeatNumbers(): void
     {
         $this->controller(2, ['places' => ['1' => '2', '2' => '1']])->store();
 
         $this->assertSame('/reservations/1', $this->redirect);
         $this->assertSame([[1, 2, 30000], [2, 1, 50000]], $this->linesOf(1));
+        $this->assertSame([1, 2], $this->seatNumbersOf(1, 1));
+        $this->assertSame([1], $this->seatNumbersOf(1, 2));
 
         // Le tarif du départ change : le total de la réservation ne bouge pas.
         $this->db->exec('UPDATE departs SET prix_place_ariary = 99000');
         $this->controller(2)->show(1);
         $this->assertSame(110000, $this->viewData['total']);
+        $this->assertSame('1, 2', $this->viewData['lines'][0]['sieges']);
     }
 
     /**
      * @dataProvider invalidPlaces
      * @param mixed $places
      */
-    public function testStoreRejectsInvalidPlacesAndWritesNothing($places, string $field): void
+    public function testStoreRejectsInvalidSeatSelectionsAndWritesNothing($places, string $field): void
     {
         $this->controller(2, ['places' => $places])->store();
 
@@ -85,6 +88,7 @@ class ReservationControllerTest extends TestCase
         $this->assertSame([$field], array_keys($this->viewData['errors']));
         $this->assertSame(0, $this->rowCount('reservations'));
         $this->assertSame(0, $this->rowCount('lignes_reservation'));
+        $this->assertSame(0, $this->rowCount('sieges_reservation'));
     }
 
     /**
@@ -93,15 +97,15 @@ class ReservationControllerTest extends TestCase
     public function invalidPlaces(): array
     {
         return [
-            'rien' => [['1' => '0', '2' => ''], 'places'],
-            'pas un tableau' => ['1', 'places'],
-            'négatif' => [['1' => '-1'], 'places_1'],
-            'décimal' => [['1' => '1.5'], 'places_1'],
-            'tableau imbriqué' => [['1' => ['1']], 'places_1'],
-            'trop de places' => [['1' => '11'], 'places_1'],
-            'deuxième ligne invalide' => [['1' => '1', '2' => '6'], 'places_2'],
-            'départ passé' => [['3' => '1'], 'places'],
-            'départ inconnu' => [['99' => '1'], 'places'],
+            'rien' => [['1' => '0', '2' => ''], 'seats'],
+            'pas un tableau' => ['1', 'seats'],
+            'négatif' => [['1' => '-1'], 'seats_1'],
+            'décimal' => [['1' => '1.5'], 'seats_1'],
+            'tableau imbriqué' => [['1' => ['1']], 'seats_1'],
+            'trop de places' => [['1' => '11'], 'seats_1'],
+            'deuxième ligne invalide' => [['1' => '1', '2' => '6'], 'seats_2'],
+            'départ passé' => [['3' => '1'], 'seats'],
+            'départ inconnu' => [['99' => '1'], 'seats'],
         ];
     }
 
@@ -111,9 +115,79 @@ class ReservationControllerTest extends TestCase
         $this->controller(3, ['places' => ['2' => '1']])->store();
         $this->assertSame(422, $this->status);
 
-        $this->db->exec("UPDATE reservations SET statut = 'annulee'");
+        $this->controller(2, ['statut' => 'annulee'])->changeStatus(1);
         $this->controller(3, ['places' => ['2' => '1']])->store();
         $this->assertSame(2, $this->rowCount('reservations'));
+    }
+
+    public function testAnotherReservationCannotClaimAnOccupiedSeat(): void
+    {
+        $this->controller(2, ['seats' => ['2' => ['4']]])->store();
+        $this->controller(3, ['seats' => ['2' => ['4']]])->store();
+
+        $this->assertSame(422, $this->status);
+        $this->assertSame(['seats_2'], array_keys($this->viewData['errors']));
+        $this->assertSame(1, $this->rowCount('reservations'));
+        $this->assertSame([4], $this->seatNumbersOf(1, 2));
+    }
+
+    public function testCreateKeepsTheRequestedDepartureHighlighted(): void
+    {
+        $this->controller(2, [], ['depart_id' => '2'])->create();
+
+        $this->assertSame(2, $this->viewData['preferred_departure_id']);
+        $this->assertCount(1, $this->viewData['departures']);
+        $this->assertSame(2, (int) $this->viewData['departures'][0]['id']);
+    }
+
+    public function testCreateWithoutDepartureOnlyOffersDepartureChoices(): void
+    {
+        $this->controller(2)->create();
+
+        $this->assertNull($this->viewData['preferred_departure_id']);
+        $this->assertCount(2, $this->viewData['departures']);
+    }
+
+    public function testEditKeepsOwnSeatsSelectedAndShowsThemAsUnavailableToOthers(): void
+    {
+        $this->controller(2, ['seats' => ['1' => ['8']]])->store();
+        $this->controller(2)->edit(1);
+
+        $this->assertSame([1 => [8]], $this->viewData['selected_seats']);
+        $this->assertSame([], $this->viewData['occupied_seats'][1] ?? []);
+
+        $this->controller(3)->create();
+        $this->assertSame([8], $this->viewData['occupied_seats'][1]);
+    }
+
+    public function testUpdateReplacesSeatsWithoutChangingTheCopiedPrice(): void
+    {
+        $this->controller(2, ['seats' => ['1' => ['1', '2']]])->store();
+        $this->db->exec('UPDATE departs SET prix_place_ariary = 99000');
+        $this->controller(2, ['seats' => ['1' => ['6', '9', '10']]])->update(1);
+
+        $this->assertSame([6, 9, 10], $this->seatNumbersOf(1, 1));
+        $this->assertSame([[1, 3, 30000]], $this->linesOf(1));
+    }
+
+    public function testDuplicateSeatInOneSubmissionIsRejected(): void
+    {
+        $this->controller(2, ['seats' => ['1' => ['3', '3']]])->store();
+
+        $this->assertSame(422, $this->status);
+        $this->assertArrayHasKey('seats_1', $this->viewData['errors']);
+        $this->assertSame(0, $this->rowCount('reservations'));
+    }
+
+    public function testCancellationReleasesSeatsForAnotherCustomer(): void
+    {
+        $this->controller(2, ['seats' => ['1' => ['7']]])->store();
+        $this->controller(2, ['statut' => 'annulee'])->changeStatus(1);
+        $this->controller(3, ['seats' => ['1' => ['7']]])->store();
+
+        $this->assertSame(2, $this->rowCount('reservations'));
+        $this->assertSame(1, $this->rowCount('sieges_reservation'));
+        $this->assertSame(7, $this->seatNumbersOf(2, 1)[0]);
     }
 
     public function testUpdateRecalculatesTotalAndKeepsOldPrice(): void
@@ -241,6 +315,7 @@ class ReservationControllerTest extends TestCase
         $this->reserve(2, ['1' => '1']);
         $this->db->runQuery('UPDATE reservations SET statut = ?', [$from]);
         if ($departed) {
+            $this->db->exec('DELETE FROM sieges_reservation');
             $this->db->exec('UPDATE lignes_reservation SET depart_id = 3');
         }
         $this->controller($userId, ['statut' => $to])->changeStatus(1);
@@ -297,6 +372,7 @@ class ReservationControllerTest extends TestCase
     public function testReservationWithPastDepartureIsNotEditable(): void
     {
         $this->reserve(2, ['1' => '1']);
+        $this->db->exec('DELETE FROM sieges_reservation');
         $this->db->exec('UPDATE lignes_reservation SET depart_id = 3');
         $this->controller(2, ['places' => ['1' => '3']])->update(1);
 
@@ -310,8 +386,11 @@ class ReservationControllerTest extends TestCase
         $this->controller(2, ['places' => ['1' => '3', '2' => '99']])->update(1);
 
         $this->assertSame(422, $this->status);
-        $this->assertSame(['places_2'], array_keys($this->viewData['errors']));
-        $this->assertSame([1 => '3', 2 => '99'], $this->viewData['places']);
+        $this->assertSame(['seats_2'], array_keys($this->viewData['errors']));
+        $this->assertSame([
+            1 => ['1', '2', '3'],
+            2 => array_map('strval', range(1, 99)),
+        ], $this->viewData['selected_seats']);
         $this->assertSame([[1, 2, 30000], [2, 1, 50000]], $this->linesOf(1));
     }
 
@@ -382,6 +461,9 @@ class ReservationControllerTest extends TestCase
         $session->set('auth_csrf_token', 'valid-token');
 
         $request = $this->getMockBuilder(Request::class)->disableOriginalConstructor()->getMock();
+        if (array_key_exists('places', $data) && !array_key_exists('seats', $data)) {
+            $data['seats'] = $this->placeCountsToSeats($data['places']);
+        }
         $request->data = new Collection($data + ['csrf_token' => 'valid-token']);
         $request->query = new Collection($query);
         $response = $this->getMockBuilder(Response::class)
@@ -431,6 +513,54 @@ class ReservationControllerTest extends TestCase
         }
 
         return $lines;
+    }
+
+    /**
+     * Converts the old quantity-oriented test input into concrete seat numbers.
+     *
+     * @param mixed $submitted
+     * @return mixed
+     */
+    private function placeCountsToSeats($submitted)
+    {
+        if (!is_array($submitted)) {
+            return $submitted;
+        }
+
+        $seats = [];
+        foreach ($submitted as $departId => $value) {
+            if (is_string($value) && trim($value) === '') {
+                continue;
+            }
+            if (is_string($value) && $value === '0') {
+                continue;
+            }
+
+            if (is_string($value) && ctype_digit($value) && (int) $value > 0) {
+                $seats[$departId] = array_map('strval', range(1, (int) $value));
+            } else {
+                $seats[$departId] = [$value];
+            }
+        }
+
+        return $seats;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function seatNumbersOf(int $reservationId, int $departureId): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT numero_place FROM sieges_reservation
+             WHERE reservation_id = ? AND depart_id = ?
+             ORDER BY numero_place',
+            [$reservationId, $departureId]
+        );
+
+        return array_map(static function ($row): int {
+            return (int) $row['numero_place'];
+        }, $rows);
     }
 
     private function statusOf(int $id): string

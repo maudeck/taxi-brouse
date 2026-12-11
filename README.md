@@ -18,6 +18,7 @@ php scripts/init_database.php
 ```
 
 Le script crée `database.sqlite` à partir de `schema.sql` et charge les données de `seed.sql` lorsque la base ne contient pas encore de clients.
+Pour une base existante, appliquer les nouvelles évolutions du schéma avec `php runway migrate` avant de relancer l'application.
 
 ## Lancement
 

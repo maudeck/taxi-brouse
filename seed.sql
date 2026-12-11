@@ -89,6 +89,16 @@ INSERT INTO lignes_reservation
     (8, 5, 1, 30000),
     (9, 1, 1, 30000);
 
+-- Attribution fixe des sièges aux réservations qui ne sont pas annulées.
+INSERT INTO sieges_reservation (reservation_id, depart_id, numero_place) VALUES
+    (1, 1, 1), (1, 1, 2),
+    (2, 1, 3),
+    (3, 1, 4), (3, 1, 5), (3, 1, 6),
+    (4, 2, 1), (4, 2, 2),
+    (5, 3, 1), (5, 3, 2), (5, 3, 3), (5, 3, 4), (5, 3, 5), (5, 3, 6),
+    (6, 4, 1),
+    (7, 4, 2), (7, 4, 3);
+
 -- Résultats attendus après import :
 -- 4 comptes, 12 clients (11 actifs), 3 chauffeurs, 3 véhicules,
 -- 4 trajets, 6 départs, 9 réservations et 9 lignes.

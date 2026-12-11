@@ -1059,9 +1059,85 @@ td.actions-cell button + a { margin-left: 1rem; }
 .booking-layout {
     display: grid;
     gap: 1.5rem;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.8fr);
     align-items: start;
 }
+
+.booking-selection { min-width: 0; }
+.departure-picker { margin-top: 1.5rem; }
+.departure-picker > p { color: var(--muted); }
+.departure-picker-list {
+    display: grid;
+    gap: 0.8rem;
+    margin-top: 1rem;
+}
+
+.departure-picker-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.departure-picker-card h3,
+.departure-picker-card p { margin: 0; }
+.departure-picker-price { text-align: right; font-weight: 700; }
+.departure-picker-price span { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+.booking-client-field { max-width: 32rem; }
+.booking-client-field label { display: block; font-weight: 700; }
+.booking-client-field input,
+.booking-client-field select { width: 100%; }
+
+.booking-instructions { margin: 1.5rem 0 1rem; }
+.booking-instructions h2 { margin-bottom: 0.25rem; }
+.booking-instructions p { margin: 0; color: var(--muted); }
+
+.departure-seat-list {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.departure-seat-card {
+    min-width: 0;
+    padding: 1.25rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.departure-seat-card[data-preferred-departure] {
+    border-color: var(--accent);
+    box-shadow: inset 4px 0 0 var(--brand-accent);
+}
+
+.preferred-departure-label {
+    display: inline-block;
+    margin-bottom: 0.3rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.departure-seat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.departure-seat-header h3 { margin: 0; }
+.departure-seat-header p { margin: 0.2rem 0 0; }
+.departure-price { text-align: right; white-space: nowrap; }
+.departure-price strong,
+.departure-price span { display: block; }
+.departure-price span { color: var(--muted); font-size: 0.875rem; }
 
 .city-grid {
     display: grid;
@@ -1088,67 +1164,187 @@ td.actions-cell button + a { margin-left: 1rem; }
 .city-tile strong { display: block; }
 
 .seat-map {
-    max-width: 320px;
+    max-width: 360px;
     margin: 0 auto;
-    padding: 1.25rem;
-    background: var(--panel-alt);
+    padding: 1rem 1.25rem 1.25rem;
+    background: linear-gradient(180deg, #fff 0%, var(--panel-alt) 100%);
     border: 2px solid var(--border-strong);
-    border-radius: 36px;
+    border-radius: 46% 46% 22px 22px / 22px 22px 22px 22px;
+    box-shadow: inset 0 0 0 5px var(--panel);
+}
+
+.vehicle-front {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    margin-bottom: 0.85rem;
+    padding: 0.35rem 0.75rem;
+    color: var(--muted);
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 1.5rem 1.5rem 0.5rem 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.steering-wheel {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--text);
+    border: 2px solid var(--border-strong);
+    border-radius: 50%;
+    font-size: 1.1rem;
 }
 
 .seat-grid {
     display: grid;
-    gap: 0.6rem;
-    grid-template-columns: repeat(4, 1fr);
+    gap: 0.55rem 0.4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 1.25rem repeat(2, minmax(0, 1fr));
+    justify-items: stretch;
+}
+
+.seat-option:nth-child(4n + 3) { grid-column: 4; }
+
+.seat-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 .seat {
-    aspect-ratio: 1 / 0.9;
     display: grid;
     place-items: center;
+    min-height: 2.8rem;
+    margin: 0;
     font: inherit;
     font-weight: 700;
     color: var(--text);
     background: var(--panel);
     border: 1.5px solid var(--border-strong);
-    border-radius: 10px;
-    padding: 0;
+    border-radius: 0.7rem 0.7rem 0.45rem 0.45rem;
+    box-shadow: 0 2px 0 var(--border);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
 }
 
-.seat:hover:not(:disabled) {
+.seat:hover {
     background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--text);
 }
 
-.seat[aria-pressed="true"] {
+.seat-input:checked + .seat {
     background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-text);
+    border-color: var(--brand-primary);
+    color: #fff;
+    box-shadow: 0 2px 0 var(--brand-primary);
 }
 
-.seat.held {
-    background: transparent;
-    border-style: dashed;
-    color: var(--muted);
+.seat-input:focus-visible + .seat {
+    outline: 3px solid #9A4D00;
+    outline-offset: 3px;
 }
 
-.seat.taken,
-.seat:disabled {
+.seat.taken {
     background: var(--panel-alt);
     border-color: var(--border);
     color: var(--muted);
     cursor: not-allowed;
     text-decoration: line-through;
+    box-shadow: none;
 }
 
 .seat-legend {
     list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem 1rem;
+    margin: 1rem 0 0;
     padding: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.seat-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.legend-seat {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 0.25rem;
+}
+
+.legend-seat-free { background: var(--panel); }
+.legend-seat-selected { background: var(--accent); }
+.legend-seat-taken {
+    background: var(--panel-alt);
+    border-color: var(--border);
+}
+
+.ticket {
+    border-color: var(--border-strong);
+    box-shadow: 0 10px 28px rgba(23, 23, 23, 0.12);
+}
+
+.ticket-kicker {
+    display: inline-block;
+    margin-bottom: 0.25rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+}
+
+.ticket h2 {
     margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.65rem;
+}
+
+.ticket-instruction {
+    min-height: 1.5rem;
+    margin: 0.5rem 0;
+    color: var(--muted);
+}
+
+.ticket-lines {
     display: grid;
-    gap: 0.6rem;
-    font-size: 0.9rem;
+    gap: 0.75rem;
+    margin: 1rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ticket-item {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.85rem 0;
+    border-top: 1px dashed var(--border-strong);
+}
+
+.ticket-item strong { font-size: 1rem; }
+.ticket-item span { color: var(--muted); font-size: 0.9rem; }
+.ticket-empty { color: var(--muted); }
+
+.ticket .ticket-total {
+    margin: 1rem 0;
+    padding: 1rem 0 0;
+    border-top: 2px dashed var(--border-strong);
 }
 
 .ticket {
@@ -1158,7 +1354,7 @@ td.actions-cell button + a { margin-left: 1rem; }
     box-shadow: var(--shadow);
     padding: 1.5rem;
     position: sticky;
-    top: 5rem;
+    top: 1rem;
 }
 
 .ticket .route {
@@ -1195,6 +1391,25 @@ td.actions-cell button + a { margin-left: 1rem; }
     font-family: var(--font-serif);
     font-size: 1.6rem;
 }
+
+.ticket-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    font-weight: 700;
+}
+
+.ticket-total output {
+    color: var(--text);
+    font-family: var(--font-serif);
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    font-weight: 800;
+}
+
+.ticket-submit { width: 100%; }
+.ticket-footnote { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.8rem; }
 
 /* 10. Utilitaires et responsive ------------------------------------------ */
 .text-right { text-align: right; }
@@ -1247,11 +1462,15 @@ td.actions-cell button + a { margin-left: 1rem; }
     }
     .departures-header { align-items: flex-start; }
     .booking-layout { grid-template-columns: 1fr; }
+    .departure-picker-card { grid-template-columns: minmax(0, 1fr) auto; }
+    .departure-picker-card .btn { grid-column: 1 / -1; }
     .profile-grid { grid-template-columns: 1fr; }
     .departure-detail-grid { grid-template-columns: 1fr; }
     .departure-detail-actions { align-items: stretch; }
     .departure-management-actions { align-items: stretch; }
     .ticket { position: static; }
+    .departure-seat-header { flex-direction: column; }
+    .departure-price { text-align: left; }
     .stepper li { font-size: 0.75rem; }
 }
 

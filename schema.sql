@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS reservations (
     FOREIGN KEY (cree_par_id) REFERENCES utilisateurs(id) ON DELETE RESTRICT
 );
 
--- Une ligne = un départ et un nombre de places.
+-- Une ligne = un départ, un nombre de places et le tarif copié à la réservation.
 -- Copier le tarif du départ dans prix_unitaire_ariary à l'ajout de la ligne.
 -- Total de la réservation calculé : SUM(nombre_places * prix_unitaire_ariary).
 CREATE TABLE IF NOT EXISTS lignes_reservation (
@@ -110,12 +110,25 @@ CREATE TABLE IF NOT EXISTS lignes_reservation (
     FOREIGN KEY (depart_id) REFERENCES departs(id) ON DELETE RESTRICT
 );
 
+-- Un siège ne peut être attribué qu'à une réservation active pour un départ.
+-- Les sièges sont supprimés de cette table lors de l'annulation.
+CREATE TABLE IF NOT EXISTS sieges_reservation (
+    depart_id INTEGER NOT NULL,
+    reservation_id INTEGER NOT NULL,
+    numero_place INTEGER NOT NULL
+        CHECK (typeof(numero_place) = 'integer' AND numero_place > 0),
+    CONSTRAINT uq_sieges_depart_place UNIQUE (depart_id, numero_place),
+    FOREIGN KEY (reservation_id, depart_id)
+        REFERENCES lignes_reservation(reservation_id, depart_id) ON DELETE CASCADE
+);
+
 -- Index des relations et de la recherche des places réservées.
 CREATE INDEX IF NOT EXISTS idx_departs_trajet_date ON departs(trajet_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_departs_vehicule_date ON departs(vehicule_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_departs_chauffeur_date ON departs(chauffeur_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_reservations_client ON reservations(client_id);
 CREATE INDEX IF NOT EXISTS idx_lignes_depart ON lignes_reservation(depart_id);
+CREATE INDEX IF NOT EXISTS idx_sieges_reservation ON sieges_reservation(reservation_id, depart_id);
 CREATE INDEX IF NOT EXISTS idx_reservations_createur ON reservations(cree_par_id);
 
 -- Règles métier à implémenter en PHP (non garanties par ces tables) :
@@ -125,8 +138,8 @@ CREATE INDEX IF NOT EXISTS idx_reservations_createur ON reservations(cree_par_id
 -- * Exclure deleted_at IS NOT NULL des listes et des nouvelles affectations.
 -- * Vérifier capacite <= vehicules.nombre_places et la disponibilité du
 --   chauffeur et du véhicule sur l'intervalle départ-arrivée.
--- * Places libres = capacite - SUM(nombre_places) pour les réservations
---   en_attente, validee ou effectuee. Vérifier et écrire dans une même
+-- * Places libres = capacité - sièges attribués aux réservations actives
+--   (en_attente, validee ou effectuee). Vérifier et écrire dans une même
 --   transaction BEGIN IMMEDIATE, y compris après modification/réactivation.
 -- * Refuser les départs passés/annulés et les clients supprimés à la réservation.
 -- * Refuser une réduction de capacité sous le nombre de places réservées.

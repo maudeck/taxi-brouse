@@ -3,10 +3,14 @@
 
 {% set title = reservation ? 'Modifier la réservation n° ' ~ reservation.id : 'Nouvelle réservation' %}
 
-{% block title %}{{ title }} — Taxi-brousse{% endblock %}
+{% block title %}{{ title }} — Soavadia{% endblock %}
+
+{% block head %}
+    <script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/reservation-seats.js" defer></script>
+{% endblock %}
 
 {% block body %}
-<div class="card">
+<div class="card reservation-form-card">
     {% set breadcrumbs = [
         {label: 'Accueil', url: base_url},
         {label: 'Réservations', url: base_url ~ 'reservations'},
@@ -19,63 +23,143 @@
     {% if departures is empty %}
         <div class="empty-state" role="status">
             <strong>Aucun départ disponible</strong>
-            <p>Il n’y a pas de départ réservable pour le moment. Revenez plus tard ou consultez les départs.</p>
+            <p>Il n’y a pas de départ réservable correspondant à votre choix. Consultez les départs disponibles.</p>
             <a class="btn btn-secondary" href="{{ base_url }}departs">Consulter les départs</a>
         </div>
-    {% else %}
-    <form method="post" action="{{ reservation ? base_url ~ 'reservations/' ~ reservation.id : base_url ~ 'reservations' }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-
-        {% if ask_client %}
-            <p>
-                <label for="client_id">Client</label><br>
-                <select id="client_id" name="client_id" required {{ forms.attrs(errors, 'client_id') }}>
-                    <option value="">Choisir un client</option>
-                    {% for client in clients %}
-                        <option value="{{ client.id }}" {% if values.client_id == client.id ~ '' %}selected{% endif %}>
-                            {{ client.nom }} — {{ client.telephone }}
-                        </option>
-                    {% endfor %}
-                </select>
-                {{ forms.error(errors, 'client_id') }}
-            </p>
-        {% endif %}
-
-        {% if ask_phone %}
-            <p>
-                <label for="telephone">Votre téléphone</label><br>
-                <input id="telephone" name="telephone" type="tel" maxlength="30" required value="{{ values.telephone }}" {{ forms.attrs(errors, 'telephone') }}>
-                {{ forms.error(errors, 'telephone') }}
-            </p>
-        {% endif %}
-
-        <p>Indiquez le nombre de places pour un ou plusieurs départs.</p>
-        {% if errors.places is defined %}<p class="alert alert-error" role="alert">{{ errors.places }}</p>{% endif %}
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">Départ</th>
-                    <th scope="col">Prix par place</th>
-                    <th scope="col">Places libres</th>
-                    <th scope="col">Places</th>
-                </tr>
-            </thead>
-            <tbody>
+    {% elseif not reservation and not preferred_departure_id %}
+        <section class="departure-picker" aria-labelledby="departure-picker-title">
+            <h2 id="departure-picker-title">Choisissez votre départ</h2>
+            <p>Sélectionnez un trajet pour afficher uniquement ses places.</p>
+            <div class="departure-picker-list">
                 {% for departure in departures %}
-                    <tr>
-                        <td><label for="places_{{ departure.id }}">{{ departure.ville_depart }} → {{ departure.ville_arrivee }}</label><br>
-                            <span class="muted">{{ departure.date_depart|date('d/m/Y à H:i') }}</span></td>
-                        <td>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</td>
-                        <td>{{ departure.places_libres }}</td>
-                        <td><input id="places_{{ departure.id }}" name="places[{{ departure.id }}]" type="number"
-                                   min="0" max="{{ departure.places_libres }}" value="{{ places[departure.id] ?? 0 }}" {{ forms.attrs(errors, 'places_' ~ departure.id) }}>
-                            {{ forms.error(errors, 'places_' ~ departure.id) }}</td>
-                    </tr>
+                    <article class="departure-picker-card">
+                        <div>
+                            <h3>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h3>
+                            <p class="muted">{{ departure.date_depart|date('d/m/Y à H:i') }}</p>
+                        </div>
+                        <p class="departure-picker-price">
+                            {{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar / place
+                            <span>{{ departure.places_libres }} place(s) libre(s)</span>
+                        </p>
+                        <a class="btn" href="{{ base_url }}reservations/create?depart_id={{ departure.id }}">Choisir les places</a>
+                    </article>
                 {% endfor %}
-            </tbody>
-        </table>
+            </div>
+        </section>
+    {% else %}
+    <form method="post" action="{{ reservation ? base_url ~ 'reservations/' ~ reservation.id : base_url ~ 'reservations' }}" data-seat-booking>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if preferred_departure_id %}
+            <input type="hidden" name="preferred_departure_id" value="{{ preferred_departure_id }}">
+        {% endif %}
 
-        <p><button type="submit">Enregistrer la réservation</button></p>
+        <div class="booking-layout">
+            <section class="booking-selection" aria-label="Choix des places">
+                {% if ask_client %}
+                    <p class="booking-client-field">
+                        <label for="client_id">Client</label>
+                        <select id="client_id" name="client_id" required {{ forms.attrs(errors, 'client_id') }}>
+                            <option value="">Choisir un client</option>
+                            {% for client in clients %}
+                                <option value="{{ client.id }}" {% if values.client_id == client.id ~ '' %}selected{% endif %}>
+                                    {{ client.nom }} — {{ client.telephone }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        {{ forms.error(errors, 'client_id') }}
+                    </p>
+                {% endif %}
+
+                {% if ask_phone %}
+                    <p class="booking-client-field">
+                        <label for="telephone">Votre téléphone</label>
+                        <input id="telephone" name="telephone" type="tel" maxlength="30" required value="{{ values.telephone }}" {{ forms.attrs(errors, 'telephone') }}>
+                        {{ forms.error(errors, 'telephone') }}
+                    </p>
+                {% endif %}
+
+                <div class="booking-instructions">
+                    <h2>Choisissez vos places</h2>
+                    <p>Sélectionnez une ou plusieurs places sur le plan. Les places déjà prises ne peuvent pas être choisies.</p>
+                </div>
+                {% if errors.seats is defined %}<p class="alert alert-error" role="alert">{{ errors.seats }}</p>{% endif %}
+
+                <div class="departure-seat-list">
+                    {% for departure in departures %}
+                        <section class="departure-seat-card"
+                                 {% if departure.id == preferred_departure_id %}data-preferred-departure{% endif %}
+                                 data-departure-card
+                                 data-departure-id="{{ departure.id }}"
+                                 data-route="{{ departure.ville_depart }} → {{ departure.ville_arrivee }}"
+                                 data-date="{{ departure.date_depart|date('d/m/Y à H:i') }}"
+                                 data-price="{{ departure.prix_place_ariary }}">
+                            <header class="departure-seat-header">
+                                <div>
+                                    {% if departure.id == preferred_departure_id %}
+                                        <span class="preferred-departure-label">Départ choisi</span>
+                                    {% endif %}
+                                    <h3>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h3>
+                                    <p class="muted">{{ departure.date_depart|date('d/m/Y à H:i') }}</p>
+                                </div>
+                                <p class="departure-price">
+                                    <strong>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</strong>
+                                    <span>{{ departure.places_libres }} place(s) libre(s)</span>
+                                </p>
+                            </header>
+
+                            <div class="seat-map" role="group" aria-label="Plan du véhicule pour {{ departure.ville_depart }} vers {{ departure.ville_arrivee }}">
+                                <div class="vehicle-front">
+                                    <span>Avant du véhicule</span>
+                                    <span class="steering-wheel" aria-label="Volant">◉</span>
+                                </div>
+                                <div class="seat-grid">
+                                    {% for number in 1..departure.capacite %}
+                                        {% set seatId = 'seat_' ~ departure.id ~ '_' ~ number %}
+                                        {% set isOccupied = number in (occupied_seats[departure.id] ?? []) %}
+                                        {% set isSelected = (number ~ '') in (selected_seats[departure.id] ?? []) %}
+                                        <div class="seat-option">
+                                            <input class="seat-input"
+                                                   id="{{ seatId }}"
+                                                   name="seats[{{ departure.id }}][]"
+                                                   type="checkbox"
+                                                   value="{{ number }}"
+                                                   {% if isSelected %}checked{% endif %}
+                                                   {% if isOccupied %}disabled{% endif %}>
+                                            <label class="seat{% if isOccupied %} taken{% endif %}" for="{{ seatId }}">
+                                                <span class="visually-hidden">Place </span>{{ number }}
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <ul class="seat-legend" aria-label="Légende des places">
+                                <li><span class="legend-seat legend-seat-free" aria-hidden="true"></span> Libre</li>
+                                <li><span class="legend-seat legend-seat-selected" aria-hidden="true"></span> Votre sélection</li>
+                                <li><span class="legend-seat legend-seat-taken" aria-hidden="true"></span> Déjà réservée</li>
+                            </ul>
+                            {% set departureError = 'seats_' ~ departure.id %}
+                            {{ forms.error(errors, departureError) }}
+                        </section>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <aside class="ticket" aria-labelledby="ticket-title">
+                <span class="ticket-kicker">Votre réservation</span>
+                <h2 id="ticket-title">Récapitulatif</h2>
+                <p class="ticket-instruction" data-ticket-status role="status" aria-live="polite">Choisissez vos places pour calculer le total.</p>
+                <ul class="ticket-lines" data-ticket-lines>
+                    <li class="ticket-empty">Aucune place sélectionnée</li>
+                </ul>
+                <div class="ticket-total">
+                    <span>Total à payer</span>
+                    <output data-ticket-total aria-live="polite">0 Ar</output>
+                </div>
+                <button class="btn-primary ticket-submit" type="submit">Confirmer la réservation</button>
+                <p class="ticket-footnote">Le montant final est confirmé après validation de vos places.</p>
+            </aside>
+        </div>
     </form>
     {% endif %}
 </div>
