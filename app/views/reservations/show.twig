@@ -20,33 +20,35 @@
         <dd>{{ labels[reservation.statut] }}</dd>
     </dl>
 
-    <table>
-        <thead>
-            <tr>
-                <th scope="col">Départ</th>
-                <th scope="col">Places</th>
-                <th scope="col">Prix unitaire</th>
-                <th scope="col">Sous-total</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for line in lines %}
+    <div class="table-wrap">
+        <table>
+            <thead>
                 <tr>
-                    <td>{{ line.ville_depart }} → {{ line.ville_arrivee }}<br>
-                        <span class="muted">{{ line.date_depart|date('d/m/Y à H:i') }}</span></td>
-                    <td>{{ line.nombre_places }}</td>
-                    <td>{{ line.prix_unitaire_ariary|number_format(0, ',', ' ') }} Ar</td>
-                    <td>{{ line.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                    <th scope="col">Départ</th>
+                    <th scope="col">Places</th>
+                    <th scope="col">Prix unitaire</th>
+                    <th scope="col">Sous-total</th>
                 </tr>
-            {% endfor %}
-        </tbody>
-        <tfoot>
-            <tr>
-                <th scope="row" colspan="3">Total</th>
-                <td><strong>{{ total|number_format(0, ',', ' ') }} Ar</strong></td>
-            </tr>
-        </tfoot>
-    </table>
+            </thead>
+            <tbody>
+                {% for line in lines %}
+                    <tr>
+                        <td>{{ line.ville_depart }} → {{ line.ville_arrivee }}<br>
+                            <span class="muted">{{ line.date_depart|date('d/m/Y à H:i') }}</span></td>
+                        <td>{{ line.nombre_places }}</td>
+                        <td>{{ line.prix_unitaire_ariary|number_format(0, ',', ' ') }} Ar</td>
+                        <td>{{ line.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="3">Total</th>
+                    <td><strong>{{ total|number_format(0, ',', ' ') }} Ar</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
 
     {% if editable %}
         <p><a class="button-link" href="{{ base_url }}reservations/{{ reservation.id }}/edit">Modifier les places</a></p>

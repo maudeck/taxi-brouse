@@ -5,7 +5,7 @@
 {% block body %}
 <div class="card">
     <h1>{{ labels.list }}</h1>
-    <p><a href="{{ base_url }}{{ path }}/create">{{ labels.new }}</a></p>
+    <p><a class="button-link" href="{{ base_url }}{{ path }}/create">{{ labels.new }}</a></p>
 
     {% if items is empty %}
         <div class="empty-state" role="status">

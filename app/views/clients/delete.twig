@@ -18,7 +18,7 @@
 
     <form method="post" action="{{ base_url }}clients/{{ client.id }}/delete">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit">Confirmer l’archivage</button>
+        <button class="btn-danger" type="submit">Confirmer l’archivage</button>
         <a href="{{ base_url }}clients/{{ client.id }}">Annuler</a>
     </form>
 </div>

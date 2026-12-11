@@ -36,8 +36,8 @@ Même ordre que les fichiers Flightphp-Avancement : on avance de haut en bas.
 
 ### Étape 9 : Design (écrans admin)
 
-- [ ] Boutons, tableaux et formulaires homogènes
-- [ ] Affichage correct sur téléphone
+- [x] Boutons, tableaux et formulaires homogènes
+- [x] Affichage correct sur téléphone
 - [ ] À deux : charte, contraste, test par une personne extérieure
 
 ### Étape 10 : Jalon niveau 2

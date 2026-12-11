@@ -17,7 +17,7 @@
 
     <form method="post" action="{{ base_url }}corbeille/{{ type }}/{{ id }}/supprimer">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit">Supprimer définitivement</button>
+        <button class="btn-danger" type="submit">Supprimer définitivement</button>
         <a href="{{ base_url }}corbeille">Annuler</a>
     </form>
 </div>

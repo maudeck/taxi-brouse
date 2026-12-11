@@ -5,7 +5,7 @@
 {% block body %}
 <div class="card">
     <h1>{{ auth and auth.isManager ? 'Réservations' : 'Mes réservations' }}</h1>
-    <p><a href="{{ base_url }}reservations/create">Nouvelle réservation</a></p>
+    <p><a class="button-link" href="{{ base_url }}reservations/create">Nouvelle réservation</a></p>
 
     <form method="get" action="{{ base_url }}reservations" data-debounce-search>
         <label for="reservation-search">Rechercher un client ou un trajet</label>
@@ -45,30 +45,32 @@
         <p class="empty-state" role="status">Aucune réservation ne correspond à ces critères. Modifiez ou effacez les filtres, ou créez une réservation.</p>
     {% else %}
         <p class="muted">{{ total }} réservation(s) — {{ total_ariary|number_format(0, ',', ' ') }} Ar au total</p>
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">N°</th>
-                    <th scope="col">Client</th>
-                    <th scope="col">Date</th>
-                    <th scope="col">Lignes</th>
-                    <th scope="col">Total</th>
-                    <th scope="col">Statut</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for reservation in reservations %}
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td><a href="{{ base_url }}reservations/{{ reservation.id }}">N° {{ reservation.id }}</a></td>
-                        <td>{{ reservation.client_nom }}</td>
-                        <td>{{ reservation.created_at|date('d/m/Y') }}</td>
-                        <td>{{ reservation.nombre_lignes }}</td>
-                        <td>{{ reservation.total_ariary|number_format(0, ',', ' ') }} Ar</td>
-                        <td>{{ labels[reservation.statut] }}</td>
+                        <th scope="col">N°</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Lignes</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Statut</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for reservation in reservations %}
+                        <tr>
+                            <td><a href="{{ base_url }}reservations/{{ reservation.id }}">N° {{ reservation.id }}</a></td>
+                            <td>{{ reservation.client_nom }}</td>
+                            <td>{{ reservation.created_at|date('d/m/Y') }}</td>
+                            <td>{{ reservation.nombre_lignes }}</td>
+                            <td>{{ reservation.total_ariary|number_format(0, ',', ' ') }} Ar</td>
+                            <td>{{ labels[reservation.statut] }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 
     {% if last_page > 1 %}

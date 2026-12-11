@@ -44,7 +44,7 @@
 | 6 | Tableau de bord | À faire | … |
 | 7 | Profil et paramètres | À faire | … |
 | 8 | Navigation et retours à l'utilisateur | Terminé | 2026-12-11 |
-| 9 | Design finalisé | À faire | … |
+| 9 | Design finalisé | En cours | … |
 | 10 | Jalon final et démonstration | À faire | … |
 
 ---
@@ -223,9 +223,9 @@ ORDER BY jour
 ## Étape 9 : Design finalisé
 
 - [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
-- [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
-- [ ] Affichage correct sur téléphone
+- [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
+- [x] Contraste du texte vérifié avec un outil (valeur mesurée : 4,66:1 minimum)
+- [x] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**
@@ -277,6 +277,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 2, étape 6 | Claude Code dans VS Code | Vérifier le lot 3 et faire le tableau de bord (lot 4) | `composer check` : 136 tests, 508 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base ; montant identique à celui de la liste | Tableau de bord ajouté ; trois défauts corrigés : erreur 500 de la corbeille, restauration de comptes par un gestionnaire, message « Traitement en cours » toujours affiché ; relecture du binôme à faire |
 | Niveau 1 étape 7, niveau 2 étape 1 | Claude Code dans VS Code | Ajouter la gestion des comptes, trajets, véhicules et chauffeurs | `composer check` : 171 tests, 611 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base | Écrans d'administration ajoutés ; marqueurs de conflit retirés du menu ; relecture du binôme à faire |
 | Niveau 2, étape 8 | Copilot SDK dans VS Code | Compléter la navigation et les retours des écrans admin | `composer check` : 172 tests, 614 assertions, PHPStan niveau 8 sans erreur ; parcours HTTP et navigateur vérifiés sur une copie SQLite | Fil d'Ariane partagé, états vides et messages vérifiés ; retour navigateur, actualisation, erreur 422, succès et 404 testés ; relecture du binôme à faire |
+| Niveau 2, étape 9 | Copilot SDK dans VS Code | Harmoniser le design admin et améliorer le rendu mobile | `composer check` : 172 tests, 614 assertions, PHPStan niveau 8 sans erreur ; six écrans vérifiés à 390 px sans débordement ; contraste minimal mesuré à 4,66:1 | CTA et tableaux homogénéisés ; validation de la charte à deux et test par une personne extérieure restent à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
