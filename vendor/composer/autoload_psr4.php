@@ -6,15 +6,16 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    'flight\\' => array($vendorDir . '/flightphp/session/src', $vendorDir . '/flightphp/runway/src', $vendorDir . '/flightphp/active-record/src', $vendorDir . '/flightphp/core/flight'),
+    'flight\\' => array($vendorDir . '/flightphp/active-record/src', $vendorDir . '/flightphp/core/flight', $vendorDir . '/flightphp/runway/src', $vendorDir . '/flightphp/session/src'),
     'Twig\\' => array($vendorDir . '/twig/twig/src'),
     'Tracy\\' => array($vendorDir . '/tracy/tracy/src'),
     'Tests\\' => array($baseDir . '/tests'),
     'Symfony\\Polyfill\\Mbstring\\' => array($vendorDir . '/symfony/polyfill-mbstring'),
     'Symfony\\Polyfill\\Ctype\\' => array($vendorDir . '/symfony/polyfill-ctype'),
     'PhpParser\\' => array($vendorDir . '/nikic/php-parser/lib/PhpParser'),
+    'PHPMailer\\PHPMailer\\' => array($vendorDir . '/phpmailer/phpmailer/src'),
     'Nette\\' => array($vendorDir . '/nette/php-generator/src', $vendorDir . '/nette/utils/src'),
-    'Doctrine\\Instantiator\\' => array($vendorDir . '/doctrine/instantiator/src'),
+    'Doctrine\\Instantiator\\' => array($vendorDir . '/doctrine/instantiator/src/Doctrine/Instantiator'),
     'Dice\\' => array($vendorDir . '/level-2/dice'),
     'DeepCopy\\' => array($vendorDir . '/myclabs/deep-copy/src/DeepCopy'),
     'App\\' => array($baseDir . '/app'),

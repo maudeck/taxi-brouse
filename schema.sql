@@ -18,6 +18,58 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     deleted_at TEXT DEFAULT NULL
 );
 
+CREATE TABLE IF NOT EXISTS account_email_status (
+    user_id INTEGER PRIMARY KEY,
+    email_verified_at TEXT DEFAULT NULL,
+    pending_email TEXT DEFAULT NULL,
+    FOREIGN KEY (user_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+    id INTEGER PRIMARY KEY,
+    email_hash TEXT NOT NULL,
+    requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    used_at TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS email_verification_requests (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    email TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    used_at TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY,
+    actor_id INTEGER DEFAULT NULL,
+    action TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id INTEGER DEFAULT NULL,
+    details TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (actor_id) REFERENCES utilisateurs(id) ON DELETE SET NULL
+);
+
 -- Un client peut exister sans compte (réservation au guichet).
 -- UNIQUE autorise plusieurs NULL, mais un seul client par compte renseigné.
 CREATE TABLE IF NOT EXISTS clients (
@@ -94,7 +146,18 @@ CREATE TABLE IF NOT EXISTS reservations (
     FOREIGN KEY (cree_par_id) REFERENCES utilisateurs(id) ON DELETE RESTRICT
 );
 
--- Une ligne = un départ et un nombre de places.
+CREATE TABLE IF NOT EXISTS reservation_status_history (
+    id INTEGER PRIMARY KEY,
+    reservation_id INTEGER NOT NULL,
+    old_status TEXT NOT NULL,
+    new_status TEXT NOT NULL,
+    changed_by_id INTEGER DEFAULT NULL,
+    changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE,
+    FOREIGN KEY (changed_by_id) REFERENCES utilisateurs(id) ON DELETE SET NULL
+);
+
+-- Une ligne = un départ, un nombre de places et le tarif copié à la réservation.
 -- Copier le tarif du départ dans prix_unitaire_ariary à l'ajout de la ligne.
 -- Total de la réservation calculé : SUM(nombre_places * prix_unitaire_ariary).
 CREATE TABLE IF NOT EXISTS lignes_reservation (
@@ -110,13 +173,40 @@ CREATE TABLE IF NOT EXISTS lignes_reservation (
     FOREIGN KEY (depart_id) REFERENCES departs(id) ON DELETE RESTRICT
 );
 
+-- Un siège ne peut être attribué qu'à une réservation active pour un départ.
+-- Les sièges sont supprimés de cette table lors de l'annulation.
+CREATE TABLE IF NOT EXISTS sieges_reservation (
+    depart_id INTEGER NOT NULL,
+    reservation_id INTEGER NOT NULL,
+    numero_place INTEGER NOT NULL
+        CHECK (typeof(numero_place) = 'integer' AND numero_place > 0),
+    CONSTRAINT uq_sieges_depart_place UNIQUE (depart_id, numero_place),
+    FOREIGN KEY (reservation_id, depart_id)
+        REFERENCES lignes_reservation(reservation_id, depart_id) ON DELETE CASCADE
+);
+
 -- Index des relations et de la recherche des places réservées.
 CREATE INDEX IF NOT EXISTS idx_departs_trajet_date ON departs(trajet_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_departs_vehicule_date ON departs(vehicule_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_departs_chauffeur_date ON departs(chauffeur_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_reservations_client ON reservations(client_id);
 CREATE INDEX IF NOT EXISTS idx_lignes_depart ON lignes_reservation(depart_id);
+CREATE INDEX IF NOT EXISTS idx_sieges_reservation ON sieges_reservation(reservation_id, depart_id);
 CREATE INDEX IF NOT EXISTS idx_reservations_createur ON reservations(cree_par_id);
+CREATE INDEX IF NOT EXISTS idx_password_reset_requests_email_time
+    ON password_reset_requests(email_hash, requested_at);
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens(user_id);
+CREATE INDEX IF NOT EXISTS idx_email_verification_requests_user_time
+    ON email_verification_requests(user_id, requested_at);
+CREATE INDEX IF NOT EXISTS idx_email_verification_tokens_user ON email_verification_tokens(user_id);
+CREATE INDEX IF NOT EXISTS idx_audit_log_action_time ON audit_log(action, created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_log_actor_time ON audit_log(actor_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_reservation_status_history_reservation_time
+    ON reservation_status_history(reservation_id, changed_at);
+
+CREATE TRIGGER IF NOT EXISTS trg_audit_user_role_change AFTER UPDATE OF role ON utilisateurs
+WHEN OLD.role <> NEW.role BEGIN INSERT INTO audit_log (actor_id, action, target_type, target_id, details) VALUES
+(NULL, 'user_role_changed', 'user', NEW.id, '{"old_role":"' || OLD.role || '","new_role":"' || NEW.role || '"}'); END;
 
 -- Règles métier à implémenter en PHP (non garanties par ces tables) :
 -- * Valider les dates, e-mails et téléphones ; normaliser les textes.
@@ -125,8 +215,8 @@ CREATE INDEX IF NOT EXISTS idx_reservations_createur ON reservations(cree_par_id
 -- * Exclure deleted_at IS NOT NULL des listes et des nouvelles affectations.
 -- * Vérifier capacite <= vehicules.nombre_places et la disponibilité du
 --   chauffeur et du véhicule sur l'intervalle départ-arrivée.
--- * Places libres = capacite - SUM(nombre_places) pour les réservations
---   en_attente, validee ou effectuee. Vérifier et écrire dans une même
+-- * Places libres = capacité - sièges attribués aux réservations actives
+--   (en_attente, validee ou effectuee). Vérifier et écrire dans une même
 --   transaction BEGIN IMMEDIATE, y compris après modification/réactivation.
 -- * Refuser les départs passés/annulés et les clients supprimés à la réservation.
 -- * Refuser une réduction de capacité sous le nombre de places réservées.

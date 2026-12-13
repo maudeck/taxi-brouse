@@ -103,8 +103,15 @@ class RoleMiddlewareTest extends TestCase
     private function db(string $role): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');
-        $db->exec('CREATE TABLE utilisateurs (id INTEGER PRIMARY KEY, nom TEXT, email TEXT, role TEXT, deleted_at TEXT)');
-        $db->runQuery('INSERT INTO utilisateurs (nom, email, role) VALUES (?, ?, ?)', ['Aina', 'a@example.test', $role]);
+        $db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/schema.sql'));
+        $db->runQuery(
+            'INSERT INTO utilisateurs (nom, email, mot_de_passe_hash, role) VALUES (?, ?, ?, ?)',
+            ['Aina', 'a@example.test', 'hash', $role]
+        );
+        $db->runQuery(
+            'INSERT INTO account_email_status (user_id, email_verified_at) VALUES (?, ?)',
+            [1, gmdate('Y-m-d H:i:s')]
+        );
 
         return $db;
     }

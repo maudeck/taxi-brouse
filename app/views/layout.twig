@@ -18,7 +18,7 @@
                     height="48"
                 >
             </span>
-            <span class="brand-name">Taxi-brousse</span>
+            <span class="brand-name">Soavadia</span>
         </a>
         <nav class="primary-nav" aria-label="Navigation principale">
             {% if auth and auth.user %}
@@ -35,6 +35,9 @@
                     <a href="{{ base_url }}reservations">Réservations</a>
                     <a href="{{ base_url }}clients">Clients</a>
                     <a href="{{ base_url }}corbeille">Corbeille</a>
+                    {% if auth.user.role == 'administrateur' %}
+                        <a href="{{ base_url }}admin/journal">Journal des actions</a>
+                    {% endif %}
                 {% endif %}
             {% elseif auth %}
                 <a href="{{ base_url }}">Accueil</a>

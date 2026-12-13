@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLog;
 use App\Utils\Config;
 use PDOException;
 use flight\database\SimplePdo;
@@ -141,7 +142,20 @@ class TrashController
         }
 
         try {
-            $this->db->runQuery('DELETE FROM ' . $table . ' WHERE id = ? AND deleted_at IS NOT NULL', [$idNumber]);
+            $this->db->transaction(function () use ($table, $idNumber, $type): void {
+                $this->db->runQuery(
+                    'DELETE FROM ' . $table . ' WHERE id = ? AND deleted_at IS NOT NULL',
+                    [$idNumber]
+                );
+                $user = $this->auth->user();
+                AuditLog::record(
+                    $this->db,
+                    $user === null ? null : $user['id'],
+                    'record_permanently_deleted',
+                    (string) $type,
+                    $idNumber
+                );
+            });
         } catch (PDOException $exception) {
             if ((string) $exception->getCode() !== '23000') {
                 throw $exception;

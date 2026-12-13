@@ -17,6 +17,8 @@
 use App\Utils\Auth;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\EmailSender;
+use App\Utils\SmtpMailer;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -124,6 +126,7 @@ $substitutions = [
     Config::class => $config,
     Environment::class => $twig,
     Session::class => $session,
+    EmailSender::class => new SmtpMailer($config),
 ];
 
 if ($db instanceof SimplePdo) {

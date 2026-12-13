@@ -29,6 +29,16 @@
         <section class="card" aria-labelledby="profile-details-title">
             <h2 id="profile-details-title">Coordonnées</h2>
             <p class="muted">Ces informations sont associées à votre compte.</p>
+            {% if pending_email %}
+                <p class="alert alert-warning" role="status">
+                    {{ pending_email }} attend votre confirmation. Votre adresse actuelle reste active jusque-là.
+                </p>
+                <form method="post" action="{{ base_url }}verification-email/renvoyer">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="email" value="{{ pending_email }}">
+                    <button type="submit" class="btn-secondary">Renvoyer le lien de confirmation</button>
+                </form>
+            {% endif %}
             <form method="post" action="{{ base_url }}profil">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 

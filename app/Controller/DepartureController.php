@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLog;
 use App\Utils\Config;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -331,10 +332,20 @@ class DepartureController
             return;
         }
 
-        $this->db->runQuery(
-            'UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
-            [(int) $id]
-        );
+        $this->db->transaction(function () use ($id): void {
+            $this->db->runQuery(
+                'UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+                [(int) $id]
+            );
+            $user = $this->auth->user();
+            AuditLog::record(
+                $this->db,
+                $user === null ? null : $user['id'],
+                'departure_archived',
+                'departure',
+                (int) $id
+            );
+        });
         $this->auth->rotateCsrfToken();
         $this->session->set('trash_flash_success', 'Départ archivé. Les réservations restent dans l’historique.');
         $this->app->redirect($this->config->baseUrl() . 'corbeille', 303);
