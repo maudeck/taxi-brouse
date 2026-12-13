@@ -59,7 +59,7 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 
 - [x] Table du journal : `journal_actions`, schéma et migration SQLite (2026-12-13)
 - [x] Connexions échouées enregistrées anonymement, sans secrets (2026-12-13)
-- [ ] Suppressions logiques (archivages) enregistrées
+- [x] Suppressions logiques : clients, départs, trajets, véhicules, chauffeurs et désactivation des comptes journalisés dans la même transaction (2026-12-13)
 - [x] Suppressions définitives depuis la corbeille enregistrées dans la même transaction (2026-12-13)
 - [ ] Changements de rôle enregistrés
 - [ ] Écran `/admin/journal`, administrateur seulement

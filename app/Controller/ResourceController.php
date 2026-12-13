@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditException;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 use flight\util\Collection;
 use PDOException;
+use DomainException;
 
 /**
  * Base commune des écrans trajets, véhicules et chauffeurs :
@@ -21,6 +24,7 @@ use PDOException;
 abstract class ResourceController
 {
     private const PAGE_SIZE = 10;
+    private const AUDIT_TYPES = ['trajets' => 'trajet', 'vehicules' => 'vehicule', 'chauffeurs' => 'chauffeur'];
 
     /** @var SimplePdo */
     protected $db;
@@ -37,18 +41,23 @@ abstract class ResourceController
     /** @var Config */
     private $config;
 
+    /** @var AuditLogger */
+    private $audit;
+
     public function __construct(
         Engine $app,
         SimplePdo $db,
         Auth $auth,
         Session $session,
-        Config $config
+        Config $config,
+        AuditLogger $audit
     ) {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
         $this->session = $session;
         $this->config = $config;
+        $this->audit = $audit;
     }
 
     /** Nom de la table, aussi utilisé dans l'adresse. */
@@ -183,21 +192,46 @@ abstract class ResourceController
             $this->renderArchive($item, 'Le formulaire a expiré. Veuillez réessayer.');
             return;
         }
-        $upcoming = $this->db->fetchRow(
-            'SELECT id FROM departs WHERE ' . $this->departureColumn() . " = ?
-             AND deleted_at IS NULL AND statut = 'programme' AND date_arrivee_prevue > CURRENT_TIMESTAMP LIMIT 1",
-            [(int) $item['id']]
-        );
-        if ($upcoming !== null) {
-            $this->app->response()->status(409);
-            $this->renderArchive($item, 'Archivage impossible : des départs programmés l’utilisent encore.');
+        $user = $this->auth->user();
+        if ($user === null || !$this->auth->isManager()) {
+            $this->app->response()->status(403);
+            $this->renderArchive($item, 'Vous n’avez pas les droits nécessaires pour archiver cet élément.');
             return;
         }
-
-        $this->db->runQuery(
-            'UPDATE ' . $this->table() . ' SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
-            [(int) $item['id']]
-        );
+        try {
+            $archived = $this->db->transaction(function () use ($item, $user): bool {
+                $affected = $this->db->runQuery(
+                    'UPDATE ' . $this->table() . ' SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+                    [(int) $item['id']]
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
+                $upcoming = $this->db->fetchRow(
+                    'SELECT id FROM departs WHERE ' . $this->departureColumn() . " = ?
+                     AND deleted_at IS NULL AND statut = 'programme' AND date_arrivee_prevue > CURRENT_TIMESTAMP LIMIT 1",
+                    [(int) $item['id']]
+                );
+                if ($upcoming !== null) {
+                    throw new DomainException('Archivage impossible : des départs programmés l’utilisent encore.');
+                }
+                $this->audit->archived(self::AUDIT_TYPES[$this->table()], (int) $item['id'], $user['id']);
+                return true;
+            });
+        } catch (DomainException $exception) {
+            $this->app->response()->status(409);
+            $this->renderArchive($item, $exception->getMessage());
+            return;
+        } catch (AuditException | PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderArchive($item, 'L’archivage est indisponible. Aucun élément n’a été archivé. Veuillez réessayer.');
+            return;
+        }
+        if (!$archived) {
+            $this->app->response()->status(409);
+            $this->renderArchive($item, 'Cet élément n’a pas pu être archivé. Actualisez la liste.');
+            return;
+        }
         $this->auth->rotateCsrfToken();
         $this->session->set('trash_flash_success', $item['name'] . ' est archivé.');
         $this->app->redirect($this->config->baseUrl() . 'corbeille', 303);

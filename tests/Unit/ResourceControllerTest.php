@@ -9,6 +9,7 @@ use App\Controller\ResourceController;
 use App\Controller\RouteController;
 use App\Controller\VehicleController;
 use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -219,7 +220,8 @@ class ResourceControllerTest extends TestCase
             $this->db,
             new Auth($this->db, $session),
             $session,
-            new Config(['app' => ['base_url' => '/']])
+            new Config(['app' => ['base_url' => '/']]),
+            new AuditLogger($this->db)
         );
     }
 }

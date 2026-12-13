@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditException;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
+use PDOException;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -42,18 +45,23 @@ class AccountController
     /** @var Config */
     private $config;
 
+    /** @var AuditLogger */
+    private $audit;
+
     public function __construct(
         Engine $app,
         SimplePdo $db,
         Auth $auth,
         Session $session,
-        Config $config
+        Config $config,
+        AuditLogger $audit
     ) {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
         $this->session = $session;
         $this->config = $config;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -116,10 +124,34 @@ class AccountController
             return;
         }
 
-        $this->db->runQuery(
-            'UPDATE utilisateurs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
-            [(int) $account['id']]
-        );
+        if (!$this->auth->hasRole([Auth::ADMINISTRATEUR])) {
+            $this->app->response()->status(403);
+            $this->renderDisable($account, 'Vous n’avez pas les droits nécessaires pour désactiver ce compte.');
+            return;
+        }
+        $actorId = $this->currentId();
+        try {
+            $archived = $this->db->transaction(function () use ($account, $actorId): bool {
+                $affected = $this->db->runQuery(
+                    'UPDATE utilisateurs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+                    [(int) $account['id']]
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
+                $this->audit->archived('utilisateur', (int) $account['id'], $actorId);
+                return true;
+            });
+        } catch (AuditException | PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderDisable($account, 'La désactivation est indisponible. Aucun compte n’a été désactivé. Veuillez réessayer.');
+            return;
+        }
+        if (!$archived) {
+            $this->app->response()->status(409);
+            $this->renderDisable($account, 'Ce compte n’a pas pu être désactivé. Actualisez la liste.');
+            return;
+        }
         $this->redirectWith('Le compte de ' . $account['nom'] . ' est désactivé.');
     }
 

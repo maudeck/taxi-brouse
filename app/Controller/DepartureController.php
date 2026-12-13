@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditException;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
+use PDOException;
 use DateTimeImmutable;
 use DateTimeZone;
+use DomainException;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -33,18 +37,23 @@ class DepartureController
     /** @var Config */
     private $config;
 
+    /** @var AuditLogger */
+    private $audit;
+
     public function __construct(
         Engine $app,
         SimplePdo $db,
         Auth $auth,
         Session $session,
-        Config $config
+        Config $config,
+        AuditLogger $audit
     ) {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
         $this->session = $session;
         $this->config = $config;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -314,27 +323,47 @@ class DepartureController
             return;
         }
 
-        $activeReservation = $this->db->fetchRow(
-            "SELECT r.id
-             FROM lignes_reservation l
-             INNER JOIN reservations r ON r.id = l.reservation_id
-             WHERE l.depart_id = ? AND r.statut IN ('en_attente', 'validee')
-             LIMIT 1",
-            [(int) $id]
-        );
-        if ($activeReservation !== null) {
-            $this->app->response()->status(409);
-            $this->renderDeleteConfirm(
-                $departure,
-                ['Ce départ ne peut pas être archivé tant qu’il possède des réservations en attente ou validées.']
-            );
+        $user = $this->auth->user();
+        if ($user === null || !$this->auth->isManager()) {
+            $this->app->response()->status(403);
+            $this->renderDeleteConfirm($departure, ['Vous n’avez pas les droits nécessaires pour archiver ce départ.']);
             return;
         }
-
-        $this->db->runQuery(
-            'UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
-            [(int) $id]
-        );
+        try {
+            $archived = $this->db->transaction(function () use ($id, $user): bool {
+                $affected = $this->db->runQuery(
+                    'UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+                    [(int) $id]
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
+                $activeReservation = $this->db->fetchRow(
+                    "SELECT r.id FROM lignes_reservation l
+                     INNER JOIN reservations r ON r.id = l.reservation_id
+                     WHERE l.depart_id = ? AND r.statut IN ('en_attente', 'validee') LIMIT 1",
+                    [(int) $id]
+                );
+                if ($activeReservation !== null) {
+                    throw new DomainException('Ce départ ne peut pas être archivé tant qu’il possède des réservations en attente ou validées.');
+                }
+                $this->audit->archived('depart', (int) $id, $user['id']);
+                return true;
+            });
+        } catch (DomainException $exception) {
+            $this->app->response()->status(409);
+            $this->renderDeleteConfirm($departure, [$exception->getMessage()]);
+            return;
+        } catch (AuditException | PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderDeleteConfirm($departure, ['L’archivage est indisponible. Aucun élément n’a été archivé. Veuillez réessayer.']);
+            return;
+        }
+        if (!$archived) {
+            $this->app->response()->status(409);
+            $this->renderDeleteConfirm($departure, ['Cet élément n’a pas pu être archivé. Actualisez la liste.']);
+            return;
+        }
         $this->auth->rotateCsrfToken();
         $this->session->set('trash_flash_success', 'Départ archivé. Les réservations restent dans l’historique.');
         $this->app->redirect($this->config->baseUrl() . 'corbeille', 303);

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\ClientController;
+use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -23,22 +25,9 @@ class ClientControllerTest extends TestCase
     protected function setUp(): void
     {
         $this->db = new SimplePdo('sqlite::memory:');
-        $this->db->exec(
-            'CREATE TABLE clients (
-                id INTEGER PRIMARY KEY,
-                nom TEXT NOT NULL,
-                telephone TEXT NOT NULL,
-                email TEXT,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                deleted_at TEXT DEFAULT NULL
-            )'
-        );
-        $this->db->exec(
-            'CREATE TABLE reservations (
-                id INTEGER PRIMARY KEY,
-                client_id INTEGER NOT NULL
-            )'
-        );
+        $this->db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/schema.sql'));
+        $this->db->exec("INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, role)
+                         VALUES (1, 'Gestion', 'g@example.test', 'hash', 'gestionnaire')");
     }
 
     public function testIndexPaginatesActiveClientsOnTheServer(): void
@@ -299,7 +288,7 @@ class ClientControllerTest extends TestCase
             'INSERT INTO clients (nom, telephone) VALUES (?, ?)',
             ['Aina Rakoto', '0340000001']
         );
-        $this->db->runQuery('INSERT INTO reservations (client_id) VALUES (?)', [1]);
+        $this->db->runQuery('INSERT INTO reservations (client_id, cree_par_id) VALUES (?, 1)', [1]);
         $reservationId = (int) $this->db->lastInsertId();
 
         $request = $this->request([], ['csrf_token' => 'valid-token']);
@@ -352,6 +341,7 @@ class ClientControllerTest extends TestCase
             'test_mode' => true,
         ]);
         $session->set('clients_csrf_token', $token);
+        $session->set('auth_user_id', 1);
 
         return $session;
     }
@@ -365,7 +355,9 @@ class ClientControllerTest extends TestCase
             $app,
             $this->db,
             $session,
-            $config ?? new Config(['app' => ['base_url' => '/']])
+            $config ?? new Config(['app' => ['base_url' => '/']]),
+            new Auth($this->db, $session),
+            new AuditLogger($this->db)
         );
     }
 }

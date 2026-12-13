@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\DepartureController;
 use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -96,6 +97,9 @@ class DepartureControllerTest extends TestCase
             'INSERT INTO chauffeurs (id, nom) VALUES (1, ?)',
             ['Rado']
         );
+        $this->db->exec("CREATE TABLE utilisateurs (id INTEGER PRIMARY KEY, nom TEXT, email TEXT, role TEXT, deleted_at TEXT);
+                         INSERT INTO utilisateurs (id, nom, email, role) VALUES (1, 'Gestion', 'g@example.test', 'gestionnaire')");
+        $this->db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/migrations/20261213000000_create_journal_actions.sql'));
         $this->insertDeparture();
     }
 
@@ -612,6 +616,7 @@ class DepartureControllerTest extends TestCase
             'test_mode' => true,
         ]);
         $session->set('auth_csrf_token', $token);
+        $session->set('auth_user_id', 1);
 
         return $session;
     }
@@ -625,7 +630,8 @@ class DepartureControllerTest extends TestCase
             $this->db,
             new Auth($this->db, $session),
             $session,
-            new Config(['app' => ['base_url' => '/']])
+            new Config(['app' => ['base_url' => '/']]),
+            new AuditLogger($this->db)
         );
     }
 }

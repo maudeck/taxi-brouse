@@ -12,6 +12,7 @@ class AuditLogger
 {
     public const LOGIN_FAILED = 'auth.login_failed';
     public const PERMANENTLY_DELETED = 'entity.permanently_deleted';
+    public const ARCHIVED = 'entity.archived';
 
     /** @var SimplePdo */
     private $db;
@@ -31,6 +32,12 @@ class AuditLogger
     public function permanentlyDeleted(string $type, int $targetId, int $actorId): void
     {
         $this->append(self::PERMANENTLY_DELETED, $actorId, $type, $targetId);
+    }
+
+    /** À appeler dans la transaction d'archivage, avec l'acteur authentifié. */
+    public function archived(string $type, int $targetId, int $actorId): void
+    {
+        $this->append(self::ARCHIVED, $actorId, $type, $targetId);
     }
 
     private function append(string $action, ?int $actorId, ?string $type, ?int $targetId): void

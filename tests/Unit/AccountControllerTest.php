@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\AccountController;
 use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -76,6 +77,7 @@ class AccountControllerTest extends TestCase
         $this->assertSame($status, $this->status);
         $this->assertSame('', $this->redirect);
         $this->assertEquals($before, $this->db->fetchAll('SELECT * FROM utilisateurs'));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
     }
 
     /**
@@ -142,7 +144,8 @@ class AccountControllerTest extends TestCase
             $this->db,
             new Auth($this->db, $session),
             $session,
-            new Config(['app' => ['base_url' => '/']])
+            new Config(['app' => ['base_url' => '/']]),
+            new AuditLogger($this->db)
         );
     }
 }
