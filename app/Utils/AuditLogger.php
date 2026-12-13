@@ -13,6 +13,7 @@ class AuditLogger
     public const LOGIN_FAILED = 'auth.login_failed';
     public const PERMANENTLY_DELETED = 'entity.permanently_deleted';
     public const ARCHIVED = 'entity.archived';
+    public const RESTORED = 'entity.restored';
     public const ROLE_CHANGED = 'account.role_changed';
 
     /** @var SimplePdo */
@@ -39,6 +40,12 @@ class AuditLogger
     public function archived(string $type, int $targetId, int $actorId): void
     {
         $this->append(self::ARCHIVED, $actorId, $type, $targetId);
+    }
+
+    /** À appeler dans la transaction de restauration, avec l'acteur authentifié. */
+    public function restored(string $type, int $targetId, int $actorId): void
+    {
+        $this->append(self::RESTORED, $actorId, $type, $targetId);
     }
 
     /** À appeler dans la transaction de changement de rôle. */

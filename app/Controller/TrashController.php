@@ -8,6 +8,7 @@ use App\Utils\Auth;
 use App\Utils\AuditException;
 use App\Utils\AuditLogger;
 use App\Utils\Config;
+use DomainException;
 use PDOException;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -83,19 +84,52 @@ class TrashController
             return;
         }
 
-        if ($table === 'departs') {
-            $conflict = $this->departureRestoreConflict($idNumber);
-            if ($conflict !== null) {
-                $this->app->response()->status(409);
-                $this->renderIndex($conflict);
-                return;
-            }
+        $user = $this->auth->user();
+        if ($user === null) {
+            $this->forbidden();
+            return;
         }
+        $actorId = $user['id'];
+        try {
+            $restored = $this->db->transaction(function () use ($table, $type, $idNumber, $actorId): bool {
+                $roles = $table === 'utilisateurs'
+                    ? [Auth::ADMINISTRATEUR]
+                    : [Auth::GESTIONNAIRE, Auth::ADMINISTRATEUR];
+                $placeholders = implode(', ', array_fill(0, count($roles), '?'));
+                $affected = $this->db->runQuery(
+                    'UPDATE ' . $table . ' SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL
+                     AND EXISTS (SELECT 1 FROM utilisateurs WHERE id = ? AND deleted_at IS NULL
+                                 AND role IN (' . $placeholders . '))',
+                    array_merge([$idNumber, $actorId], $roles)
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
 
-        $this->db->runQuery(
-            'UPDATE ' . $table . ' SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL',
-            [$idNumber]
-        );
+                // Vérifier les dépendances sous le verrou d'écriture, avant validation.
+                if ($table === 'departs') {
+                    $conflict = $this->departureRestoreConflict($idNumber);
+                    if ($conflict !== null) {
+                        throw new DomainException($conflict);
+                    }
+                }
+                $this->audit->restored((string) $type, $idNumber, $actorId);
+                return true;
+            });
+        } catch (DomainException $exception) {
+            $this->app->response()->status(409);
+            $this->renderIndex($exception->getMessage());
+            return;
+        } catch (AuditException | PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderIndex('La restauration est indisponible. Aucun élément n’a été restauré. Veuillez réessayer.');
+            return;
+        }
+        if (!$restored) {
+            $this->app->response()->status(409);
+            $this->renderIndex('Cet élément n’a pas pu être restauré. Actualisez la corbeille.');
+            return;
+        }
         $this->auth->rotateCsrfToken();
         $this->session->set('trash_flash_success', 'Élément restauré.');
         $this->app->redirect($this->config->baseUrl() . 'corbeille', 303);
@@ -235,11 +269,11 @@ class TrashController
              INNER JOIN trajets t ON t.id = d.trajet_id
              INNER JOIN vehicules v ON v.id = d.vehicule_id
              INNER JOIN chauffeurs h ON h.id = d.chauffeur_id
-             WHERE d.id = ? AND d.deleted_at IS NOT NULL',
+             WHERE d.id = ?',
             [$id]
         );
         if ($departure === null) {
-            return 'Ce départ n’existe plus dans la corbeille.';
+            return 'Ce départ n’est plus disponible pour la restauration.';
         }
         if (
             $departure['trajet_deleted'] !== null

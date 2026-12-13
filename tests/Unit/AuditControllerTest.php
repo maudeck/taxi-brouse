@@ -146,6 +146,18 @@ class AuditControllerTest extends TestCase
         $this->assertStringContainsString('Non authentifié', $this->html());
     }
 
+    public function testRestorationsHaveALabelAndCanBeFiltered(): void
+    {
+        $this->event('entity.restored', 2);
+        $this->event('entity.archived', 2);
+        $this->index(['action' => 'entity.restored', 'user_id' => '2']);
+        $this->assertSame([1], $this->ids());
+        $this->assertSame(1, $this->data['total']);
+        $this->assertSame([], $this->data['errors']);
+        $this->assertStringContainsString('value="entity.restored" selected', $this->html());
+        $this->assertStringContainsString('Restauration / réactivation', $this->html());
+    }
+
     public function testDeactivatedActorsAndTheirEventsRemainVisible(): void
     {
         $this->event('entity.archived', 2);

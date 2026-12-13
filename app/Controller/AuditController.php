@@ -21,6 +21,7 @@ class AuditController
     private const ACTION_LABELS = [
         AuditLogger::LOGIN_FAILED => 'Connexion échouée',
         AuditLogger::ARCHIVED => 'Archivage / désactivation',
+        AuditLogger::RESTORED => 'Restauration / réactivation',
         AuditLogger::PERMANENTLY_DELETED => 'Suppression définitive',
         AuditLogger::ROLE_CHANGED => 'Changement de rôle',
     ];

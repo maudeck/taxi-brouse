@@ -64,8 +64,8 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 - [x] Changements effectifs de rôle journalisés dans la même transaction (2026-12-13)
 - [x] Écran `/admin/journal`, administrateur seulement : contrôles Twig/HTTP réussis (2026-12-13)
 - [x] Pagination serveur (20 lignes) et filtres par action, utilisateur et dates UTC conservés dans l'adresse (2026-12-13)
-- [x] Aucun mot de passe ni jeton dans le journal : vérifié pour les quatre actions actuelles (2026-12-13)
-- [x] Tableau des quatre actions journalisées rempli dans Avancement-3-1 (2026-12-13)
+- [x] Aucun mot de passe ni jeton dans le journal : vérifié pour les cinq actions actuelles, restauration comprise (2026-12-13)
+- [x] Tableau des actions journalisées rempli dans Avancement-3-1, complété par la restauration de la partie 3-2 (2026-12-13)
 
 Contrôle visuel navigateur et relecture du binôme encore à effectuer pour ce nouvel écran ; aucune validation visuelle n'est déclarée.
 
@@ -92,7 +92,7 @@ Relecture du binôme et contrôle visuel du nouveau tableau encore à faire. Sur
 ### Étape 1 : Corbeille
 
 - [x] Écran, restauration et suppression définitive
-- [ ] Restaurations écrites dans le journal
+- [x] Restaurations et réactivations des six types écrites dans le journal, dans la même transaction ; contrôles PHPUnit/HTTP et filtre du journal vérifiés (2026-12-13)
 - [x] Suppressions définitives écrites dans le journal (acquis via Avancement-3-1, 2026-12-13)
 - [ ] Répondre : faut-il vider la corbeille automatiquement ?
 

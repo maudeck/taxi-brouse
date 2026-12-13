@@ -33,6 +33,9 @@ class TrashControllerTest extends TestCase
     /** @var string */
     private $redirect = '';
 
+    /** @var Session */
+    private $lastSession;
+
     protected function setUp(): void
     {
         $this->db = new SimplePdo('sqlite::memory:');
@@ -87,12 +90,14 @@ class TrashControllerTest extends TestCase
         $departure = $this->db->fetchRow('SELECT deleted_at FROM departs WHERE id = 1');
         $this->assertNotNull($departure);
         $this->assertNotNull($departure['deleted_at']);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
 
         $this->controller(1)->restore('trajet', 1);
         $this->controller(1)->restore('depart', 1);
         $departure = $this->db->fetchRow('SELECT deleted_at FROM departs WHERE id = 1');
         $this->assertNotNull($departure);
         $this->assertNull($departure['deleted_at']);
+        $this->assertCount(2, $this->db->fetchAll('SELECT * FROM journal_actions'));
     }
 
     public function testDepartureRestoreRejectsAnOverlappingVehicleOrDriverAssignment(): void
@@ -113,6 +118,7 @@ class TrashControllerTest extends TestCase
         $departure = $this->db->fetchRow('SELECT deleted_at FROM departs WHERE id = 1');
         $this->assertNotNull($departure);
         $this->assertNotNull($departure['deleted_at']);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
     }
 
     public function testTrashListsArchivedItemsAndDoesNotExposePermanentDeleteToManagers(): void
@@ -199,6 +205,163 @@ class TrashControllerTest extends TestCase
         $this->status = 0;
         $this->controller(1)->restore('unknown', 1);
         $this->assertSame(404, $this->status);
+    }
+
+    /** @dataProvider deletableEntities */
+    public function testRestorationRecordsTrustedActorAndTargetWithoutSecrets(
+        string $type,
+        string $table,
+        int $id,
+        string $insert
+    ): void {
+        $this->db->exec($insert);
+        if ($type === 'depart') {
+            $this->db->exec('UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1');
+        }
+        $actor = $type === 'utilisateur' ? 2 : 1;
+        $this->controller($actor, 'valid-token', 'valid-token', [
+            'action' => 'fausse.action', 'utilisateur_id' => 999, 'entite_type' => 'reservation',
+            'entite_id' => 999, 'created_at' => '2000-01-01 00:00:00',
+            'email' => 'secret@example.test', 'mot_de_passe' => 'secret-ne-pas-journaliser',
+            'token' => 'jeton-ne-pas-journaliser',
+        ])->restore($type, $id);
+
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM ' . $table . ' WHERE id = ? AND deleted_at IS NULL', [$id]));
+        $this->assertSame('/corbeille', $this->redirect);
+        $this->assertSame('Élément restauré.', $this->lastSession->get('trash_flash_success'));
+        $this->assertNotSame('valid-token', $this->lastSession->get('auth_csrf_token'));
+        $events = $this->db->fetchAll('SELECT * FROM journal_actions');
+        $this->assertCount(1, $events);
+        $this->assertSame('entity.restored', $events[0]['action']);
+        $this->assertSame($actor, (int) $events[0]['utilisateur_id']);
+        $this->assertSame($type, $events[0]['entite_type']);
+        $this->assertSame($id, (int) $events[0]['entite_id']);
+        $this->assertNotSame('2000-01-01 00:00:00', $events[0]['created_at']);
+        foreach (['secret@example.test', 'secret-ne-pas-journaliser', 'jeton-ne-pas-journaliser', 'valid-token'] as $secret) {
+            $this->assertStringNotContainsString($secret, (string) json_encode($events));
+        }
+        $this->assertSame([], $this->db->fetchAll('PRAGMA foreign_key_check'));
+        $this->controller($actor)->restore($type, $id);
+        $this->assertSame(404, $this->status);
+        $this->assertCount(1, $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @dataProvider deletableEntities */
+    public function testAuditFailureRollsBackEachRestorationAndAllowsRetry(
+        string $type,
+        string $table,
+        int $id,
+        string $insert
+    ): void {
+        $this->db->exec($insert);
+        if ($type === 'depart') {
+            $this->db->exec('UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1');
+        }
+        $this->db->exec("CREATE TRIGGER reject_restore_audit BEFORE INSERT ON journal_actions
+                         BEGIN SELECT RAISE(ABORT, 'erreur technique privée'); END");
+        $actor = $type === 'utilisateur' ? 2 : 1;
+        $controller = $this->controller($actor);
+        $controller->restore($type, $id);
+
+        $this->assertSame(503, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertFalse($this->db->inTransaction());
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM ' . $table . ' WHERE id = ? AND deleted_at IS NOT NULL', [$id]));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertSame('valid-token', $this->lastSession->get('auth_csrf_token'));
+        $this->assertEmpty($this->lastSession->get('trash_flash_success'));
+        $message = (string) $this->viewData['flash_error'];
+        $this->assertStringContainsString('Aucun élément n’a été restauré', $message);
+        $this->assertStringNotContainsString('SQLSTATE', $message);
+        $this->assertStringNotContainsString('erreur technique privée', $message);
+
+        $this->db->exec('DROP TRIGGER reject_restore_audit');
+        $controller->restore($type, $id);
+        $this->assertSame('/corbeille', $this->redirect);
+        $this->assertCount(1, $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $controller->restore($type, $id);
+        $this->assertSame(404, $this->status);
+        $this->assertCount(1, $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    public function testMissingJournalAlsoRollsBackRestoration(): void
+    {
+        $this->db->exec('UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1; DROP TABLE journal_actions');
+        $this->controller(1)->restore('client', 1);
+        $this->assertSame(503, $this->status);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 1 AND deleted_at IS NOT NULL'));
+        $this->assertStringNotContainsString('journal_actions', (string) $this->viewData['flash_error']);
+    }
+
+    public function testRestorationAffectingNoRowWritesNoEvent(): void
+    {
+        $this->db->exec('UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1');
+        $this->db->exec('CREATE TRIGGER ignore_restore BEFORE UPDATE ON clients BEGIN SELECT RAISE(IGNORE); END');
+        $this->controller(1)->restore('client', 1);
+        $this->assertSame(409, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 1 AND deleted_at IS NOT NULL'));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @dataProvider refusedPermanentDeletions */
+    public function testRefusedRestorationWritesNoEvent(string $type, int $id, string $token, int $status): void
+    {
+        $this->db->exec("INSERT INTO clients (id, nom, telephone, deleted_at)
+                         VALUES (2, 'Client archivé', '0340000002', CURRENT_TIMESTAMP)");
+        $this->controller(1, 'valid-token', $token)->restore($type, $id);
+        $this->assertSame($status, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 2 AND deleted_at IS NOT NULL'));
+    }
+
+    public function testUnauthorizedActorsCannotRestoreOrWriteAnEvent(): void
+    {
+        $this->db->exec("UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1;
+                         INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, role)
+                         VALUES (3, 'Utilisateur', 'user@example.test', 'hash', 'utilisateur')");
+        foreach ([3, 999] as $actor) {
+            $this->controller($actor)->restore('client', 1);
+            $this->assertSame(403, $this->status);
+        }
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 1 AND deleted_at IS NOT NULL'));
+    }
+
+    public function testActorLosingRightsBeforeTheWriteCannotRestore(): void
+    {
+        $this->db->exec('UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1');
+        $this->controller(1, 'valid-token', 'valid-token', [], function (): void {
+            $this->db->exec("UPDATE utilisateurs SET role = 'utilisateur' WHERE id = 1");
+        })->restore('client', 1);
+        $this->assertSame(409, $this->status);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 1 AND deleted_at IS NOT NULL'));
+    }
+
+    public function testDepartureDependenciesAreCheckedAfterAcquiringTheWriteLock(): void
+    {
+        $this->db->exec('UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1');
+        $this->db->exec("CREATE TRIGGER archive_linked_route AFTER UPDATE OF deleted_at ON departs
+                         WHEN NEW.deleted_at IS NULL
+                         BEGIN UPDATE trajets SET deleted_at = CURRENT_TIMESTAMP WHERE id = NEW.trajet_id; END");
+        $this->controller(1)->restore('depart', 1);
+        $this->assertSame(409, $this->status);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM departs WHERE id = 1 AND deleted_at IS NOT NULL'));
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM trajets WHERE id = 1 AND deleted_at IS NULL'));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    public function testDepartureRestoreRejectsInsufficientCapacityWithoutAnEvent(): void
+    {
+        $this->db->exec("UPDATE reservations SET statut = 'validee' WHERE id = 1;
+                         UPDATE departs SET capacite = 1, deleted_at = CURRENT_TIMESTAMP WHERE id = 1");
+        $this->controller(1)->restore('depart', 1);
+        $this->assertSame(409, $this->status);
+        $this->assertStringContainsString('capacité', (string) $this->viewData['flash_error']);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM departs WHERE id = 1 AND deleted_at IS NOT NULL'));
     }
 
     /** @dataProvider deletableEntities */
@@ -361,7 +524,8 @@ class TrashControllerTest extends TestCase
         int $userId,
         string $sessionToken = 'valid-token',
         string $submittedToken = 'valid-token',
-        array $extraData = []
+        array $extraData = [],
+        ?callable $beforeRequest = null
     ): TrashController
     {
         $this->status = 0;
@@ -369,6 +533,7 @@ class TrashControllerTest extends TestCase
         $this->viewData = [];
         $this->redirect = '';
         $session = new Session(['start_session' => false, 'test_mode' => true]);
+        $this->lastSession = $session;
         $session->set('auth_user_id', $userId);
         $session->set('auth_csrf_token', $sessionToken);
         $request = $this->getMockBuilder(Request::class)->disableOriginalConstructor()->getMock();
@@ -386,7 +551,14 @@ class TrashControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->addMethods(['request', 'render', 'redirect', 'response'])
             ->getMock();
-        $app->method('request')->willReturn($request);
+        $app->method('request')->willReturnCallback(function () use ($request, &$beforeRequest): Request {
+            if ($beforeRequest !== null) {
+                $callback = $beforeRequest;
+                $beforeRequest = null;
+                $callback();
+            }
+            return $request;
+        });
         $app->method('response')->willReturn($response);
         $app->method('render')->willReturnCallback(function (string $view, array $data): void {
             $this->view = $view;

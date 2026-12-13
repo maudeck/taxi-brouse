@@ -28,7 +28,7 @@
 - [ ] Historique des changements de statut visible dans le détail d'une commande
 - [ ] Les tests de sécurité de la partie 1 sont réussis
 
-**Points de la partie 1 encore fragiles à corriger avant de continuer :** …
+**Points de la partie 1 encore fragiles à corriger avant de continuer :** les fonctions admin du journal et de l'historique sont implémentées et testées ; leur relecture par le binôme et le contrôle visuel restent ouverts. Réinitialisation de mot de passe, vérification e-mail et démonstration commune relèvent du travail partagé avec le côté client. Le présent lot complète la corbeille admin existante ; il ne déclare pas les prérequis ni le jalon commun validés.
 
 ---
 
@@ -36,7 +36,7 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | À faire | … |
+| 1 | Corbeille et restauration | En cours | … |
 | 2 | Alertes du tableau de bord | À faire | … |
 | 3 | Préférences de l'utilisateur | À faire | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
@@ -49,21 +49,23 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [ ] | … | … |
-| Restauration d'un élément | [ ] | … | … |
-| Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
-| Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
+| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Restauration d'un élément | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Restauration et suppression définitive écrites dans le journal | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Règle appliquée aux données liées lors d'une restauration | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 
-**Acquis du lot admin niveau 3.1 du 2026-12-13 :** les suppressions définitives depuis la corbeille sont désormais journalisées avec l'administrateur et la cible dans la même transaction. Une panne du journal annule la suppression. Les restaurations restent à journaliser : la case regroupant les deux actions reste ouverte. Voir le détail et les résultats dans `Flightphp-Avancement-3-1.md` ; le jalon commun de la partie 1 n'est pas déclaré validé.
+**Acquis des lots admin du 2026-12-13 :** la corbeille, les restaurations et les suppressions définitives existaient déjà. Les suppressions définitives ont été journalisées dans la partie 3.1 ; ce lot ajoute `entity.restored` pour les restaurations de clients, trajets, départs, véhicules, chauffeurs et comptes. La modification et l'événement partagent une transaction. Auteur de session, action fixe et cible de route contrôlée ; aucun champ d'audit soumis n'est utilisé. Les comptes restent réservés à l'administrateur et le rôle actif de l'auteur est revérifié au moment de l'écriture. Une panne du journal annule la restauration (503), un conflit métier annule la transaction (409), une mise à jour sans effet ne produit pas d'événement. Le CSRF est conservé sur erreur et renouvelé après succès. Le nouvel événement est lisible et filtrable dans le journal administrateur. Aucune nouvelle migration pour ce lot ; base locale inchangée. L'étape reste en cours tant que la question du vidage automatique et la relecture commune restent ouvertes.
+
+**Vérifications du lot restauration :** `composer check` : 368 tests, 1 951 assertions, PHPStan niveau 8 sans erreur ; compilation et rendu Twig réussis. Tests des six types, auteurs/cibles imposés, absence de secrets, panne du journal avec retour arrière puis réessai avec le même formulaire, refus de droits/CSRF, changement de rôle avant écriture, rejeu, mise à jour sans effet, dépendances et capacité du départ. Un déclencheur de test modifiant une dépendance pendant l'écriture vérifie que le contrôle s'effectue avant validation et annule toutes les modifications en conflit. HTTP sur copie temporaire avec le conteneur réel : visiteur/utilisateur refusés, comptes interdits au gestionnaire, CSRF invalide et dépendance refusés, panne 503 sans détail technique puis réessai réussi, six restaurations et six événements exacts, rejeu sans doublon, filtre du journal et clés étrangères valides. Base du projet inchangée ; serveur et copie supprimés. Aucun contrôle visuel navigateur ni démonstration humaine déclaré.
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
-…
+Restauration de l'élément seul, sans cascade : les réservations, lignes et historiques liés sont conservés et ne changent pas de statut. Restaurer un trajet, véhicule ou chauffeur ne réactive pas automatiquement ses départs. Un départ exige d'abord un trajet, un véhicule et un chauffeur actifs, assez de capacité pour ses réservations non annulées et aucune affectation programmée chevauchante du véhicule ou du chauffeur. Ces vérifications ont lieu dans la transaction d'écriture ; un conflit laisse le départ archivé sans événement. Cette règle préserve l'historique et évite de remettre en service implicitement des ressources ou réservations archivées.
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+À décider par le binôme. Aucun vidage automatique n'est actuellement implémenté ; seule la suppression explicite par un administrateur est disponible et les données liées peuvent la bloquer.
 
 ---
 
@@ -167,7 +169,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 1 — Restaurations journalisées | Codex | Continuer le prochain lot admin selon Todo-admin | Relecture, PHPUnit, PHPStan, Twig et parcours HTTP sur copie | Écriture transactionnelle, contrôle des dépendances sous verrou et du rôle actuel, réessai sans doublon, filtre et documentation ; relecture humaine encore à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -185,7 +187,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-13 | Non mesurée | Restauration/réactivation journalisée, filtre, vérifications automatisées et documentation | Décider du vidage automatique, relire à deux ; puis définir les alertes | Jalons communs et fonctions client non validés par ce lot |
 
 ---
 
