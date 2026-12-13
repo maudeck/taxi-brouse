@@ -31,6 +31,9 @@ class AccountControllerTest extends TestCase
     /** @var string */
     private $redirect = '';
 
+    /** @var Session */
+    private $session;
+
     protected function setUp(): void
     {
         $this->db = new SimplePdo('sqlite::memory:');
@@ -49,12 +52,34 @@ class AccountControllerTest extends TestCase
         $this->assertSame([1, 2], array_map('intval', array_column($this->viewData['accounts'], 'id')));
     }
 
-    public function testRoleIsChanged(): void
+    /** @dataProvider roleChanges */
+    public function testRoleIsChanged(string $before, string $after): void
     {
-        $this->controller(['role' => 'gestionnaire'])->changeRole(2);
+        $this->db->runQuery('UPDATE utilisateurs SET role = ? WHERE id = 2', [$before]);
+        $this->controller(['role' => $after])->changeRole(2);
 
-        $this->assertSame('gestionnaire', $this->account(2)['role']);
+        $this->assertSame($after, $this->account(2)['role']);
         $this->assertSame('/admin/comptes', $this->redirect);
+        $event = $this->db->fetchRow('SELECT * FROM journal_actions');
+        $this->assertNotNull($event);
+        $this->assertSame('account.role_changed', $event['action']);
+        $this->assertSame(1, (int) $event['utilisateur_id']);
+        $this->assertSame('utilisateur', $event['entite_type']);
+        $this->assertSame(2, (int) $event['entite_id']);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public function roleChanges(): array
+    {
+        $cases = [];
+        foreach (['utilisateur', 'gestionnaire', 'administrateur'] as $before) {
+            foreach (['utilisateur', 'gestionnaire', 'administrateur'] as $after) {
+                if ($before !== $after) {
+                    $cases[$before . ' vers ' . $after] = [$before, $after];
+                }
+            }
+        }
+        return $cases;
     }
 
     public function testAccountIsDisabledWithoutBeingErased(): void
@@ -93,10 +118,154 @@ class AccountControllerTest extends TestCase
             'rôle inconnu' => ['changeRole', 2, ['role' => 'chef'], 422],
             'rôle tableau' => ['changeRole', 2, ['role' => ['x']], 422],
             'rôle, jeton faux' => ['changeRole', 2, $role + ['csrf_token' => 'faux'], 403],
+            'rôle, jeton absent' => ['changeRole', 2, $role + ['csrf_token' => null], 403],
             'désactiver, jeton faux' => ['disable', 2, ['csrf_token' => 'faux'], 403],
             'compte inexistant' => ['changeRole', 99, $role, 404],
             'compte déjà désactivé' => ['disable', 3, [], 404],
         ];
+    }
+
+    /** @dataProvider roles */
+    public function testSubmittingTheExistingRoleDoesNotCreateAnEvent(string $role): void
+    {
+        $this->db->runQuery('UPDATE utilisateurs SET role = ? WHERE id = 2', [$role]);
+        $this->controller(['role' => $role])->changeRole(2);
+
+        $this->assertSame($role, $this->account(2)['role']);
+        $this->assertSame('/admin/comptes', $this->redirect);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @return array<string, array{string}> */
+    public function roles(): array
+    {
+        return [
+            'utilisateur' => ['utilisateur'],
+            'gestionnaire' => ['gestionnaire'],
+            'administrateur' => ['administrateur'],
+        ];
+    }
+
+    /** @dataProvider nonAdminRoles */
+    public function testNonAdministratorCannotChangeRoles(string $role): void
+    {
+        $this->db->runQuery('UPDATE utilisateurs SET role = ? WHERE id = 2', [$role]);
+        $before = $this->db->fetchAll('SELECT * FROM utilisateurs');
+        $this->controller(['role' => 'gestionnaire'], 2)->changeRole(1);
+
+        $this->assertSame(403, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertEquals($before, $this->db->fetchAll('SELECT * FROM utilisateurs'));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @return array<string, array{string}> */
+    public function nonAdminRoles(): array
+    {
+        return ['utilisateur' => ['utilisateur'], 'gestionnaire' => ['gestionnaire']];
+    }
+
+    public function testSubmittedAuditMetadataAndSecretsAreIgnored(): void
+    {
+        $this->controller([
+            'role' => 'gestionnaire', 'action' => 'fausse.action',
+            'utilisateur_id' => 2, 'entite_type' => 'client', 'entite_id' => 999,
+            'created_at' => '2000-01-01 00:00:00', 'mot_de_passe' => 'secret-non-journalise',
+            'email' => 'secret@example.test',
+        ])->changeRole(2);
+
+        $event = $this->db->fetchRow('SELECT * FROM journal_actions');
+        $this->assertNotNull($event);
+        $this->assertCount(1, $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertSame('account.role_changed', $event['action']);
+        $this->assertSame(1, (int) $event['utilisateur_id']);
+        $this->assertSame('utilisateur', $event['entite_type']);
+        $this->assertSame(2, (int) $event['entite_id']);
+        $this->assertNotSame('2000-01-01 00:00:00', $event['created_at']);
+        foreach (['valid-token', 'secret-non-journalise', 'secret@example.test'] as $secret) {
+            $this->assertStringNotContainsString($secret, (string) json_encode($event));
+        }
+    }
+
+    /** @dataProvider auditFailures */
+    public function testAuditFailureRollsBackRoleChangeAndAllowsRetry(string $failure): void
+    {
+        if ($failure === 'missing') {
+            $this->db->exec('DROP TABLE journal_actions');
+        } else {
+            $this->db->exec("CREATE TRIGGER reject_audit BEFORE INSERT ON journal_actions
+                             BEGIN SELECT RAISE(ABORT, 'erreur audit interne'); END");
+        }
+        $this->controller(['role' => 'gestionnaire'])->changeRole(2);
+
+        $this->assertSame(503, $this->status);
+        $this->assertSame('utilisateur', $this->account(2)['role']);
+        $this->assertSame('', $this->redirect);
+        $this->assertFalse($this->db->inTransaction());
+        $this->assertSame('valid-token', $this->session->get('auth_csrf_token'));
+        $this->assertEmpty($this->session->get('account_flash_success'));
+        $this->assertStringContainsString('Aucun rôle n’a été modifié', (string) $this->viewData['flash_error']);
+        foreach (['SQLSTATE', 'journal_actions', 'erreur audit interne'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, (string) $this->viewData['flash_error']);
+        }
+        if ($failure === 'missing') {
+            $this->db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/migrations/20261213000000_create_journal_actions.sql'));
+        } else {
+            $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+            $this->db->exec('DROP TRIGGER reject_audit');
+        }
+        $this->controller(['role' => 'gestionnaire'])->changeRole(2);
+        $this->assertSame('gestionnaire', $this->account(2)['role']);
+        $this->assertSame('/admin/comptes', $this->redirect);
+        $beforeReplay = $this->db->fetchAll('SELECT * FROM journal_actions');
+        $this->assertCount(1, $beforeReplay);
+        $this->controller(['role' => 'gestionnaire'])->changeRole(2);
+        $this->assertEquals($beforeReplay, $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @return array<string, array{string}> */
+    public function auditFailures(): array
+    {
+        return ['table absente' => ['missing'], 'écriture refusée' => ['constraint']];
+    }
+
+    /** @dataProvider concurrentChanges */
+    public function testStaleRequestDoesNotOverwriteAChangedAccountOrUseRevokedRights(string $sql): void
+    {
+        $afterOtherChange = [];
+        $controller = $this->controller(['role' => 'gestionnaire'], 1, function () use ($sql, &$afterOtherChange): void {
+            $this->db->exec($sql);
+            $afterOtherChange = $this->db->fetchAll('SELECT * FROM utilisateurs');
+        });
+        $controller->changeRole(2);
+
+        $this->assertSame(409, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertEquals($afterOtherChange, $this->db->fetchAll('SELECT * FROM utilisateurs'));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @return array<string, array{string}> */
+    public function concurrentChanges(): array
+    {
+        return [
+            'rôle cible modifié' => ["UPDATE utilisateurs SET role = 'administrateur' WHERE id = 2"],
+            'cible désactivée' => ['UPDATE utilisateurs SET deleted_at = CURRENT_TIMESTAMP WHERE id = 2'],
+            'administrateur rétrogradé' => ["UPDATE utilisateurs SET role = 'gestionnaire' WHERE id = 1"],
+            'administrateur désactivé' => ['UPDATE utilisateurs SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1'],
+        ];
+    }
+
+    public function testNoRoleEventIsRecordedWhenTheUpdateAffectsNoRow(): void
+    {
+        $this->db->exec('CREATE TRIGGER ignore_role BEFORE UPDATE OF role ON utilisateurs
+                         WHEN NEW.id = 2 BEGIN SELECT RAISE(IGNORE); END');
+        $this->controller(['role' => 'gestionnaire'])->changeRole(2);
+
+        $this->assertSame(409, $this->status);
+        $this->assertSame('utilisateur', $this->account(2)['role']);
+        $this->assertSame('', $this->redirect);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
     }
 
     private function account(int $id): Collection
@@ -110,10 +279,14 @@ class AccountControllerTest extends TestCase
     /**
      * @param array<string, mixed> $data
      */
-    private function controller(array $data = []): AccountController
+    private function controller(array $data = [], int $userId = 1, ?callable $beforeRequest = null): AccountController
     {
+        $this->status = 0;
+        $this->redirect = '';
+        $this->viewData = [];
         $session = new Session(['start_session' => false, 'test_mode' => true]);
-        $session->set('auth_user_id', 1);
+        $this->session = $session;
+        $session->set('auth_user_id', $userId);
         $session->set('auth_csrf_token', 'valid-token');
         $request = $this->getMockBuilder(Request::class)->disableOriginalConstructor()->getMock();
         $request->data = new Collection($data + ['csrf_token' => 'valid-token']);
@@ -130,7 +303,14 @@ class AccountControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->addMethods(['request', 'render', 'redirect', 'response'])
             ->getMock();
-        $app->method('request')->willReturn($request);
+        $app->method('request')->willReturnCallback(static function () use ($request, &$beforeRequest): Request {
+            if ($beforeRequest !== null) {
+                $callback = $beforeRequest;
+                $beforeRequest = null;
+                $callback();
+            }
+            return $request;
+        });
         $app->method('response')->willReturn($response);
         $app->method('render')->willReturnCallback(function (string $view, array $data): void {
             $this->viewData = $data;

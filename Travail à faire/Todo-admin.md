@@ -61,11 +61,11 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 - [x] Connexions échouées enregistrées anonymement, sans secrets (2026-12-13)
 - [x] Suppressions logiques : clients, départs, trajets, véhicules, chauffeurs et désactivation des comptes journalisés dans la même transaction (2026-12-13)
 - [x] Suppressions définitives depuis la corbeille enregistrées dans la même transaction (2026-12-13)
-- [ ] Changements de rôle enregistrés
+- [x] Changements effectifs de rôle journalisés dans la même transaction (2026-12-13)
 - [ ] Écran `/admin/journal`, administrateur seulement
 - [ ] Pagination et filtres par action, utilisateur et date
-- [ ] Aucun mot de passe ni jeton dans le journal
-- [ ] Tableau des actions journalisées rempli
+- [x] Aucun mot de passe ni jeton dans le journal : vérifié pour les quatre actions actuelles (2026-12-13)
+- [x] Tableau des quatre actions journalisées rempli dans Avancement-3-1 (2026-12-13)
 
 ### Étape 4 : Historique des statuts
 

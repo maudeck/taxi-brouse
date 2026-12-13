@@ -74,6 +74,11 @@ class AccountController
      */
     public function changeRole($id): void
     {
+        if (!$this->auth->hasRole([Auth::ADMINISTRATEUR])) {
+            $this->app->response()->status(403);
+            $this->app->render('errors/forbidden', []);
+            return;
+        }
         $account = $this->findOther($id);
         if ($account === null) {
             return;
@@ -91,10 +96,37 @@ class AccountController
             return;
         }
 
-        $this->db->runQuery(
-            'UPDATE utilisateurs SET role = ? WHERE id = ? AND deleted_at IS NULL',
-            [$role, (int) $account['id']]
-        );
+        if ($role === $account['role']) {
+            $this->redirectWith($account['nom'] . ' possède déjà le rôle ' . self::ROLE_LABELS[$role] . '.');
+            return;
+        }
+        $actorId = $this->currentId();
+        try {
+            $changed = $this->db->transaction(function () use ($account, $role, $actorId): bool {
+                $affected = $this->db->runQuery(
+                    "UPDATE utilisateurs SET role = ?
+                     WHERE id = ? AND role = ? AND deleted_at IS NULL
+                       AND EXISTS (SELECT 1 FROM utilisateurs acteur
+                                   WHERE acteur.id = ? AND acteur.role = 'administrateur'
+                                     AND acteur.deleted_at IS NULL)",
+                    [$role, (int) $account['id'], $account['role'], $actorId]
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
+                $this->audit->roleChanged((int) $account['id'], $actorId);
+                return true;
+            });
+        } catch (AuditException | PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderIndex('Le changement de rôle est indisponible. Aucun rôle n’a été modifié. Veuillez réessayer.');
+            return;
+        }
+        if (!$changed) {
+            $this->app->response()->status(409);
+            $this->renderIndex('Le compte ou vos droits ont été modifiés entre-temps. Actualisez la liste.');
+            return;
+        }
         $this->redirectWith($account['nom'] . ' a maintenant le rôle ' . self::ROLE_LABELS[$role] . '.');
     }
 
