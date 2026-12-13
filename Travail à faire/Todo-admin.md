@@ -71,15 +71,17 @@ Contrôle visuel navigateur et relecture du binôme encore à effectuer pour ce 
 
 ### Étape 4 : Historique des statuts
 
-- [ ] Table d'historique
-- [ ] Enregistrement à chaque changement de statut
-- [ ] Affichage dans le détail d'une réservation
-- [x] Transitions contrôlées par le serveur (reste à remplir le tableau)
+- [x] Table d'historique et migration SQLite sans reconstitution des anciens changements (2026-12-13)
+- [x] Statut et historique enregistrés dans la même transaction, auteur de session (2026-12-13)
+- [x] Affichage chronologique dans le détail d'une réservation, contrôles Twig/HTTP (2026-12-13)
+- [x] Transitions contrôlées dans la transaction et tableau rempli dans Avancement-3-1 (2026-12-13)
+
+Relecture du binôme et contrôle visuel du nouveau tableau encore à faire. Sur une base existante, appliquer la migration avec `php runway migrate`.
 
 ### Étape 5 : Tests de sécurité
 
 - [x] Journal refusé (403) à un utilisateur ou gestionnaire ; visiteur redirigé vers la connexion (tests unitaires/HTTP, 2026-12-13)
-- [ ] Changement de statut refusé à un utilisateur
+- [x] Validation/passage à « effectuée » refusés à l'utilisateur ; annulation limitée à sa réservation en attente (tests unitaires/HTTP, 2026-12-13)
 
 ### Étape 6 : Jalon partie 1
 

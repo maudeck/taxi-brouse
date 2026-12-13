@@ -14,6 +14,8 @@ use flight\net\Response;
 use flight\Session;
 use flight\util\Collection;
 use PHPUnit\Framework\TestCase;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 /**
  * Comptes : 1 gestionnaire, 2 et 3 utilisateurs liés aux clients 1 et 2, 4 sans fiche.
@@ -35,6 +37,9 @@ class ReservationControllerTest extends TestCase
 
     /** @var string Dernière redirection */
     private $redirect = '';
+
+    /** @var Session */
+    private $lastSession;
 
     protected function setUp(): void
     {
@@ -71,6 +76,7 @@ class ReservationControllerTest extends TestCase
         $this->db->exec('UPDATE departs SET prix_place_ariary = 99000');
         $this->controller(2)->show(1);
         $this->assertSame(110000, $this->viewData['total']);
+        $this->assertSame([], $this->viewData['status_history']);
     }
 
     /**
@@ -139,6 +145,7 @@ class ReservationControllerTest extends TestCase
 
         $this->assertSame([[1, 2, 30000]], $this->linesOf(1));
         $this->assertSame('en_attente', $this->statusOf(1));
+        $this->assertSame(0, $this->rowCount('historique_statuts_reservation'));
         $this->controller(3)->index();
         $this->assertCount(0, $this->viewData['reservations']);
         $this->controller(1)->index();
@@ -247,6 +254,15 @@ class ReservationControllerTest extends TestCase
 
         $this->assertSame($allowed ? $to : $from, $this->statusOf(1));
         $this->assertSame($allowed ? 0 : 409, $this->status);
+        $history = $this->db->fetchAll('SELECT * FROM historique_statuts_reservation');
+        $this->assertCount($allowed ? 1 : 0, $history);
+        if ($allowed) {
+            $this->assertSame(1, (int) $history[0]['reservation_id']);
+            $this->assertSame($from, $history[0]['ancien_statut']);
+            $this->assertSame($to, $history[0]['nouveau_statut']);
+            $this->assertSame($userId, (int) $history[0]['utilisateur_id']);
+            $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $history[0]['created_at']);
+        }
     }
 
     /**
@@ -267,6 +283,7 @@ class ReservationControllerTest extends TestCase
             'utilisateur annule avant validation' => [2, 'en_attente', 'annulee', true],
             'utilisateur annule après validation' => [2, 'validee', 'annulee', false],
             'utilisateur ne valide pas' => [2, 'en_attente', 'validee', false],
+            'utilisateur ne marque pas effectuée' => [2, 'validee', 'effectuee', false, true],
         ];
     }
 
@@ -292,6 +309,7 @@ class ReservationControllerTest extends TestCase
         $this->assertSame(1, $this->rowCount('reservations'));
         $this->assertSame([[1, 1, 30000]], $this->linesOf(1));
         $this->assertSame('en_attente', $this->statusOf(1));
+        $this->assertSame(0, $this->rowCount('historique_statuts_reservation'));
     }
 
     public function testReservationWithPastDepartureIsNotEditable(): void
@@ -359,6 +377,163 @@ class ReservationControllerTest extends TestCase
         $this->assertSame(1, (int) $row['client_id']);
     }
 
+    public function testHistoryIsChronologicalEscapedAndRestrictedToTheReservation(): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $this->controller(2)->show(1);
+        $this->assertSame([], $this->viewData['status_history']);
+        $this->assertStringContainsString('Aucun changement de statut enregistré', $this->detailHtml());
+
+        $this->controller(1, ['statut' => 'validee'])->changeStatus(1);
+        $this->controller(1, ['statut' => 'annulee'])->changeStatus(1);
+        $this->db->runQuery('UPDATE utilisateurs SET nom = ?, deleted_at = CURRENT_TIMESTAMP WHERE id = 1', ['<script>auteur</script>']);
+        $this->controller(2)->show(1);
+        $events = $this->viewData['status_history'];
+        $this->assertSame([1, 2], array_map('intval', array_column($events, 'id')));
+        $this->assertSame(['en_attente', 'validee'], array_column($events, 'ancien_statut'));
+        $this->assertSame(['validee', 'annulee'], array_column($events, 'nouveau_statut'));
+        $this->assertArrayNotHasKey('email', $events[0]);
+        $this->assertArrayNotHasKey('mot_de_passe_hash', $events[0]);
+        $html = $this->detailHtml();
+        $this->assertStringContainsString('&lt;script&gt;auteur&lt;/script&gt;', $html);
+        $this->assertStringNotContainsString('<script>auteur</script>', $html);
+        $this->assertStringContainsString('(désactivé)', $html);
+        $this->assertStringContainsString('Changements du plus ancien au plus récent', $html);
+
+        $this->controller(3)->show(1);
+        $this->assertSame(403, $this->status);
+        $this->assertSame([], $this->viewData);
+        $this->reserve(3, ['2' => '1']);
+        $this->controller(3)->show(2);
+        $this->assertSame([], $this->viewData['status_history']);
+        $this->assertSame(2, $this->rowCount('historique_statuts_reservation'));
+    }
+
+    public function testHistoryUsesServerStateAndAuthenticatedAuthorAndDoesNotDuplicateOnReplay(): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $this->controller(2, [
+            'statut' => 'annulee', 'ancien_statut' => 'validee', 'nouveau_statut' => 'effectuee',
+            'reservation_id' => 999, 'utilisateur_id' => 1, 'created_at' => '2000-01-01 00:00:00',
+            'mot_de_passe' => 'secret-non-journalise',
+        ])->changeStatus(1);
+
+        $events = $this->db->fetchAll('SELECT * FROM historique_statuts_reservation');
+        $this->assertCount(1, $events);
+        $this->assertSame(1, (int) $events[0]['reservation_id']);
+        $this->assertSame('en_attente', $events[0]['ancien_statut']);
+        $this->assertSame('annulee', $events[0]['nouveau_statut']);
+        $this->assertSame(2, (int) $events[0]['utilisateur_id']);
+        $this->assertNotSame('2000-01-01 00:00:00', $events[0]['created_at']);
+        $this->assertNotSame('valid-token', $this->lastSession->get('auth_csrf_token'));
+        foreach (['secret-non-journalise', 'valid-token'] as $secret) {
+            $this->assertStringNotContainsString($secret, (string) json_encode($events));
+        }
+        $this->controller(2, ['statut' => 'annulee'])->changeStatus(1);
+        $this->assertSame(409, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertEquals($events, $this->db->fetchAll('SELECT * FROM historique_statuts_reservation'));
+    }
+
+    /** @dataProvider historyFailures */
+    public function testHistoryFailureRollsBackTheStatusAndAllowsRetry(string $failure): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        if ($failure === 'missing') {
+            $this->db->exec('DROP TABLE historique_statuts_reservation');
+        } else {
+            $this->db->exec("CREATE TRIGGER reject_history BEFORE INSERT ON historique_statuts_reservation
+                             BEGIN SELECT RAISE(ABORT, 'erreur historique interne'); END");
+        }
+        $this->controller(1, ['statut' => 'validee'])->changeStatus(1);
+
+        $this->assertSame(503, $this->status);
+        $this->assertSame('en_attente', $this->statusOf(1));
+        $this->assertSame('', $this->redirect);
+        $this->assertFalse($this->db->inTransaction());
+        $this->assertSame('valid-token', $this->lastSession->get('auth_csrf_token'));
+        $this->assertEmpty($this->lastSession->get('reservation_flash_success'));
+        $html = $this->detailHtml();
+        $this->assertStringContainsString('Aucun statut n’a été modifié', $html);
+        foreach (['SQLSTATE', 'historique_statuts_reservation', 'erreur historique interne'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $html);
+        }
+        if ($failure === 'missing') {
+            $this->assertNotSame('', $this->viewData['history_error']);
+            $this->db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/migrations/20261213010000_create_reservation_status_history.sql'));
+        } else {
+            $this->assertSame(0, $this->rowCount('historique_statuts_reservation'));
+            $this->db->exec('DROP TRIGGER reject_history');
+        }
+        $this->controller(1, ['statut' => 'validee'])->changeStatus(1);
+        $this->assertSame('validee', $this->statusOf(1));
+        $this->assertSame(1, $this->rowCount('historique_statuts_reservation'));
+    }
+
+    /** @return array<string, array{string}> */
+    public function historyFailures(): array
+    {
+        return ['table absente' => ['missing'], 'écriture refusée' => ['constraint']];
+    }
+
+    /** @dataProvider concurrentStatusChanges */
+    public function testStaleStatusOrRevokedRightsDoNotWriteHistory(int $actor, string $sql): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        // Le propriétaire peut aussi être gestionnaire, puis perdre ce droit avant l'écriture.
+        $this->db->exec("UPDATE utilisateurs SET role = 'gestionnaire' WHERE id = 2");
+        $this->controller($actor, ['statut' => 'validee'], [], function () use ($sql): void {
+            $this->db->exec($sql);
+        })->changeStatus(1);
+
+        $this->assertSame(409, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertSame(0, $this->rowCount('historique_statuts_reservation'));
+        $this->assertSame($this->statusOf(1), $this->viewData['reservation']['statut']);
+    }
+
+    /** @return array<string, array{int, string}> */
+    public function concurrentStatusChanges(): array
+    {
+        return [
+            'statut modifié' => [1, "UPDATE reservations SET statut = 'annulee' WHERE id = 1"],
+            'gestionnaire rétrogradé' => [1, "UPDATE utilisateurs SET role = 'utilisateur' WHERE id = 1"],
+            'gestionnaire désactivé' => [1, 'UPDATE utilisateurs SET deleted_at = CURRENT_TIMESTAMP WHERE id = 1'],
+            'propriétaire rétrogradé' => [2, "UPDATE utilisateurs SET role = 'utilisateur' WHERE id = 2"],
+        ];
+    }
+
+    public function testNoHistoryIsWrittenWhenTheActualUpdateHasNoEffect(): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $this->db->exec('CREATE TRIGGER ignore_change BEFORE UPDATE OF statut ON reservations
+                         WHEN NEW.statut <> OLD.statut BEGIN SELECT RAISE(IGNORE); END');
+        $this->controller(1, ['statut' => 'validee'])->changeStatus(1);
+
+        $this->assertSame(409, $this->status);
+        $this->assertSame('en_attente', $this->statusOf(1));
+        $this->assertSame(0, $this->rowCount('historique_statuts_reservation'));
+    }
+
+    public function testUnavailableHistoryDoesNotPretendThereWereNoChanges(): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $this->db->exec('DROP TABLE historique_statuts_reservation');
+        $this->controller(2)->show(1);
+
+        $this->assertSame(503, $this->status);
+        $html = $this->detailHtml();
+        $this->assertStringContainsString('L’historique est momentanément indisponible', $html);
+        $this->assertStringNotContainsString('Aucun changement de statut enregistré', $html);
+        $this->assertStringNotContainsString('SQLSTATE', $html);
+    }
+
+    private function detailHtml(): string
+    {
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 2) . '/app/views'));
+        return $twig->render('reservations/show.twig', $this->viewData + ['base_url' => '/', 'csp_nonce' => 'test-nonce']);
+    }
+
     /**
      * @param array<int|string, string> $places
      * @param array<string, string> $extra
@@ -374,10 +549,14 @@ class ReservationControllerTest extends TestCase
      * @param array<string, mixed> $data
      * @param array<string, mixed> $query
      */
-    private function controller(int $userId, array $data = [], array $query = []): ReservationController
+    private function controller(int $userId, array $data = [], array $query = [], ?callable $beforeRequest = null): ReservationController
     {
         $this->status = 0;
+        $this->view = '';
+        $this->viewData = [];
+        $this->redirect = '';
         $session = new Session(['start_session' => false, 'test_mode' => true]);
+        $this->lastSession = $session;
         $session->set('auth_user_id', $userId);
         $session->set('auth_csrf_token', 'valid-token');
 
@@ -396,7 +575,14 @@ class ReservationControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->addMethods(['request', 'render', 'redirect', 'response'])
             ->getMock();
-        $app->method('request')->willReturn($request);
+        $app->method('request')->willReturnCallback(static function () use ($request, &$beforeRequest): Request {
+            if ($beforeRequest !== null) {
+                $callback = $beforeRequest;
+                $beforeRequest = null;
+                $callback();
+            }
+            return $request;
+        });
         $app->method('response')->willReturn($response);
         $app->method('render')->willReturnCallback(function (string $view, array $data): void {
             $this->view = $view;

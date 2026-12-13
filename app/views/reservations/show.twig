@@ -50,6 +50,39 @@
         </table>
     </div>
 
+    <h2>Historique des statuts</h2>
+    {% if history_error %}
+        <p class="alert alert-error" role="alert">{{ history_error }}</p>
+    {% elseif status_history is empty %}
+        <p class="empty-state" role="status">Aucun changement de statut enregistré. Les changements réalisés après l’activation de l’historique apparaîtront ici.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <caption>Changements du plus ancien au plus récent — dates en UTC</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Date (UTC)</th>
+                        <th scope="col">Ancien statut</th>
+                        <th scope="col">Nouveau statut</th>
+                        <th scope="col">Auteur</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in status_history %}
+                        <tr>
+                            <td>{{ event.created_at|date('d/m/Y à H:i:s', 'UTC') }}</td>
+                            <td>{{ labels[event.ancien_statut] }}</td>
+                            <td>{{ labels[event.nouveau_statut] }}</td>
+                            <td>{{ event.utilisateur_nom }} — n° {{ event.utilisateur_id }}
+                                {% if event.utilisateur_deleted_at %}<span class="muted">(désactivé)</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
     {% if editable %}
         <p><a class="button-link" href="{{ base_url }}reservations/{{ reservation.id }}/edit">Modifier les places</a></p>
     {% endif %}

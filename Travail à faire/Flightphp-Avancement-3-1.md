@@ -39,8 +39,8 @@
 | 1 | Mot de passe oublié | À faire | … |
 | 2 | Vérification de l'adresse e-mail | À faire | … |
 | 3 | Journal des actions sensibles | En cours | … |
-| 4 | Historique des changements de statut des commandes | À faire | … |
-| 5 | Tests de sécurité de la partie 1 | À faire | … |
+| 4 | Historique des changements de statut des commandes | En cours | … |
+| 5 | Tests de sécurité de la partie 1 | En cours | … |
 | 6 | Jalon de la partie 1 | À faire | … |
 
 ---
@@ -139,16 +139,24 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Enregistrement automatique à chaque changement de statut | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Affichage chronologique dans le détail d'une commande | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 
 **Transitions autorisées (à compléter) :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| En attente (`en_attente`) | Validée, si tous les départs sont actifs, programmés et à venir | Gestionnaire, administrateur |
+| En attente (`en_attente`) | Annulée | Utilisateur propriétaire ; gestionnaire, administrateur |
+| Validée (`validee`) | Effectuée, si tous les départs sont partis et aucun n'est annulé | Gestionnaire, administrateur |
+| Validée (`validee`) | Annulée | Gestionnaire, administrateur |
+| Effectuée (`effectuee`) ou annulée (`annulee`) | Aucun : statuts finaux | Aucun |
+
+**Lot admin — historique (2026-12-13) :** nouvelle table `historique_statuts_reservation` dans le schéma et migration `20261213010000_create_reservation_status_history.sql` pour les bases SQLite existantes. Une ligne contient réservation, ancien/nouveau statut, auteur et date UTC. Les couples de statuts autorisés sont contraints en base ; les conditions de rôle, propriété et départ restent contrôlées par le serveur. Après acquisition du verrou d'écriture, les droits actuels, le propriétaire et les départs sont relus ; changement et historique sont validés ensemble. Panne d'écriture : annulation du changement et 503 sans détail technique ; requête périmée, transition interdite ou mise à jour sans effet : refus sans événement. Le CSRF est renouvelé après succès ; un rejeu ne crée pas de doublon. L'historique est lu uniquement après autorisation de la réservation, dans l'ordre date/identifiant croissant, avec noms échappés et auteurs désactivés identifiés. Une panne de lecture affiche une indisponibilité, pas un faux historique vide. Ni la création initiale ni les anciens statuts du seed ne produisent d'événement inventé.
+
+**Vérifications :** `composer check` : 343 tests, 1 711 assertions, PHPStan niveau 8 sans erreur ; compilation et rendu Twig réussis. Les transitions existantes et leurs refus vérifient désormais aussi l'historique ; tests supplémentaires sur confidentialité, ordre, auteur/cible imposés, accès d'un autre utilisateur, relecture des droits et du statut, panne d'écriture/lecture, réessai, mise à jour sans effet et références FK. Schéma et migration testés en mémoire ; Runway exécuté sur une copie de l'ancien schéma puis réexécuté : trois migrations suivies, neuf réservations et neuf lignes conservées, historique conservé après réexécution de l’initialisation. Base neuve et migrations compatibles, historique initial vide ; intégrité et FK correctes. HTTP sur copie : création sans historique fictif, accès non-propriétaire/CSRF refusés, validation gestionnaire, annulation propriétaire avant validation, règles de date et transitions administrateur ; panne puis réessai avec le même formulaire, cinq événements corrects et aucun doublon ; auteur désactivé visible et échappé, table absente signalée. Base du projet inchangée ; serveurs et copies supprimés. Aucun contrôle visuel navigateur ni démonstration humaine déclaré. L'étape reste en cours jusqu'à la relecture du binôme et au contrôle visuel ; les fonctions et contrôles automatisés sont réalisés.
 
 ---
 
@@ -161,9 +169,9 @@
 | Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
 | Plusieurs demandes rapprochées | Limite appliquée | … |
 | Accès au journal avec un compte non administrateur | Refus (403) | Utilisateur et gestionnaire : 403 en tests unitaires et HTTP sur copie (2026-12-13). Visiteur : redirection vers connexion. |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Changement de statut non autorisé par un utilisateur | Refus | Validation et passage à effectuée : 409 sans événement ; réservation d'un autre utilisateur : 403. Annulation de sa propre réservation en attente autorisée. Tests unitaires/HTTP sur copie, 2026-12-13. |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** partie admin vérifiée : journal inaccessible aux non-administrateurs, historique limité à la réservation autorisée, transactions annulées sur panne d'audit/historique, champs d'auteur et de cible imposés par le serveur, rejouabilité sans doublon et valeurs HTML échappées. Les tests de récupération de compte et de vérification e-mail restent à réaliser côté client ; la partie 1 n'est pas validée globalement.
 
 ---
 
@@ -184,6 +192,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| Niveau 3.1, étape 4 (historique), 2026-12-13 | Codex | Enregistrer et afficher les changements de statut selon les transitions existantes | 343 tests, 1 711 assertions, PHPStan sans erreur ; schéma/migration, Runway sur copies et HTTP avec contrôles de droits, dates, panne/réessai et rendu Twig | Table/migration, statut et historique transactionnels, lecture chronologique autorisée, CSRF renouvelé et erreurs simples ; tableau des transitions et suivi remplis ; aucune donnée historique inventée |
 | Niveau 3.1, étape 3 (consultation), 2026-12-13 | Codex | Regrouper écran administrateur, pagination et filtres du journal | 310 tests, 1 524 assertions, PHPStan sans erreur ; compilation/rendu Twig et HTTP sur copies : rôles, filtres, pages, absence de modification et pannes ; contrôle visuel non exécuté, outil indisponible | Contrôleur et vue audit, route protégée et menu admin ; paramètres validés/préparés, états accessibles et documentation ; relecture/visuel du binôme en attente |
 | Niveau 3.1, étape 3 (changements de rôle), 2026-12-13 | Codex | Journaliser les changements de rôle puis vérifier la confidentialité des actions actuelles | 282 tests, 1 379 assertions, PHPStan sans erreur ; transitions, refus, conflits, panne/réessai et contrôle HTTP sur copie ; relecture des quatre méthodes d'audit | Événement account.role_changed, transaction et vérification des droits/rôle précédent à l'écriture ; tests, politique et suivi ; confidentialité et tableau des actions validés pour les quatre événements actuels |
 | Niveau 3.1, étape 3 (archivages), 2026-12-13 | Codex | Journaliser les suppressions logiques après les suppressions définitives | 263 tests, 1 245 assertions, PHPStan sans erreur ; contrôle HTTP des six types sur copie avec droits, contraintes, rejeu et panne/réessai | Événement entity.archived, transactions et injection dans les contrôleurs ; règles métier relues dans la transaction ; fixtures et tests ajoutés ; README, sécurité et suivi actualisés |
@@ -203,6 +212,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
+| 2026-12-13 | Lot admin : historique des statuts | Table, migration, écriture atomique et affichage ; tests sécurité admin, schéma, Twig et HTTP réussis | Relecture/visuel et jalons communs ; corbeille auditée pour les restaurations, alertes | Aucun blocage technique sur les parcours contrôlés ; navigateur non disponible pour un contrôle visuel |
 | 2026-12-13 | Lot admin : écran du journal | Consultation administrateur avec pagination et filtres ; tests unitaires, Twig et HTTP réussis | Relecture/visuel de l'écran, historique des statuts, restaurations ; validations communes | Outil de pilotage du navigateur intégré indisponible ; pas de test visuel déclaré |
 | 2026-12-13 | Petit lot admin : changements de rôle | Changement effectif et événement atomiques ; conflits/refus/pannes testés ; confidentialité et tableau des quatre actions vérifiés | Écran /admin/journal, pagination et filtres ; restaurations ; validations communes niveau 2 | Aucun blocage identifié sur ce lot ; consultation du journal non livrée |
 | 2026-12-13 | Petit lot admin : archivages | Archivages et désactivations journalisés et testés ; annulation sur conflit ou panne du journal | Changements de rôle, écran admin et filtres ; restaurations ; validations communes niveau 2 | Aucun blocage identifié sur les six types contrôlés ; journal complet non livré |

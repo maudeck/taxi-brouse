@@ -33,11 +33,11 @@ php scripts/init_database.php --reset
 
 ## Base et données de démonstration
 
-L'initialisation crée huit tables métier (utilisateurs, clients, chauffeurs, véhicules, trajets, départs, réservations et lignes de réservation), ainsi que la table technique `journal_actions`, initialement vide. Le jeu initial contient 4 comptes, 12 clients (11 actifs), 3 chauffeurs, 3 véhicules, 4 trajets, 6 départs, 9 réservations et 9 lignes. Les dates des départs sont relatives à la date d'import. Les dates saisies et affichées sont actuellement en UTC ; les prix sont en ariary entiers.
+L'initialisation crée huit tables métier (utilisateurs, clients, chauffeurs, véhicules, trajets, départs, réservations et lignes de réservation), ainsi que les tables techniques `journal_actions` et `historique_statuts_reservation`, initialement vides. Le jeu initial contient 4 comptes, 12 clients (11 actifs), 3 chauffeurs, 3 véhicules, 4 trajets, 6 départs, 9 réservations et 9 lignes. Les dates des départs sont relatives à la date d'import. Les dates saisies et affichées sont actuellement en UTC ; les prix sont en ariary entiers.
 
 Relancer `php scripts/init_database.php` sur une base déjà peuplée conserve les données et ne réimporte pas le jeu de démonstration. Le test utilisé est le nombre total de clients, archivés compris : ce script ne répare pas une base partiellement remplie et ne met pas à niveau une ancienne structure de table. Ne pas importer `seed.sql` une seconde fois directement.
 
-Les tables métier viennent de `schema.sql`. La commande `php runway migrate` applique les migrations du dossier `migrations/` : la table d'exemple `posts` du squelette et la table technique `journal_actions`. Cette commande ne remplace pas l'initialisation métier : sur un nouveau poste, exécuter d'abord `php scripts/init_database.php`.
+Les tables métier viennent de `schema.sql`. La commande `php runway migrate` applique les migrations du dossier `migrations/` : la table d'exemple `posts` du squelette, le journal et l'historique des statuts. Cette commande ne remplace pas l'initialisation métier : sur un nouveau poste, exécuter d'abord `php scripts/init_database.php`. Sur une base métier existante, exécuter `php runway migrate` pour ajouter les nouvelles tables sans remise à zéro ; la migration `20261213010000_create_reservation_status_history.sql` est nécessaire pour l'historique.
 
 Pour ajouter le journal à une base SQLite métier existante, exécuter `php runway migrate` sans remise à zéro. La migration conserve les données et ne s'applique qu'une fois. La table contient le nom de l'action, l'acteur facultatif, le type et l'identifiant de la cible facultative, et la date UTC. La référence de la cible est conservée même après sa suppression ; un compte ayant agi dans le journal pourra être archivé, mais sa suppression définitive sera bloquée pour préserver l'auteur des événements.
 
@@ -91,6 +91,10 @@ Le menu admin mène à `/tableau-de-bord`, `/departs`, `/reservations`, `/client
 
 Une réservation peut contenir plusieurs départs. Chaque ligne conserve le prix au moment de son ajout ; le total est la somme des places multipliées par leurs prix unitaires. L'archivage conserve les données liées. Une suppression définitive est réservée à l'administrateur et reste refusée si des clés étrangères référencent la donnée.
 
+Le détail d'une réservation affiche l'historique des changements de statut dans l'ordre chronologique, avec ancien/nouveau statut, auteur et date UTC. Le statut et son historique sont écrits dans une seule transaction : une panne d'historique annule le changement (503), une transition interdite ou périmée est refusée (409). Les droits et les règles de départ sont revérifiés dans la transaction. Le propriétaire peut annuler sa réservation en attente ; validation et passage à « effectuée » restent réservés au gestionnaire/administrateur. Les statuts finaux sont irréversibles. Le tableau détaillé des transitions est dans `Travail à faire/Flightphp-Avancement-3-1.md`.
+
+L'historique n'est pas reconstitué pour les réservations déjà présentes et la création initiale en attente ne crée pas de transition. Les événements commencent avec les changements réellement effectués après activation. Réservation et auteur sont conservés par des clés étrangères ; un auteur désactivé reste visible dans l'historique. Seul le propriétaire ou un gestionnaire/administrateur peut consulter ce détail. Les contrôles HTTP/Twig passent ; la vérification visuelle du nouveau tableau reste à faire.
+
 Le tableau de bord calcule le **montant des réservations effectuées**, par date de création de la réservation et sur la période choisie. Le projet ne suit pas les encaissements. Avec le jeu initial et la période par défaut, le montant est de **84 000 Ar**.
 
 ```bash
@@ -105,4 +109,4 @@ Le développement est partagé entre le côté admin et le côté client. Le sui
 
 - Niveau 2 admin : gestion métier, réservations, filtres, tableau de bord et corbeille implémentés ; charte rédigée et contrastes mesurés. Validation commune de la charte, test extérieur et démonstration à deux encore attendus.
 - Côté client : profil et changement de mot de passe encore à réaliser selon le suivi niveau 2.
-- Niveau 3 : stockage du journal, quatre actions sensibles journalisées et consultation administrateur avec filtres/pagination implémentés ; vérification visuelle du nouvel écran et journalisation des restaurations encore à faire. L'historique des changements de statut, les alertes du tableau de bord, la récupération du compte, la vérification e-mail, les préférences et la gestion de la perte réseau restent à réaliser.
+- Niveau 3 : journal des quatre actions sensibles avec consultation administrateur filtrée/paginée, et historique transactionnel des statuts dans le détail des réservations implémentés. Vérifications visuelles des nouveaux écrans et journalisation des restaurations encore à faire. Les alertes du tableau de bord, la récupération du compte, la vérification e-mail, les préférences et la gestion de la perte réseau restent à réaliser.

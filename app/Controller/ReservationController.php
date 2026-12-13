@@ -9,6 +9,7 @@ use App\Utils\Config;
 use DateTimeImmutable;
 use DateTimeZone;
 use DomainException;
+use PDOException;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -315,18 +316,65 @@ class ReservationController
 
         $current = (string) $reservation['statut'];
         $new = is_string($data['statut']) ? $data['statut'] : '';
-        // « AND statut = ? » : refuse si quelqu'un l'a changé entre-temps.
-        $done = in_array($new, $this->allowedStatuses($reservation), true)
-            && $this->db->runQuery(
-                'UPDATE reservations SET statut = ? WHERE id = ? AND statut = ?',
-                [$new, (int) $id, $current]
-            )->rowCount() === 1;
+        $actorId = $this->userId();
+        try {
+            $done = $this->db->transaction(function () use ($reservation, $current, $new, $actorId): bool {
+                // Verrou d'écriture avant de relire les droits, les départs et les statuts.
+                $locked = $this->db->runQuery(
+                    'UPDATE reservations SET statut = statut WHERE id = ? AND statut = ?',
+                    [(int) $reservation['id'], $current]
+                )->rowCount();
+                if ($locked !== 1) {
+                    return false;
+                }
+                $actor = $this->db->fetchRow(
+                    'SELECT u.role, c.utilisateur_id AS proprietaire_id
+                     FROM utilisateurs u
+                     INNER JOIN reservations r ON r.id = ?
+                     INNER JOIN clients c ON c.id = r.client_id
+                     WHERE u.id = ? AND u.deleted_at IS NULL',
+                    [(int) $reservation['id'], $actorId]
+                );
+                if ($actor === null) {
+                    return false;
+                }
+                $isManager = in_array($actor['role'], [Auth::GESTIONNAIRE, Auth::ADMINISTRATEUR], true);
+                if (!$isManager && (int) $actor['proprietaire_id'] !== $actorId) {
+                    return false;
+                }
+                if (!in_array($new, $this->allowedStatuses($reservation, $isManager), true)) {
+                    return false;
+                }
+                $changed = $this->db->runQuery(
+                    'UPDATE reservations SET statut = ? WHERE id = ? AND statut = ?',
+                    [$new, (int) $reservation['id'], $current]
+                )->rowCount();
+                if ($changed !== 1) {
+                    return false;
+                }
+                $this->db->runQuery(
+                    'INSERT INTO historique_statuts_reservation
+                        (reservation_id, ancien_statut, nouveau_statut, utilisateur_id) VALUES (?, ?, ?, ?)',
+                    [(int) $reservation['id'], $current, $new, $actorId]
+                );
+                return true;
+            });
+        } catch (PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderShow($reservation, 'Le changement de statut est indisponible. Aucun statut n’a été modifié. Veuillez réessayer.');
+            return;
+        }
         if (!$done) {
+            $fresh = $this->findAllowed($id);
+            if ($fresh === null) {
+                return;
+            }
             $this->app->response()->status(409);
-            $this->renderShow($reservation, 'Ce changement de statut n’est pas autorisé.');
+            $this->renderShow($fresh, 'Ce changement de statut n’est pas autorisé. Actualisez la réservation.');
             return;
         }
 
+        $this->auth->rotateCsrfToken();
         $this->redirectTo((int) $id, 'Statut mis à jour : ' . self::STATUS_LABELS[$new] . '.');
     }
 
@@ -367,10 +415,10 @@ class ReservationController
     /**
      * @return array<int, string>
      */
-    private function allowedStatuses(Collection $reservation): array
+    private function allowedStatuses(Collection $reservation, bool $isManager): array
     {
         $current = (string) $reservation['statut'];
-        if ($this->auth->isManager()) {
+        if ($isManager) {
             $statuses = self::TRANSITIONS[$current] ?? [];
             // Valider : tous les départs sont à venir. Effectuer : tous sont partis.
             if (!$this->allLines($reservation, self::BOOKABLE)) {
@@ -643,16 +691,36 @@ class ReservationController
             $total += (int) $line['sous_total'];
         }
 
+        $history = [];
+        $historyError = '';
+        try {
+            $history = $this->db->fetchAll(
+                'SELECT h.id, h.ancien_statut, h.nouveau_statut, h.utilisateur_id, h.created_at,
+                        u.nom AS utilisateur_nom, u.deleted_at AS utilisateur_deleted_at
+                 FROM historique_statuts_reservation h
+                 INNER JOIN utilisateurs u ON u.id = h.utilisateur_id
+                 WHERE h.reservation_id = ? ORDER BY h.created_at ASC, h.id ASC',
+                [(int) $reservation['id']]
+            );
+        } catch (PDOException $exception) {
+            if ($error === '') {
+                $this->app->response()->status(503);
+            }
+            $historyError = 'L’historique est momentanément indisponible. Veuillez réessayer plus tard.';
+        }
+
         $this->app->render('reservations/show', [
             'csrf_token' => $this->auth->csrfToken(),
             'reservation' => $reservation,
             'lines' => $lines,
             'total' => $total,
             'labels' => self::STATUS_LABELS,
-            'next_statuses' => $this->allowedStatuses($reservation),
+            'next_statuses' => $this->allowedStatuses($reservation, $this->auth->isManager()),
             'editable' => $this->isEditable($reservation),
             'error' => $error,
             'flash_success' => $this->consumeFlash(),
+            'status_history' => $history,
+            'history_error' => $historyError,
         ]);
     }
 
