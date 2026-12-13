@@ -57,7 +57,7 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 
 ### Étape 3 : Journal des actions
 
-- [ ] Table du journal
+- [x] Table du journal : `journal_actions`, schéma et migration SQLite (2026-12-13)
 - [ ] Connexions échouées, suppressions et changements de rôle enregistrés
 - [ ] Écran `/admin/journal`, administrateur seulement
 - [ ] Pagination et filtres par action, utilisateur et date

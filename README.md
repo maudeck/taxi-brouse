@@ -33,11 +33,13 @@ php scripts/init_database.php --reset
 
 ## Base et données de démonstration
 
-L'initialisation crée huit tables métier : utilisateurs, clients, chauffeurs, véhicules, trajets, départs, réservations et lignes de réservation. Le jeu initial contient 4 comptes, 12 clients (11 actifs), 3 chauffeurs, 3 véhicules, 4 trajets, 6 départs, 9 réservations et 9 lignes. Les dates des départs sont relatives à la date d'import. Les dates saisies et affichées sont actuellement en UTC ; les prix sont en ariary entiers.
+L'initialisation crée huit tables métier (utilisateurs, clients, chauffeurs, véhicules, trajets, départs, réservations et lignes de réservation), ainsi que la table technique `journal_actions`, initialement vide. Le jeu initial contient 4 comptes, 12 clients (11 actifs), 3 chauffeurs, 3 véhicules, 4 trajets, 6 départs, 9 réservations et 9 lignes. Les dates des départs sont relatives à la date d'import. Les dates saisies et affichées sont actuellement en UTC ; les prix sont en ariary entiers.
 
 Relancer `php scripts/init_database.php` sur une base déjà peuplée conserve les données et ne réimporte pas le jeu de démonstration. Le test utilisé est le nombre total de clients, archivés compris : ce script ne répare pas une base partiellement remplie et ne met pas à niveau une ancienne structure de table. Ne pas importer `seed.sql` une seconde fois directement.
 
-Les tables métier viennent de `schema.sql`. La commande `php runway migrate` applique les migrations du dossier `migrations/` ; actuellement, elles concernent uniquement la table d'exemple `posts` du squelette. Cette commande ne remplace donc pas l'initialisation métier.
+Les tables métier viennent de `schema.sql`. La commande `php runway migrate` applique les migrations du dossier `migrations/` : la table d'exemple `posts` du squelette et la table technique `journal_actions`. Cette commande ne remplace pas l'initialisation métier : sur un nouveau poste, exécuter d'abord `php scripts/init_database.php`.
+
+Pour ajouter le journal à une base SQLite métier existante, exécuter `php runway migrate` sans remise à zéro. La migration conserve les données et ne s'applique qu'une fois. La table contient le nom de l'action, l'acteur facultatif, le type et l'identifiant de la cible facultative, et la date UTC. La référence de la cible est conservée même après sa suppression ; un compte ayant agi dans le journal pourra être archivé, mais sa suppression définitive sera bloquée pour préserver l'auteur des événements. Ce premier lot ajoute uniquement le stockage : aucune action n'est encore enregistrée automatiquement et aucun écran de consultation n'est disponible.
 
 ## Rôles et accès
 
@@ -93,4 +95,4 @@ Le développement est partagé entre le côté admin et le côté client. Le sui
 
 - Niveau 2 admin : gestion métier, réservations, filtres, tableau de bord et corbeille implémentés ; charte rédigée et contrastes mesurés. Validation commune de la charte, test extérieur et démonstration à deux encore attendus.
 - Côté client : profil et changement de mot de passe encore à réaliser selon le suivi niveau 2.
-- Niveau 3 : journal des actions, historique des changements de statut, alertes du tableau de bord, récupération du compte, vérification e-mail, préférences et gestion de la perte réseau restent à réaliser. La corbeille existe déjà, mais ses actions ne sont pas encore journalisées.
+- Niveau 3 : table du journal créée dans le schéma et une migration SQLite ; service d'enregistrement et écran du journal encore à réaliser. L'historique des changements de statut, les alertes du tableau de bord, la récupération du compte, la vérification e-mail, les préférences et la gestion de la perte réseau restent à réaliser. La corbeille existe déjà, mais ses actions ne sont pas encore journalisées.

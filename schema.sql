@@ -110,6 +110,29 @@ CREATE TABLE IF NOT EXISTS lignes_reservation (
     FOREIGN KEY (depart_id) REFERENCES departs(id) ON DELETE RESTRICT
 );
 
+-- Journal technique : acteur facultatif pour les tentatives anonymes.
+-- La cible n'a pas de FK : sa suppression ne doit pas effacer l'événement.
+-- L'acteur reste archivable, mais sa suppression physique est bloquée.
+-- Aucun champ libre pour les formulaires, mots de passe, cookies ou jetons.
+-- Le service d'écriture et la consultation seront ajoutés séparément.
+CREATE TABLE IF NOT EXISTS journal_actions (
+    id INTEGER PRIMARY KEY,
+    action TEXT NOT NULL CHECK (length(trim(action)) BETWEEN 1 AND 100),
+    utilisateur_id INTEGER,
+    entite_type TEXT CHECK (entite_type IN (
+        'utilisateur', 'client', 'trajet', 'depart', 'vehicule', 'chauffeur', 'reservation'
+    )),
+    entite_id INTEGER CHECK (entite_id IS NULL OR (typeof(entite_id) = 'integer' AND entite_id > 0)),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK ((entite_type IS NULL AND entite_id IS NULL)
+        OR (entite_type IS NOT NULL AND entite_id IS NOT NULL)),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_journal_date ON journal_actions(created_at, id);
+CREATE INDEX IF NOT EXISTS idx_journal_action_date ON journal_actions(action, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_journal_utilisateur_date ON journal_actions(utilisateur_id, created_at, id);
+
 -- Index des relations et de la recherche des places réservées.
 CREATE INDEX IF NOT EXISTS idx_departs_trajet_date ON departs(trajet_id, date_depart);
 CREATE INDEX IF NOT EXISTS idx_departs_vehicule_date ON departs(vehicule_id, date_depart);

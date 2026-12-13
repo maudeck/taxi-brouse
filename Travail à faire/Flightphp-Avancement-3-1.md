@@ -28,7 +28,7 @@
 - [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
 - [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** Le côté admin a été vérifié techniquement (voir `Jalon-admin-niveau2.md`). Le profil côté client, la validation commune de la charte, le test extérieur et la démonstration à deux restent ouverts. Le binôme ayant réparti le travail entre client et admin, le stockage du journal est préparé indépendamment ; cela ne valide ni le jalon commun du niveau 2 ni les fonctions client.
 
 ---
 
@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 1 | Mot de passe oublié | À faire | … |
 | 2 | Vérification de l'adresse e-mail | À faire | … |
-| 3 | Journal des actions sensibles | À faire | … |
+| 3 | Journal des actions sensibles | En cours | … |
 | 4 | Historique des changements de statut des commandes | À faire | … |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
 | 6 | Jalon de la partie 1 | À faire | … |
@@ -90,7 +90,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 | Connexions échouées enregistrées | [ ] | … | … |
 | Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
 | Changements de rôle enregistrés | [ ] | … | … |
@@ -103,6 +103,10 @@
 | Action | Raison de la journaliser |
 |---|---|
 | … | … |
+
+**Premier lot admin — stockage (2026-12-13) :** `AuditLog` est adapté au nom SQL `journal_actions`. Définition ajoutée à `schema.sql` pour une base neuve et à `migrations/20261213000000_create_journal_actions.sql` pour une base SQLite existante. L'acteur est facultatif pour les tentatives anonymes. La cible est un couple type/identifiant facultatif, sans clé étrangère, pour conserver la référence d'un élément supprimé. L'acteur possède une clé étrangère `ON DELETE RESTRICT` : l'archivage du compte reste possible, sa suppression physique est bloquée s'il a des événements. Des index préparent les filtres par action, utilisateur et date. Aucun champ libre de contenu de formulaire n'est ajouté ; le futur service devra encore limiter les noms d'action et exclure les secrets. Aucune écriture automatique ni lecture admin n'est livrée dans ce lot ; les cases correspondantes restent ouvertes. La protection contre la modification des événements devra être assurée par le futur service et ses routes ; ce lot n'ajoute pas de déclencheur SQL d'immutabilité.
+
+**Vérifications du stockage :** tests sur SQLite en mémoire via schéma neuf et migration d'une base peuplée ; acteur anonyme/identifié, archivage de l'acteur, conservation d'une cible supprimée, refus de suppression d'un acteur référencé, refus des événements incohérents et réexécution sans perte. Migration Runway testée sur une copie de la base du schéma précédent : deux migrations suivies, second lancement sans migration en attente, données et événement conservés après initialisation. Base neuve puis migrations également vérifiées. Intégrité et clés étrangères correctes ; empreinte de la base du projet inchangée. `composer check` : 198 tests, 682 assertions, PHPStan niveau 8 sans erreur. Les avertissements préexistants de dépréciation du test de migration et de version de PHPStan restent visibles.
 
 ---
 
@@ -155,7 +159,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Niveau 3.1, étape 3 (stockage), 2026-12-13 | Codex | Continuer le côté admin par un petit lot après le jalon technique niveau 2 | Schéma et migration testés sur bases isolées ; Runway exécuté et relancé ; intégrité/FK et conservation des données vérifiées ; `composer check` : 198 tests, 682 assertions, PHPStan sans erreur ; aucune migration sur la base du projet | Table journal_actions, migration SQLite, tests du stockage, README et suivi ; contrainte de cible facultative corrigée après le premier test ; service d'écriture et écran à venir |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -169,7 +173,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-13 | Petit lot admin : stockage du journal | Schéma, migration SQLite, contraintes et conservation de l'historique testés | Service d'enregistrement, branchement des actions, écran admin et filtres ; validations communes niveau 2 | Aucun blocage technique sur le stockage vérifié ; journal complet non livré |
 
 ---
 
