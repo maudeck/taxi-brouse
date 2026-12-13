@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditException;
 use App\Utils\AuditLogger;
 use App\Utils\Config;
 use flight\database\SimplePdo;
@@ -133,7 +134,7 @@ class AuthController
         if (!$this->auth->attempt($values['email'], $this->input('mot_de_passe'))) {
             try {
                 $this->audit->loginFailed();
-            } catch (PDOException $exception) {
+            } catch (AuditException $exception) {
                 // Le refus reste identique même si le stockage du journal échoue.
                 // Ne jamais reporter le SQL, les paramètres ou l'exception ici.
                 error_log('Journal indisponible : connexion échouée non enregistrée.');

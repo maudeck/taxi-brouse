@@ -43,6 +43,8 @@ Pour ajouter le journal à une base SQLite métier existante, exécuter `php run
 
 Le service `AuditLogger` enregistre désormais les connexions échouées via `/connexion` avec l'action `auth.login_failed` et la date UTC. L'acteur et la cible restent vides : la tentative n'authentifie personne. Aucun e-mail saisi, mot de passe, cookie ou jeton n'est transmis au service. Si le stockage du journal échoue, la connexion reste refusée avec le même message ; seul un diagnostic fixe sans détail SQL est envoyé au journal d'erreurs du serveur. Un formulaire dont le CSRF est invalide est refusé avant toute tentative d'authentification et ne crée pas cet événement. L'écran de consultation et les autres actions sensibles restent à ajouter.
 
+Les suppressions définitives depuis la corbeille enregistrent aussi `entity.permanently_deleted`, avec l'identifiant de l'administrateur connecté et le type/identifiant de l'élément supprimé. Clients, trajets, départs, véhicules, chauffeurs et comptes passent par la même transaction : la suppression est annulée si le journal ne peut pas être écrit (réponse 503 avec message simple). Une dépendance bloquante reste un conflit 409. Une action refusée, une suppression sans effet ou un POST rejoué ne créent pas d'événement de suppression supplémentaire. Les archivages et restaurations ne sont pas encore journalisés.
+
 ## Rôles et accès
 
 | Rôle | Accès principal |
@@ -97,4 +99,4 @@ Le développement est partagé entre le côté admin et le côté client. Le sui
 
 - Niveau 2 admin : gestion métier, réservations, filtres, tableau de bord et corbeille implémentés ; charte rédigée et contrastes mesurés. Validation commune de la charte, test extérieur et démonstration à deux encore attendus.
 - Côté client : profil et changement de mot de passe encore à réaliser selon le suivi niveau 2.
-- Niveau 3 : stockage du journal et enregistrement des connexions échouées implémentés ; journalisation des autres actions et écran de consultation encore à réaliser. L'historique des changements de statut, les alertes du tableau de bord, la récupération du compte, la vérification e-mail, les préférences et la gestion de la perte réseau restent à réaliser. La corbeille existe déjà, mais ses actions ne sont pas encore journalisées.
+- Niveau 3 : stockage du journal, connexions échouées et suppressions définitives journalisées ; archivages, restaurations, changements de rôle et écran de consultation encore à réaliser. L'historique des changements de statut, les alertes du tableau de bord, la récupération du compte, la vérification e-mail, les préférences et la gestion de la perte réseau restent à réaliser.

@@ -95,6 +95,7 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - `AuditLogger::loginFailed()` appends a server-defined `auth.login_failed` event after a failed authentication with a valid CSRF token. It accepts no request payload and stores neither the submitted e-mail nor passwords, cookies or tokens. Actor and target stay null for both known and unknown accounts.
 - A database failure while recording this event must preserve the usual 401 login refusal and generic message. Only a fixed diagnostic is sent to the server error log; never include the exception, SQL or submitted values. This failure policy applies to failed logins; policies for future state-changing audit events must be defined with those actions.
 - The current service only inserts events. There is no public audit editing/deletion route and no SQL immutability trigger. Access through an administrative database tool is outside this application-level protection.
+- Permanent deletions from the trash and their `entity.permanently_deleted` event share the same database transaction. The actor comes from the authenticated administrator; the target comes from the validated route, never submitted audit fields. An audit storage failure rolls back the deletion and returns a generic 503. A foreign-key conflict blocking the deletion returns 409; neither case appends a deletion event. `AuditException` distinguishes audit write failures from deletion conflicts without exposing SQL or submitted values.
 
 ---
 

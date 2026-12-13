@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\TrashController;
 use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -156,6 +157,7 @@ class TrashControllerTest extends TestCase
         $this->assertSame('errors/forbidden', $this->view);
         $client = $this->db->fetchRow('SELECT id FROM clients WHERE id = 1');
         $this->assertNotNull($client);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
     }
 
     public function testAdministratorCannotPermanentlyDeleteClientWithReservationHistory(): void
@@ -170,6 +172,7 @@ class TrashControllerTest extends TestCase
         $reservation = $this->db->fetchRow('SELECT id FROM reservations WHERE id = 1');
         $this->assertNotNull($client);
         $this->assertNotNull($reservation);
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
     }
 
     public function testAdministratorCanPermanentlyDeleteUnreferencedArchivedClient(): void
@@ -198,10 +201,167 @@ class TrashControllerTest extends TestCase
         $this->assertSame(404, $this->status);
     }
 
+    /** @dataProvider deletableEntities */
+    public function testPermanentDeletionRecordsActualActorAndTarget(
+        string $type,
+        string $table,
+        int $id,
+        string $insert
+    ): void {
+        $this->db->exec($insert);
+        $this->controller(2, 'valid-token', 'valid-token', [
+            'action' => 'fausse.action',
+            'utilisateur_id' => 1,
+            'entite_type' => 'client',
+            'entite_id' => 999,
+            'mot_de_passe' => 'secret-ne-pas-journaliser',
+        ])->delete($type, $id);
+
+        $this->assertNull($this->db->fetchRow('SELECT id FROM ' . $table . ' WHERE id = ?', [$id]));
+        $this->assertSame('/corbeille', $this->redirect);
+        $events = $this->db->fetchAll('SELECT * FROM journal_actions');
+        $this->assertCount(1, $events);
+        $this->assertSame('entity.permanently_deleted', $events[0]['action']);
+        $this->assertSame(2, (int) $events[0]['utilisateur_id']);
+        $this->assertSame($type, $events[0]['entite_type']);
+        $this->assertSame($id, (int) $events[0]['entite_id']);
+        $this->assertStringNotContainsString('secret-ne-pas-journaliser', (string) json_encode($events));
+        $this->assertSame([], $this->db->fetchAll('PRAGMA foreign_key_check'));
+
+        // Rejouer le POST ne crée pas une deuxième suppression ni un deuxième événement.
+        $this->controller(2)->delete($type, $id);
+        $this->assertSame(404, $this->status);
+        $this->assertCount(1, $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @return array<string, array{string, string, int, string}> */
+    public function deletableEntities(): array
+    {
+        return [
+            'client' => ['client', 'clients', 2,
+                "INSERT INTO clients (id, nom, telephone, deleted_at)
+                 VALUES (2, 'Client sans historique', '0340000002', CURRENT_TIMESTAMP)"],
+            'trajet' => ['trajet', 'trajets', 2,
+                "INSERT INTO trajets (id, ville_depart, ville_arrivee, duree_minutes, deleted_at)
+                 VALUES (2, 'Tana', 'Toliara', 1200, CURRENT_TIMESTAMP)"],
+            'depart' => ['depart', 'departs', 2,
+                "INSERT INTO departs (id, trajet_id, vehicule_id, chauffeur_id, date_depart,
+                    date_arrivee_prevue, prix_place_ariary, capacite, deleted_at)
+                 SELECT 2, trajet_id, vehicule_id, chauffeur_id, date_depart,
+                    date_arrivee_prevue, prix_place_ariary, capacite, CURRENT_TIMESTAMP FROM departs WHERE id = 1"],
+            'vehicule' => ['vehicule', 'vehicules', 2,
+                "INSERT INTO vehicules (id, immatriculation, modele, nombre_places, deleted_at)
+                 VALUES (2, 'BUS-2', 'Hiace', 15, CURRENT_TIMESTAMP)"],
+            'chauffeur' => ['chauffeur', 'chauffeurs', 2,
+                "INSERT INTO chauffeurs (id, nom, telephone, numero_permis, deleted_at)
+                 VALUES (2, 'Ancien chauffeur', '0320000002', 'PERMIS-2', CURRENT_TIMESTAMP)"],
+            'compte' => ['utilisateur', 'utilisateurs', 3,
+                "INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, deleted_at)
+                 VALUES (3, 'Ancien compte', 'ancien@example.test', 'hash', CURRENT_TIMESTAMP)"],
+        ];
+    }
+
+    public function testAuditFailureRollsBackDeletionWithoutSuccessOrTechnicalDetails(): void
+    {
+        $this->db->exec('DROP TABLE journal_actions');
+        $this->db->exec("INSERT INTO clients (id, nom, telephone, deleted_at)
+                         VALUES (2, 'Client conservé', '0340000002', CURRENT_TIMESTAMP)");
+
+        $this->controller(2)->delete('client', 2);
+
+        $this->assertSame(503, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertFalse($this->db->inTransaction());
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 2 AND deleted_at IS NOT NULL'));
+        $message = (string) $this->viewData['error'];
+        $this->assertStringContainsString('Aucun élément n’a été supprimé', $message);
+        $this->assertStringNotContainsString('SQLSTATE', $message);
+        $this->assertStringNotContainsString('journal_actions', $message);
+    }
+
+    public function testAuditConstraintFailureAlsoRollsBackDeletion(): void
+    {
+        $this->db->exec("INSERT INTO clients (id, nom, telephone, deleted_at)
+                         VALUES (2, 'Client conservé', '0340000002', CURRENT_TIMESTAMP)");
+        $this->db->exec("CREATE TRIGGER reject_audit BEFORE INSERT ON journal_actions
+                         BEGIN SELECT RAISE(ABORT, 'audit indisponible'); END");
+
+        $this->controller(2)->delete('client', 2);
+
+        $this->assertSame(503, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 2'));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertStringNotContainsString('données liées', (string) $this->viewData['error']);
+    }
+
+    public function testAccountReferencedAsAnAuditActorCannotBePurged(): void
+    {
+        $this->db->exec("INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, deleted_at)
+                         VALUES (3, 'Ancien acteur', 'acteur@example.test', 'hash', CURRENT_TIMESTAMP)");
+        $this->db->exec("INSERT INTO journal_actions (action, utilisateur_id)
+                         VALUES ('auth.login_failed', 3)");
+        $before = $this->db->fetchAll('SELECT * FROM journal_actions');
+
+        $this->controller(2)->delete('utilisateur', 3);
+
+        $this->assertSame(409, $this->status);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM utilisateurs WHERE id = 3'));
+        $this->assertEquals($before, $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertSame('', $this->redirect);
+    }
+
+    public function testNoEventIsWrittenWhenDeletionAffectsNoRow(): void
+    {
+        $this->db->exec("INSERT INTO clients (id, nom, telephone, deleted_at)
+                         VALUES (2, 'Client conservé', '0340000002', CURRENT_TIMESTAMP)");
+        $this->db->exec('CREATE TRIGGER ignore_delete BEFORE DELETE ON clients BEGIN SELECT RAISE(IGNORE); END');
+
+        $this->controller(2)->delete('client', 2);
+
+        $this->assertSame(409, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 2'));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @dataProvider refusedPermanentDeletions */
+    public function testRefusedPermanentDeletionDoesNotWriteAnEvent(
+        string $type,
+        int $id,
+        string $token,
+        int $status
+    ): void {
+        $this->db->exec("INSERT INTO clients (id, nom, telephone, deleted_at)
+                         VALUES (2, 'Client conservé', '0340000002', CURRENT_TIMESTAMP)");
+
+        $this->controller(2, 'valid-token', $token)->delete($type, $id);
+
+        $this->assertSame($status, $this->status);
+        $this->assertSame('', $this->redirect);
+        $this->assertNotNull($this->db->fetchRow('SELECT id FROM clients WHERE id = 2'));
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    /** @return array<string, array{string, int, string, int}> */
+    public function refusedPermanentDeletions(): array
+    {
+        return [
+            'CSRF invalide' => ['client', 2, 'faux', 403],
+            'CSRF vide' => ['client', 2, '', 403],
+            'type inconnu' => ['inconnu', 2, 'valid-token', 404],
+            'identifiant inconnu' => ['client', 99, 'valid-token', 404],
+            'identifiant invalide' => ['client', 0, 'valid-token', 404],
+            'client non archivé' => ['client', 1, 'valid-token', 404],
+        ];
+    }
+
+    /** @param array<string, mixed> $extraData */
     private function controller(
         int $userId,
         string $sessionToken = 'valid-token',
-        string $submittedToken = 'valid-token'
+        string $submittedToken = 'valid-token',
+        array $extraData = []
     ): TrashController
     {
         $this->status = 0;
@@ -212,7 +372,7 @@ class TrashControllerTest extends TestCase
         $session->set('auth_user_id', $userId);
         $session->set('auth_csrf_token', $sessionToken);
         $request = $this->getMockBuilder(Request::class)->disableOriginalConstructor()->getMock();
-        $request->data = new Collection(['csrf_token' => $submittedToken]);
+        $request->data = new Collection(['csrf_token' => $submittedToken] + $extraData);
         $request->query = new Collection([]);
         $response = $this->getMockBuilder(Response::class)
             ->disableOriginalConstructor()
@@ -241,7 +401,8 @@ class TrashControllerTest extends TestCase
             $this->db,
             new Auth($this->db, $session),
             $session,
-            new Config(['app' => ['base_url' => '/']])
+            new Config(['app' => ['base_url' => '/']]),
+            new AuditLogger($this->db)
         );
     }
 

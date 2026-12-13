@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditException;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use PDOException;
 use flight\database\SimplePdo;
@@ -30,18 +32,23 @@ class TrashController
     /** @var Config */
     private $config;
 
+    /** @var AuditLogger */
+    private $audit;
+
     public function __construct(
         Engine $app,
         SimplePdo $db,
         Auth $auth,
         Session $session,
-        Config $config
+        Config $config,
+        AuditLogger $audit
     ) {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
         $this->session = $session;
         $this->config = $config;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -140,18 +147,45 @@ class TrashController
             return;
         }
 
+        $user = $this->auth->user();
+        if ($user === null) {
+            $this->forbidden();
+            return;
+        }
+        $actorId = $user['id'];
         try {
-            $this->db->runQuery('DELETE FROM ' . $table . ' WHERE id = ? AND deleted_at IS NOT NULL', [$idNumber]);
-        } catch (PDOException $exception) {
-            if ((string) $exception->getCode() !== '23000') {
-                throw $exception;
-            }
+            $deleted = $this->db->transaction(function () use ($table, $type, $idNumber, $actorId): bool {
+                $affected = $this->db->runQuery(
+                    'DELETE FROM ' . $table . ' WHERE id = ? AND deleted_at IS NOT NULL',
+                    [$idNumber]
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
+
+                $this->audit->permanentlyDeleted((string) $type, $idNumber, $actorId);
+                return true;
+            });
+        } catch (AuditException | PDOException $exception) {
+            $linkedData = $exception instanceof PDOException && (string) $exception->getCode() === '23000';
+            $this->app->response()->status($linkedData ? 409 : 503);
+            $this->renderDeleteError(
+                $type,
+                $idNumber,
+                $table,
+                $linkedData
+                    ? 'La suppression définitive est impossible : des données liées doivent être conservées.'
+                    : 'La suppression est indisponible. Aucun élément n’a été supprimé. Veuillez réessayer.'
+            );
+            return;
+        }
+        if (!$deleted) {
             $this->app->response()->status(409);
             $this->renderDeleteError(
                 $type,
                 $idNumber,
                 $table,
-                'La suppression définitive est impossible : des données liées doivent être conservées.'
+                'Cet élément n’a pas pu être supprimé. Actualisez la corbeille.'
             );
             return;
         }

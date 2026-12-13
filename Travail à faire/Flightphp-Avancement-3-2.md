@@ -55,6 +55,8 @@
 | Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
 | Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
 
+**Acquis du lot admin niveau 3.1 du 2026-12-13 :** les suppressions définitives depuis la corbeille sont désormais journalisées avec l'administrateur et la cible dans la même transaction. Une panne du journal annule la suppression. Les restaurations restent à journaliser : la case regroupant les deux actions reste ouverte. Voir le détail et les résultats dans `Flightphp-Avancement-3-1.md` ; le jalon commun de la partie 1 n'est pas déclaré validé.
+
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
 …

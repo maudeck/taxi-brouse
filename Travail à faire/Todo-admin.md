@@ -59,7 +59,8 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 
 - [x] Table du journal : `journal_actions`, schéma et migration SQLite (2026-12-13)
 - [x] Connexions échouées enregistrées anonymement, sans secrets (2026-12-13)
-- [ ] Suppressions logiques et définitives enregistrées
+- [ ] Suppressions logiques (archivages) enregistrées
+- [x] Suppressions définitives depuis la corbeille enregistrées dans la même transaction (2026-12-13)
 - [ ] Changements de rôle enregistrés
 - [ ] Écran `/admin/journal`, administrateur seulement
 - [ ] Pagination et filtres par action, utilisateur et date
@@ -87,7 +88,8 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 ### Étape 1 : Corbeille
 
 - [x] Écran, restauration et suppression définitive
-- [ ] Restaurations et suppressions écrites dans le journal
+- [ ] Restaurations écrites dans le journal
+- [x] Suppressions définitives écrites dans le journal (acquis via Avancement-3-1, 2026-12-13)
 - [ ] Répondre : faut-il vider la corbeille automatiquement ?
 
 ### Étape 2 : Alertes du tableau de bord
