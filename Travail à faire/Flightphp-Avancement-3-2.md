@@ -37,7 +37,7 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Corbeille et restauration | En cours | … |
-| 2 | Alertes du tableau de bord | À faire | … |
+| 2 | Alertes du tableau de bord | En cours | … |
 | 3 | Préférences de l'utilisateur | À faire | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
 | 5 | Contrôle qualité final | À faire | … |
@@ -55,7 +55,7 @@
 | Restauration et suppression définitive écrites dans le journal | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 | Règle appliquée aux données liées lors d'une restauration | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 
-**Acquis des lots admin du 2026-12-13 :** la corbeille, les restaurations et les suppressions définitives existaient déjà. Les suppressions définitives ont été journalisées dans la partie 3.1 ; ce lot ajoute `entity.restored` pour les restaurations de clients, trajets, départs, véhicules, chauffeurs et comptes. La modification et l'événement partagent une transaction. Auteur de session, action fixe et cible de route contrôlée ; aucun champ d'audit soumis n'est utilisé. Les comptes restent réservés à l'administrateur et le rôle actif de l'auteur est revérifié au moment de l'écriture. Une panne du journal annule la restauration (503), un conflit métier annule la transaction (409), une mise à jour sans effet ne produit pas d'événement. Le CSRF est conservé sur erreur et renouvelé après succès. Le nouvel événement est lisible et filtrable dans le journal administrateur. Aucune nouvelle migration pour ce lot ; base locale inchangée. L'étape reste en cours tant que la question du vidage automatique et la relecture commune restent ouvertes.
+**Acquis des lots admin du 2026-12-13 :** la corbeille, les restaurations et les suppressions définitives existaient déjà. Les suppressions définitives ont été journalisées dans la partie 3.1 ; le lot restauration ajoute `entity.restored` pour les restaurations de clients, trajets, départs, véhicules, chauffeurs et comptes. La modification et l'événement partagent une transaction. Auteur de session, action fixe et cible de route contrôlée ; aucun champ d'audit soumis n'est utilisé. Les comptes restent réservés à l'administrateur et le rôle actif de l'auteur est revérifié au moment de l'écriture. Une panne du journal annule la restauration (503), un conflit métier annule la transaction (409), une mise à jour sans effet ne produit pas d'événement. Le CSRF est conservé sur erreur et renouvelé après succès. Le nouvel événement est lisible et filtrable dans le journal administrateur. Aucune nouvelle migration pour ce lot ; base locale inchangée. La règle du vidage est maintenant renseignée ci-dessous ; la relecture commune reste ouverte.
 
 **Vérifications du lot restauration :** `composer check` : 368 tests, 1 951 assertions, PHPStan niveau 8 sans erreur ; compilation et rendu Twig réussis. Tests des six types, auteurs/cibles imposés, absence de secrets, panne du journal avec retour arrière puis réessai avec le même formulaire, refus de droits/CSRF, changement de rôle avant écriture, rejeu, mise à jour sans effet, dépendances et capacité du départ. Un déclencheur de test modifiant une dépendance pendant l'écriture vérifie que le contrôle s'effectue avant validation et annule toutes les modifications en conflit. HTTP sur copie temporaire avec le conteneur réel : visiteur/utilisateur refusés, comptes interdits au gestionnaire, CSRF invalide et dépendance refusés, panne 503 sans détail technique puis réessai réussi, six restaurations et six événements exacts, rejeu sans doublon, filtre du journal et clés étrangères valides. Base du projet inchangée ; serveur et copie supprimés. Aucun contrôle visuel navigateur ni démonstration humaine déclaré.
 
@@ -65,7 +65,7 @@ Restauration de l'élément seul, sans cascade : les réservations, lignes et hi
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-À décider par le binôme. Aucun vidage automatique n'est actuellement implémenté ; seule la suppression explicite par un administrateur est disponible et les données liées peuvent la bloquer.
+Non. Règle acceptée par l'utilisateur côté admin le 2026-12-13 : conservation sans limite de durée et suppression manuelle réservée à l'administrateur. Cela permet une restauration ultérieure et préserve les données liées sans purge implicite ; une suppression physique reste refusée si des dépendances l'interdisent. La corbeille affiche cette règle. Relecture par le binôme encore à faire, sans déclaration de validation commune.
 
 ---
 
@@ -73,22 +73,39 @@ Restauration de l'élément seul, sans cascade : les réservations, lignes et hi
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
-| Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Alerte de commandes en retard | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Lien de chaque alerte vers la liste filtrée correspondante | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Calcul des alertes réalisé côté base de données | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+- Seuil de stock bas (valeur fixe ou propre à chaque produit) : adaptation transport, départ programmé à venir et non archivé, trajet actif, remplissage d'au moins **80 %**, complets inclus. Seuil global documenté dans `TransportAlerts::NEARLY_FULL_PERCENT`. Places des réservations `en_attente`, `validee` et `effectuee` additionnées ; `annulee` exclue. Comparaison entière `100 * places_réservées >= 80 * capacité`, sans arrondi. À l'heure exacte du départ, la règle reste celle de la liste existante (`>= CURRENT_TIMESTAMP`).
+- Critère d'une commande en retard : réservation `en_attente` avec au moins une ligne dont le départ non annulé a une heure prévue strictement passée (`< CURRENT_TIMESTAMP`, UTC). Un `EXISTS` compte chaque réservation une fois ; les réservations validées/effectuées/annulées et celles sans ligne sont exclues. Départs et clients archivés restent inclus pour traiter l'historique. Aucun statut n'est changé automatiquement.
+
+Règles acceptées par l'utilisateur côté admin le 2026-12-13 après explication par exemples. Les alertes décrivent la situation actuelle, indépendamment du filtre de période du graphique. Les liens ouvrent `/departs?availability=nearly_full` et `/reservations?attention=late_pending`. Les formulaires et liens de pagination conservent ces critères et permettent de les combiner avec recherche, dates, statut et tri. Une combinaison contradictoire (retard et statut validé) donne une liste vide. Les calculs communs du serveur sont regroupés dans `app/Utils/TransportAlerts.php`.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
 ```sql
-…
+SELECT COUNT(*) AS total
+FROM (
+    SELECT d.id
+    FROM departs d
+    INNER JOIN trajets t ON t.id = d.trajet_id AND t.deleted_at IS NULL
+    LEFT JOIN lignes_reservation l ON l.depart_id = d.id
+    LEFT JOIN reservations r ON r.id = l.reservation_id
+    WHERE d.deleted_at IS NULL AND d.statut = 'programme'
+      AND d.date_depart >= CURRENT_TIMESTAMP
+    GROUP BY d.id
+    HAVING 100 * COALESCE(SUM(CASE
+        WHEN r.statut IN ('en_attente', 'validee', 'effectuee')
+        THEN l.nombre_places ELSE 0 END), 0) >= 80 * d.capacite
+) AS nearly_full_departures;
 ```
+
+**Vérifications du lot alertes :** 29 nouveaux tests PHPUnit sur les seuils 7/10 et 8/10, les fractions, les complets et surcapacités historiques, les annulations/archivages, l'heure exacte et la seconde suivante, les réservations à plusieurs lignes, les filtres combinés et la pagination, le rendu Twig et les droits du propriétaire. `composer check` : 397 tests, 2 091 assertions ; PHPStan niveau 8 sans erreur. HTTP sur une copie temporaire avec le conteneur réel : visiteur vers connexion, utilisateur refusé au tableau de bord, gestionnaire et administrateur autorisés ; état vide, 13 départs et 12 réservations à traiter malgré plusieurs lignes, changement de période sans modifier les alertes, liens et pagination conservés, paramètres malformés sans erreur SQL, filtre client limité à ses réservations et règle de conservation visible. Consultation sans mutation, clés étrangères valides, base locale inchangée ; serveur et copie supprimés. Aucune migration supplémentaire. Le contrôle visuel navigateur et la relecture commune restent à faire ; les jalons partagés ne sont pas déclarés validés.
 
 ---
 
@@ -170,6 +187,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | 1 — Restaurations journalisées | Codex | Continuer le prochain lot admin selon Todo-admin | Relecture, PHPUnit, PHPStan, Twig et parcours HTTP sur copie | Écriture transactionnelle, contrôle des dépendances sous verrou et du rôle actuel, réessai sans doublon, filtre et documentation ; relecture humaine encore à faire |
+| 2 — Alertes et conservation | Codex | Continuer après acceptation des règles 80 %, attente après départ et corbeille manuelle | Tests aux limites, SQL SQLite, PHPStan, Twig et HTTP sur copie | Critères partagés avec les listes, filtres persistants, texte/icône, conservation documentée ; relecture et contrôle visuel humains encore à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -188,6 +206,7 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 2026-12-13 | Non mesurée | Restauration/réactivation journalisée, filtre, vérifications automatisées et documentation | Décider du vidage automatique, relire à deux ; puis définir les alertes | Jalons communs et fonctions client non validés par ce lot |
+| 2026-12-13 | Non mesurée | Règles acceptées côté admin ; alertes SQL, liens filtrés, tests et conservation manuelle documentée | Contrôle final des routes admin ; relecture/visuel et démonstration commune | Fonctions client et jalons communs restent ouverts |
 
 ---
 

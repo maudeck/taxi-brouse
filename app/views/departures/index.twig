@@ -25,6 +25,9 @@
             <option value="" {{ filters.availability == '' ? 'selected' : '' }}>Toutes les disponibilités</option>
             <option value="available" {{ filters.availability == 'available' ? 'selected' : '' }}>Avec des places</option>
             <option value="full" {{ filters.availability == 'full' ? 'selected' : '' }}>Complet</option>
+            {% if (auth and auth.isManager) or filters.availability == 'nearly_full' %}
+                <option value="nearly_full" {{ filters.availability == 'nearly_full' ? 'selected' : '' }}>Remplissage ≥ {{ nearly_full_percent }} % (complets inclus)</option>
+            {% endif %}
         </select>
 
         <label for="departure-sort">Trier par</label>

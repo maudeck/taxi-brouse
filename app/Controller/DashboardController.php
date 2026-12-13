@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Config;
+use App\Utils\TransportAlerts;
 use DateTimeImmutable;
 use DateTimeZone;
 use flight\database\SimplePdo;
@@ -74,6 +75,19 @@ class DashboardController
                 'date_to' => $todayText,
             ]),
             'pending_url' => $base . 'reservations?status=en_attente',
+            'nearly_full' => $this->count(
+                'SELECT COUNT(*) AS total FROM (SELECT d.id'
+                    . TransportAlerts::UPCOMING_DEPARTURES_FROM
+                    . ' GROUP BY d.id' . TransportAlerts::NEARLY_FULL_HAVING . ') AS nearly_full_departures',
+                []
+            ),
+            'nearly_full_percent' => TransportAlerts::NEARLY_FULL_PERCENT,
+            'nearly_full_url' => $base . 'departs?availability=nearly_full',
+            'late_pending' => $this->count(
+                'SELECT COUNT(*) AS total FROM reservations r WHERE ' . TransportAlerts::LATE_PENDING_CONDITION,
+                []
+            ),
+            'late_pending_url' => $base . 'reservations?attention=late_pending',
             'amount_url' => $base . 'reservations?' . http_build_query([
                 'status' => 'effectuee',
                 'date_from' => $from->format('Y-m-d'),

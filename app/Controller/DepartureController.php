@@ -8,6 +8,7 @@ use App\Utils\Auth;
 use App\Utils\AuditException;
 use App\Utils\AuditLogger;
 use App\Utils\Config;
+use App\Utils\TransportAlerts;
 use PDOException;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -59,18 +60,9 @@ class DepartureController
     public function index(): void
     {
         $filters = $this->departureFilters($this->app->request()->query);
-        $reservedSeats = "COALESCE(SUM(CASE
-            WHEN r.statut IN ('en_attente', 'validee', 'effectuee')
-            THEN l.nombre_places ELSE 0
-        END), 0)";
+        $reservedSeats = TransportAlerts::RESERVED_SEATS;
         $availableSeats = "MAX(0, d.capacite - {$reservedSeats})";
-        $from = ' FROM departs d
-                  INNER JOIN trajets t ON t.id = d.trajet_id AND t.deleted_at IS NULL
-                  LEFT JOIN lignes_reservation l ON l.depart_id = d.id
-                  LEFT JOIN reservations r ON r.id = l.reservation_id
-                  WHERE d.deleted_at IS NULL
-                    AND d.statut = \'programme\'
-                    AND d.date_depart >= CURRENT_TIMESTAMP';
+        $from = TransportAlerts::UPCOMING_DEPARTURES_FROM;
         $params = [];
 
         if ($filters['q'] !== '') {
@@ -94,6 +86,8 @@ class DepartureController
             $having = " HAVING {$availableSeats} > 0";
         } elseif ($filters['availability'] === 'full') {
             $having = " HAVING {$availableSeats} = 0";
+        } elseif ($filters['availability'] === 'nearly_full') {
+            $having = TransportAlerts::NEARLY_FULL_HAVING;
         }
 
         $count = $this->db->fetchRow(
@@ -143,6 +137,7 @@ class DepartureController
                 ? $this->paginationUrl('departs', $filters, $page + 1)
                 : '',
             'flash_success' => $this->consumeFlash(),
+            'nearly_full_percent' => TransportAlerts::NEARLY_FULL_PERCENT,
         ]);
     }
 
@@ -674,7 +669,7 @@ class DepartureController
             'q' => substr(trim($this->queryString($query, 'q')), 0, 200),
             'date_from' => $this->queryDate($query, 'date_from'),
             'date_to' => $this->queryDate($query, 'date_to'),
-            'availability' => in_array($availability, ['available', 'full'], true)
+            'availability' => in_array($availability, ['available', 'full', 'nearly_full'], true)
                 ? $availability
                 : '',
             'sort' => in_array($sort, ['date', 'route', 'price', 'availability'], true)

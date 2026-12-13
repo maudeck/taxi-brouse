@@ -19,6 +19,14 @@
             {% endfor %}
         </select>
 
+        {% if (auth and auth.isManager) or filters.attention == 'late_pending' %}
+            <label for="reservation-attention">À traiter</label>
+            <select id="reservation-attention" name="attention">
+                <option value="" {{ filters.attention == '' ? 'selected' : '' }}>Toutes les réservations</option>
+                <option value="late_pending" {{ filters.attention == 'late_pending' ? 'selected' : '' }}>En attente après l’heure prévue d’un départ non annulé</option>
+            </select>
+        {% endif %}
+
         <label for="reservation-date-from">Réservée à partir du</label>
         <input id="reservation-date-from" type="date" name="date_from" value="{{ filters.date_from }}">
         <label for="reservation-date-to">Réservée jusqu'au</label>

@@ -107,6 +107,11 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - A history write failure rolls back the status change and returns a generic 503, preserving the token for retry. After success the CSRF token is rotated; replayed requests cannot append a duplicate transition. History read failures are presented as unavailable, never as an empty history, and do not expose SQL details.
 - History is read only after the reservation ownership/manager authorization check. Queries select status metadata and actor names, not e-mails or password hashes; Twig escapes actor names. Foreign keys preserve the reservation and actor, including deactivated actors. The application only appends history and does not provide editing/deletion routes. Initial creation and pre-existing statuses are not backfilled as invented events.
 
+## Dashboard alerts
+
+- Alerts are read-only calculations behind the existing manager/administrator dashboard middleware. They never change reservation statuses or purge archived data. Trash retention has no automatic expiry; permanent deletion remains an explicit administrator action subject to existing foreign-key and audit rules.
+- Alert criteria are server-defined SQL shared with the filtered lists. Only allowlisted filter values activate them; no submitted SQL or percentage is accepted. Existing search/date filters remain bound parameters, and reservation ownership restrictions apply even when a customer requests the late-pending filter directly. Cancelled reservations do not occupy seats; cancelled departures do not produce late-pending alerts.
+
 ---
 
 ## What AI tools must not do

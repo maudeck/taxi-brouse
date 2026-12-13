@@ -94,13 +94,15 @@ Relecture du binôme et contrôle visuel du nouveau tableau encore à faire. Sur
 - [x] Écran, restauration et suppression définitive
 - [x] Restaurations et réactivations des six types écrites dans le journal, dans la même transaction ; contrôles PHPUnit/HTTP et filtre du journal vérifiés (2026-12-13)
 - [x] Suppressions définitives écrites dans le journal (acquis via Avancement-3-1, 2026-12-13)
-- [ ] Répondre : faut-il vider la corbeille automatiquement ?
+- [x] Règle validée côté admin : conservation sans limite, suppression manuelle par l'administrateur seulement ; aucun vidage automatique (2026-12-13)
 
 ### Étape 2 : Alertes du tableau de bord
 
-- [ ] Départs presque complets (choisir le seuil)
-- [ ] Réservations en retard (choisir la règle)
-- [ ] Texte et icône, avec un lien vers la liste filtrée
+- [x] Départs programmés à venir remplis à au moins 80 %, complets inclus ; réservations annulées exclues du remplissage (2026-12-13)
+- [x] Réservations encore en attente après l'heure prévue d'au moins un départ non annulé ; une réservation comptée une seule fois (2026-12-13)
+- [x] Texte et icône, liens vers les listes filtrées ; critères SQL partagés, pagination et contrôles PHPUnit/HTTP/Twig vérifiés (2026-12-13)
+
+Règles acceptées par l'utilisateur côté admin. Relecture du binôme et vérification visuelle des nouvelles alertes encore à faire ; aucun jalon commun n'est déclaré validé.
 
 ### Étapes 3 et 4 : Langue, perte de connexion → binôme (client)
 

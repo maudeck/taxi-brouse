@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Utils\Auth;
 use App\Utils\Config;
+use App\Utils\TransportAlerts;
 use DateTimeImmutable;
 use DateTimeZone;
 use DomainException;
@@ -93,6 +94,9 @@ class ReservationController
         if ($filters['status'] !== '') {
             $conditions[] = 'r.statut = ?';
             $params[] = $filters['status'];
+        }
+        if ($filters['attention'] === 'late_pending') {
+            $conditions[] = '(' . TransportAlerts::LATE_PENDING_CONDITION . ')';
         }
         if ($filters['date_from'] !== '') {
             $conditions[] = 'r.created_at >= ?';
@@ -748,7 +752,7 @@ class ReservationController
     }
 
     /**
-     * @return array{q: string, status: string, date_from: string, date_to: string, sort: string, direction: string}
+     * @return array{q: string, status: string, attention: string, date_from: string, date_to: string, sort: string, direction: string}
      */
     private function reservationFilters(Collection $query): array
     {
@@ -760,6 +764,7 @@ class ReservationController
         return [
             'q' => is_string($search) ? substr(trim($search), 0, 200) : '',
             'status' => is_string($status) && isset(self::STATUS_LABELS[$status]) ? $status : '',
+            'attention' => $query['attention'] === 'late_pending' ? 'late_pending' : '',
             'date_from' => $this->queryDate($query, 'date_from'),
             'date_to' => $this->queryDate($query, 'date_to'),
             'sort' => is_string($sort) && in_array(
@@ -793,7 +798,7 @@ class ReservationController
     }
 
     /**
-     * @param array{q: string, status: string, date_from: string, date_to: string, sort: string, direction: string} $filters
+     * @param array{q: string, status: string, attention: string, date_from: string, date_to: string, sort: string, direction: string} $filters
      */
     private function paginationUrl(array $filters, int $page): string
     {
@@ -802,7 +807,7 @@ class ReservationController
             'sort' => $filters['sort'],
             'direction' => $filters['direction'],
         ];
-        foreach (['q', 'status', 'date_from', 'date_to'] as $key) {
+        foreach (['q', 'status', 'attention', 'date_from', 'date_to'] as $key) {
             if ($filters[$key] !== '') {
                 $query[$key] = $filters[$key];
             }

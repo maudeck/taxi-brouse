@@ -20,6 +20,34 @@
     </a>
 </div>
 
+<section class="card" aria-labelledby="dashboard-alerts-title">
+    <h2 id="dashboard-alerts-title">À surveiller</h2>
+    <p>Situation actuelle, indépendante de la période du graphique. Heures en UTC.</p>
+    {% if nearly_full > 0 %}
+        <div class="alert" role="status">
+            <span aria-hidden="true">⚠</span>
+            <div>
+                <strong>{{ nearly_full }} départ(s) presque complet(s) ou complet(s).</strong>
+                <p>Remplissage d’au moins {{ nearly_full_percent }} % pour les départs programmés à venir.</p>
+                <a href="{{ nearly_full_url }}">Voir les départs concernés</a>
+            </div>
+        </div>
+    {% endif %}
+    {% if late_pending > 0 %}
+        <div class="alert" role="status">
+            <span aria-hidden="true">⏱</span>
+            <div>
+                <strong>{{ late_pending }} réservation(s) en attente à traiter.</strong>
+                <p>L’heure prévue d’au moins un départ non annulé est dépassée.</p>
+                <a href="{{ late_pending_url }}">Voir les réservations concernées</a>
+            </div>
+        </div>
+    {% endif %}
+    {% if nearly_full == 0 and late_pending == 0 %}
+        <p role="status">Aucune alerte pour le moment.</p>
+    {% endif %}
+</section>
+
 <div class="card">
     <h2>Montant des réservations effectuées</h2>
 
