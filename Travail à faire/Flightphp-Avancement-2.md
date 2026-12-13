@@ -232,6 +232,8 @@ ORDER BY jour
 
 …
 
+**Complément admin du 2026-12-13 :** [charte d'une page rédigée à partir du thème clair actuel](Charte-admin.md), à valider par le binôme. [Contrôle du contraste](Controles-design-admin.md) réexécuté sur 20 associations de texte du CSS : minimum 4,66:1. Le protocole de test extérieur est prêt ; aucun résultat extérieur n'est déclaré. La case de charte globale reste ouverte jusqu'à la validation commune et à la coordination avec le côté client ; l'étape reste en cours.
+
 ---
 
 ## Étape 10 : Jalon final et démonstration
@@ -263,6 +265,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| Niveau 2, étape 9 (admin), 2026-12-13 | Codex | Continuer par petits lots selon Todo-admin avec la répartition client/admin | Relecture du CSS et des vues admin ; calcul Python sur 20 associations de texte, minimum 4,66:1 ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 19 liens locaux vérifiés ; validation humaine et test extérieur en attente | Charte admin, rapport de contraste et protocole de test extérieur ajoutés ; Todo-admin détaillé ; aucun changement de l'application |
 | Niveau 1, étape 5 | Codex | Vérifier la connexion PDO | Configuration et .env chargés comme au démarrage ; connexion via DatabaseFactory/SimplePdo ; pilote SQLite vérifié ; lecture des sept tables et requête préparée avec jointure réussies | Case PDO cochée ; aucune modification du code de connexion ni des données ; validation du binôme à faire |
 | Niveau 1, étape 5 | Codex | Créer la base SQLite à partir des scripts | Import transactionnel de schema.sql et seed.sql ; 7 tables et 41 lignes métier ; intégrité, clés étrangères et conservation des articles vérifiées ; réouverture de la base validée | database.sqlite initialisée ; sauvegarde préalable dans tmp/backups/ ; validation du binôme à faire |
 | Niveau 1, étape 5 | Codex | Créer seed.sql | Import en mémoire avec schema.sql ; effectifs, clés étrangères, capacités, chronologie, montants et quatre mots de passe vérifiés ; validation du binôme à faire | Données fictives pour les sept tables ; mots de passe générés dans un fichier local ignoré par Git ; base existante inchangée |

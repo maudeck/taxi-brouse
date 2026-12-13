@@ -1,5 +1,7 @@
 # Plan de travail et répartition du binôme
 
+> Répartition actualisée le 2026-12-13 par décision du binôme : l'utilisateur poursuit le côté admin suivant `Todo-admin.md`, son binôme poursuit le côté client. Cette répartition remplace l'alternance des propriétaires des lots ci-dessous. Les lots restent des repères de contenu ; les jalons et validations communes restent suivis ensemble. Chaque petit lot est relu et vérifié avant que l'utilisateur crée lui-même son commit ; l'assistant ne crée ni commit ni push. La charte admin actuelle est documentée dans [Charte-admin.md](Charte-admin.md), à valider ensemble ; les anciennes références au thème sombre des maquettes ne décrivent pas le CSS admin actuel.
+
 ## Objectif
 
 Ce document organise la suite du projet Taxi-brousse à partir des consignes de [Readme.md](Readme.md), [Readme1.md](Readme1.md), [Flightphp-Avancement-2.md](Flightphp-Avancement-2.md), [Flightphp-Avancement-3-1.md](Flightphp-Avancement-3-1.md) et [Flightphp-Avancement-3-2.md](Flightphp-Avancement-3-2.md).

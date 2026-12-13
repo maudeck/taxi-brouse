@@ -3,6 +3,8 @@
 Même ordre que les fichiers Flightphp-Avancement : on avance de haut en bas.
 « Admin » = gestionnaire et administrateur.
 
+Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le binôme prend en charge le client. Avancer par petits lots relus et vérifiés ; l'utilisateur crée lui-même chaque commit. Les validations communes restent à faire à deux.
+
 ## Avancement-1
 
 ### Étape 7 : Authentification et rôles
@@ -38,7 +40,9 @@ Même ordre que les fichiers Flightphp-Avancement : on avance de haut en bas.
 
 - [x] Boutons, tableaux et formulaires homogènes
 - [x] Affichage correct sur téléphone
-- [ ] À deux : charte, contraste, test par une personne extérieure
+- [x] Charte admin rédigée : [Charte-admin.md](Charte-admin.md) (2026-12-13)
+- [x] Contraste mesuré : 4,66:1 minimum sur 20 associations de texte (2026-12-13, [détail](Controles-design-admin.md))
+- [ ] À deux : valider la charte et réaliser le test par une personne extérieure ([protocole et résultats à remplir](Controles-design-admin.md))
 
 ### Étape 10 : Jalon niveau 2
 
