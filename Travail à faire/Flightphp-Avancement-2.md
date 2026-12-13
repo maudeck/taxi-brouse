@@ -37,15 +37,17 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Trajets et départs (équivalent taxi-brousse des catégories/produits) | Terminé | 2026-12-11 |
-| 2 | Commandes et lignes de commande | À faire | … |
+| 2 | Commandes et lignes de commande | En cours | … |
 | 3 | Tri, recherche et filtres | En cours | … |
-| 4 | Formulaires complets | À faire | … |
+| 4 | Formulaires complets | En cours | … |
 | 5 | Suppression logique et suppression définitive | En cours | … |
-| 6 | Tableau de bord | À faire | … |
+| 6 | Tableau de bord | En cours | … |
 | 7 | Profil et paramètres | À faire | … |
 | 8 | Navigation et retours à l'utilisateur | Terminé | 2026-12-11 |
 | 9 | Design finalisé | En cours | … |
-| 10 | Jalon final et démonstration | À faire | … |
+| 10 | Jalon final et démonstration | En cours | … |
+
+Les étapes 2, 4 et 6 sont implémentées et couvertes par les vérifications techniques ; elles restent en cours dans cette vue tant que la relecture et la validation du binôme attendues dans le suivi ne sont pas consignées.
 
 ---
 
@@ -239,9 +241,9 @@ ORDER BY jour
 ## Étape 10 : Jalon final et démonstration
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Maquettes et charte ajoutées au dépôt
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Maquettes et charte ajoutées au dépôt
 - [ ] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :**
@@ -257,6 +259,8 @@ ORDER BY jour
 
 **Adresse du dernier commit : …**
 
+**Préparation admin du 2026-12-13 :** README complété avec les rôles, comptes de démonstration, préparation d'un accès local sans mot de passe public et limites de l'initialisation. Le schéma et le seed existants ont été vérifiés sur bases temporaires : création, conservation au second lancement, remise à zéro et migration `posts` sans doublon. Un parcours HTTP automatisé vérifie les droits, une réservation de deux lignes, l'archivage, la restauration et les totaux du tableau de bord. [Conditions et résultats](Jalon-admin-niveau2.md). Ces vérifications ne constituent pas la démonstration à deux ; ses cases restent ouvertes, tout comme le profil client, le test extérieur et la validation commune de la charte. La charte admin est présente depuis `d397c5c` ; sa validation commune reste à faire.
+
 ---
 
 ## Usage de l'IA
@@ -265,6 +269,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| Niveau 2, étape 10 (admin), 2026-12-13 | Codex | Préparer le jalon admin après la charte | Plateforme Composer validée ; initialisation, réexécution, remise à zéro et migration sur copies temporaires ; parcours HTTP automatisé admin avec quatre niveaux d'accès ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 11 liens locaux vérifiés ; détails dans Jalon-admin-niveau2.md ; démonstration humaine en attente | README complété, résultats techniques consignés et suivi actualisé ; base du projet et code applicatif inchangés |
 | Niveau 2, étape 9 (admin), 2026-12-13 | Codex | Continuer par petits lots selon Todo-admin avec la répartition client/admin | Relecture du CSS et des vues admin ; calcul Python sur 20 associations de texte, minimum 4,66:1 ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 19 liens locaux vérifiés ; validation humaine et test extérieur en attente | Charte admin, rapport de contraste et protocole de test extérieur ajoutés ; Todo-admin détaillé ; aucun changement de l'application |
 | Niveau 1, étape 5 | Codex | Vérifier la connexion PDO | Configuration et .env chargés comme au démarrage ; connexion via DatabaseFactory/SimplePdo ; pilote SQLite vérifié ; lecture des sept tables et requête préparée avec jointure réussies | Case PDO cochée ; aucune modification du code de connexion ni des données ; validation du binôme à faire |
 | Niveau 1, étape 5 | Codex | Créer la base SQLite à partir des scripts | Import transactionnel de schema.sql et seed.sql ; 7 tables et 41 lignes métier ; intégrité, clés étrangères et conservation des articles vérifiées ; réouverture de la base validée | database.sqlite initialisée ; sauvegarde préalable dans tmp/backups/ ; validation du binôme à faire |
@@ -298,6 +303,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
+| 2026-12-13 | Préparation du jalon admin | Documentation d'installation et comptes de démonstration ; base et migrations vérifiées sur copies ; parcours HTTP admin et suite automatisée réussis | Relecture du binôme, profil côté client, validation de la charte, test extérieur et démonstration commune | Aucun blocage technique identifié sur les parcours contrôlés ; jalon commun non validé |
 | 2026-12-10 | Séance de travail | Niveau 1 : authentification, rôles, CRUD clients, maquettes et test final | Préparer les fonctionnalités du niveau 2 | Aucun blocage majeur |
 | 2026-12-11 | Séance de travail | Jalon niveau 1, script SQLite, README et suivi niveau 2 | Implémenter les étapes du niveau 2 selon la présentation du contexte | Aucune difficulté bloquante |
 | 2026-12-11 | Séance de travail | Niveau 2, étape 3 : recherche, filtres, tri et pagination des départs/réservations ; tests automatisés réussis | Relecture par ETU 4303 et vérification manuelle dans un navigateur | Aucun blocage technique |

@@ -4,8 +4,8 @@ Application de réservation et de gestion de trajets en taxi-brousse, développ�
 
 ## Prérequis
 
-- PHP 8.1 ou supérieur avec PDO SQLite (`pdo_sqlite`)
-- Composer
+- PHP 8.1 ou supérieur avec PDO SQLite (`pdo_sqlite`) et les extensions demandées par Composer.
+- Composer, en conservant les versions de `composer.lock` (`composer install`).
 
 ## Installation et lancement
 
@@ -13,12 +13,13 @@ Depuis la racine du projet, exécuter :
 
 ```bash
 composer install
+composer check-platform-reqs
 cp app/config/config_sample.php app/config/config.php
 php scripts/init_database.php
 composer start
 ```
 
-Ouvrir ensuite <http://localhost:8000>.
+Ouvrir ensuite <http://localhost:8000>. La copie de configuration est à faire au premier lancement ; conserver une configuration locale déjà renseignée. Le serveur utilise uniquement `public/` comme racine web.
 
 Le script initialise `database.sqlite` à partir de `schema.sql` et ajoute les données de démonstration depuis `seed.sql` si la base ne contient pas encore de clients.
 
@@ -29,3 +30,67 @@ php scripts/init_database.php --reset
 ```
 
 **Attention :** cette commande efface la base SQLite existante avant de la recréer.
+
+## Base et données de démonstration
+
+L'initialisation crée huit tables métier : utilisateurs, clients, chauffeurs, véhicules, trajets, départs, réservations et lignes de réservation. Le jeu initial contient 4 comptes, 12 clients (11 actifs), 3 chauffeurs, 3 véhicules, 4 trajets, 6 départs, 9 réservations et 9 lignes. Les dates des départs sont relatives à la date d'import. Les dates saisies et affichées sont actuellement en UTC ; les prix sont en ariary entiers.
+
+Relancer `php scripts/init_database.php` sur une base déjà peuplée conserve les données et ne réimporte pas le jeu de démonstration. Le test utilisé est le nombre total de clients, archivés compris : ce script ne répare pas une base partiellement remplie et ne met pas à niveau une ancienne structure de table. Ne pas importer `seed.sql` une seconde fois directement.
+
+Les tables métier viennent de `schema.sql`. La commande `php runway migrate` applique les migrations du dossier `migrations/` ; actuellement, elles concernent uniquement la table d'exemple `posts` du squelette. Cette commande ne remplace donc pas l'initialisation métier.
+
+## Rôles et accès
+
+| Rôle | Accès principal |
+|---|---|
+| Visiteur | Accueil, inscription et connexion ; une page protégée renvoie vers la connexion |
+| Utilisateur | Départs, création et consultation de ses propres réservations ; annulation avant validation |
+| Gestionnaire | Clients, trajets, départs, véhicules, chauffeurs, toutes les réservations, tableau de bord et restauration métier |
+| Administrateur | Droits gestionnaire, gestion des comptes/rôles, restauration des comptes et suppression définitive non bloquée par des données liées |
+
+Les accès sont contrôlés côté serveur : un rôle insuffisant reçoit une page 403. Un administrateur ne peut pas changer son propre rôle ni désactiver son propre compte depuis la gestion des comptes.
+
+| Compte du jeu de démonstration | Rôle |
+|---|---|
+| `admin@example.test` | Administrateur |
+| `gestionnaire@example.test` | Gestionnaire |
+| `aina@example.test` | Utilisateur |
+| `soa@example.test` | Utilisateur |
+
+Les mots de passe ne sont pas publiés : seuls leurs hachages sont dans `seed.sql`. Le fichier `.env.seed.local`, s'il est déjà présent sur le poste, contient les identifiants générés lors de la préparation des données. Il est ignoré par Git, n'est pas créé par le script d'initialisation et n'est pas chargé comme configuration de l'application. Un nouveau clone ne dispose donc pas de ces mots de passe.
+
+Pour préparer un nouvel accès admin sur une **base locale de démonstration** :
+
+1. Ouvrir `/inscription` et créer son compte avec son propre mot de passe. Le rôle attribué est toujours utilisateur.
+2. Avec l'outil optionnel `sqlite3`, ouvrir `sqlite3 database.sqlite` depuis la racine du projet. Adapter l'adresse ci-dessous à celle du compte créé, puis exécuter :
+
+   ```sql
+   UPDATE utilisateurs SET role = 'administrateur'
+   WHERE email = 'votre-adresse@example.test' AND deleted_at IS NULL;
+   SELECT email, role FROM utilisateurs WHERE email = 'votre-adresse@example.test';
+   ```
+
+3. Quitter SQLite avec `.quit`, puis actualiser l'application : le menu « Comptes » apparaît. Le rôle est relu en base à chaque requête.
+4. Faire inscrire les autres comptes de démonstration, puis leur attribuer le rôle gestionnaire depuis `/admin/comptes`. Conserver les mots de passe localement, hors du dépôt.
+
+## Parcours admin et vérifications
+
+Le menu admin mène à `/tableau-de-bord`, `/departs`, `/reservations`, `/clients`, `/trajets`, `/vehicules`, `/chauffeurs`, `/corbeille` et, pour l'administrateur seulement, `/admin/comptes`.
+
+Une réservation peut contenir plusieurs départs. Chaque ligne conserve le prix au moment de son ajout ; le total est la somme des places multipliées par leurs prix unitaires. L'archivage conserve les données liées. Une suppression définitive est réservée à l'administrateur et reste refusée si des clés étrangères référencent la donnée.
+
+Le tableau de bord calcule le **montant des réservations effectuées**, par date de création de la réservation et sur la période choisie. Le projet ne suit pas les encaissements. Avec le jeu initial et la période par défaut, le montant est de **84 000 Ar**.
+
+```bash
+composer check
+```
+
+Cette commande lance PHPUnit, dont les contrôles de compilation Twig, puis PHPStan niveau 8. Les résultats du contrôle admin du niveau 2, les étapes de démonstration et les validations restantes figurent dans [Jalon-admin-niveau2.md](Travail%20%C3%A0%20faire/Jalon-admin-niveau2.md). La [charte admin](Travail%20%C3%A0%20faire/Charte-admin.md) décrit l'interface actuelle.
+
+## Avancement et fonctions restantes
+
+Le développement est partagé entre le côté admin et le côté client. Le suivi admin de référence est [Todo-admin.md](Travail%20%C3%A0%20faire/Todo-admin.md).
+
+- Niveau 2 admin : gestion métier, réservations, filtres, tableau de bord et corbeille implémentés ; charte rédigée et contrastes mesurés. Validation commune de la charte, test extérieur et démonstration à deux encore attendus.
+- Côté client : profil et changement de mot de passe encore à réaliser selon le suivi niveau 2.
+- Niveau 3 : journal des actions, historique des changements de statut, alertes du tableau de bord, récupération du compte, vérification e-mail, préférences et gestion de la perte réseau restent à réaliser. La corbeille existe déjà, mais ses actions ne sont pas encore journalisées.

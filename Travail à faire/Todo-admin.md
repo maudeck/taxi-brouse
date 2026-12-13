@@ -46,7 +46,10 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 
 ### Étape 10 : Jalon niveau 2
 
-- [ ] À deux : README, base à jour, démonstration
+- [x] README : installation, rôles, comptes de démonstration et limites documentés (2026-12-13)
+- [x] Base vierge, réexécution, remise à zéro et migration vérifiées sur copies temporaires (2026-12-13)
+- [x] Parcours HTTP admin vérifié sur copie : droits, réservation, archivage/restauration et tableau de bord ([résultats](Jalon-admin-niveau2.md), 2026-12-13)
+- [ ] À deux : relecture du README, intégration du profil client et démonstration du niveau 2
 
 ## Avancement-3-1
 
