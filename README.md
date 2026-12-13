@@ -41,13 +41,15 @@ Les tables métier viennent de `schema.sql`. La commande `php runway migrate` ap
 
 Pour ajouter le journal à une base SQLite métier existante, exécuter `php runway migrate` sans remise à zéro. La migration conserve les données et ne s'applique qu'une fois. La table contient le nom de l'action, l'acteur facultatif, le type et l'identifiant de la cible facultative, et la date UTC. La référence de la cible est conservée même après sa suppression ; un compte ayant agi dans le journal pourra être archivé, mais sa suppression définitive sera bloquée pour préserver l'auteur des événements.
 
-Le service `AuditLogger` enregistre désormais les connexions échouées via `/connexion` avec l'action `auth.login_failed` et la date UTC. L'acteur et la cible restent vides : la tentative n'authentifie personne. Aucun e-mail saisi, mot de passe, cookie ou jeton n'est transmis au service. Si le stockage du journal échoue, la connexion reste refusée avec le même message ; seul un diagnostic fixe sans détail SQL est envoyé au journal d'erreurs du serveur. Un formulaire dont le CSRF est invalide est refusé avant toute tentative d'authentification et ne crée pas cet événement. L'écran de consultation reste à ajouter.
+Le service `AuditLogger` enregistre désormais les connexions échouées via `/connexion` avec l'action `auth.login_failed` et la date UTC. L'acteur et la cible restent vides : la tentative n'authentifie personne. Aucun e-mail saisi, mot de passe, cookie ou jeton n'est transmis au service. Si le stockage du journal échoue, la connexion reste refusée avec le même message ; seul un diagnostic fixe sans détail SQL est envoyé au journal d'erreurs du serveur. Un formulaire dont le CSRF est invalide est refusé avant toute tentative d'authentification et ne crée pas cet événement.
 
 Les suppressions définitives depuis la corbeille enregistrent aussi `entity.permanently_deleted`, avec l'identifiant de l'administrateur connecté et le type/identifiant de l'élément supprimé. Clients, trajets, départs, véhicules, chauffeurs et comptes passent par la même transaction : la suppression est annulée si le journal ne peut pas être écrit (réponse 503 avec message simple). Une dépendance bloquante reste un conflit 409. Une action refusée, une suppression sans effet ou un POST rejoué ne créent pas d'événement de suppression supplémentaire.
 
 Les archivages des clients, départs, trajets, véhicules et chauffeurs, ainsi que les désactivations de compte, enregistrent `entity.archived` avec l'acteur de session et la cible validée. L'archivage et son événement partagent une transaction ; une panne du journal les annule en conservant le formulaire et son jeton pour un nouvel essai. Les contrôles des réservations actives et des départs programmés sont effectués dans cette transaction. Une action refusée ou sans ligne modifiée ne crée aucun événement. La désactivation reste réservée à l'administrateur, qui ne peut pas désactiver son propre compte. Les restaurations restent à journaliser.
 
 Les changements effectifs de rôle enregistrent `account.role_changed`, identifiant l'administrateur et le compte concerné. Changement et événement partagent une transaction ; une panne du journal conserve l'ancien rôle (503). Le rôle précédent du compte et les droits actuels de l'administrateur sont revérifiés au moment de l'écriture : une requête périmée est refusée en 409. Renvoyer le rôle déjà attribué ne crée pas d'événement. L'administrateur ne peut pas modifier son propre rôle. Les quatre événements actuels ne stockent que l'action, l'acteur, la référence de cible et la date ; aucun contenu libre de formulaire n'est enregistré.
+
+Le menu « Journal des actions » ouvre `/admin/journal`, réservé à l'administrateur et en lecture seule. La liste affiche 20 événements par page, du plus récent au plus ancien (date puis identifiant), avec filtres combinables `action`, `user_id`, `date_from` et `date_to`. Les filtres restent dans l'adresse et les liens de pagination. Les dates sont inclusives, en UTC, à la seconde ; le filtre utilisateur propose aussi « Non authentifié » et conserve les auteurs désactivés. Des filtres malformés sont signalés près des champs (422), sans afficher un journal non filtré ; une panne de lecture affiche un message simple (503). Les références des éléments supprimés sont affichées sans créer de lien vers un détail inexistant. Aucun e-mail ni hachage de mot de passe n'est chargé pour cette liste. Le rendu Twig et les parcours HTTP sont vérifiés ; le contrôle visuel dans un navigateur reste à faire sur ce nouvel écran.
 
 ## Rôles et accès
 
@@ -56,7 +58,7 @@ Les changements effectifs de rôle enregistrent `account.role_changed`, identifi
 | Visiteur | Accueil, inscription et connexion ; une page protégée renvoie vers la connexion |
 | Utilisateur | Départs, création et consultation de ses propres réservations ; annulation avant validation |
 | Gestionnaire | Clients, trajets, départs, véhicules, chauffeurs, toutes les réservations, tableau de bord et restauration métier |
-| Administrateur | Droits gestionnaire, gestion des comptes/rôles, restauration des comptes et suppression définitive non bloquée par des données liées |
+| Administrateur | Droits gestionnaire, gestion des comptes/rôles, journal des actions, restauration des comptes et suppression définitive non bloquée par des données liées |
 
 Les accès sont contrôlés côté serveur : un rôle insuffisant reçoit une page 403. Un administrateur ne peut pas changer son propre rôle ni désactiver son propre compte depuis la gestion des comptes.
 
@@ -85,7 +87,7 @@ Pour préparer un nouvel accès admin sur une **base locale de démonstration** 
 
 ## Parcours admin et vérifications
 
-Le menu admin mène à `/tableau-de-bord`, `/departs`, `/reservations`, `/clients`, `/trajets`, `/vehicules`, `/chauffeurs`, `/corbeille` et, pour l'administrateur seulement, `/admin/comptes`.
+Le menu admin mène à `/tableau-de-bord`, `/departs`, `/reservations`, `/clients`, `/trajets`, `/vehicules`, `/chauffeurs`, `/corbeille` et, pour l'administrateur seulement, `/admin/comptes` et `/admin/journal`.
 
 Une réservation peut contenir plusieurs départs. Chaque ligne conserve le prix au moment de son ajout ; le total est la somme des places multipliées par leurs prix unitaires. L'archivage conserve les données liées. Une suppression définitive est réservée à l'administrateur et reste refusée si des clés étrangères référencent la donnée.
 
@@ -103,4 +105,4 @@ Le développement est partagé entre le côté admin et le côté client. Le sui
 
 - Niveau 2 admin : gestion métier, réservations, filtres, tableau de bord et corbeille implémentés ; charte rédigée et contrastes mesurés. Validation commune de la charte, test extérieur et démonstration à deux encore attendus.
 - Côté client : profil et changement de mot de passe encore à réaliser selon le suivi niveau 2.
-- Niveau 3 : stockage du journal, connexions échouées, archivages/désactivations, suppressions définitives et changements de rôle journalisés ; écran de consultation avec filtres/pagination et journalisation des restaurations encore à réaliser. L'historique des changements de statut, les alertes du tableau de bord, la récupération du compte, la vérification e-mail, les préférences et la gestion de la perte réseau restent à réaliser.
+- Niveau 3 : stockage du journal, quatre actions sensibles journalisées et consultation administrateur avec filtres/pagination implémentés ; vérification visuelle du nouvel écran et journalisation des restaurations encore à faire. L'historique des changements de statut, les alertes du tableau de bord, la récupération du compte, la vérification e-mail, les préférences et la gestion de la perte réseau restent à réaliser.

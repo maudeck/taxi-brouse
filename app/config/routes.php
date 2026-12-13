@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AccountController;
+use App\Controller\AuditController;
 use App\Controller\AuthController;
 use App\Controller\DashboardController;
 use App\Controller\CustomerPagesController;
@@ -101,6 +102,10 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/@id:[0-9]+/role', [AccountController::class, 'changeRole']);
             $router->get('/@id:[0-9]+/desactiver', [AccountController::class, 'disableConfirm']);
             $router->post('/@id:[0-9]+/desactiver', [AccountController::class, 'disable']);
+        }, [AdminMiddleware::class]);
+
+        $router->group('/admin/journal', function (Router $router) {
+            $router->get('', [AuditController::class, 'index']);
         }, [AdminMiddleware::class]);
 
         $router->group('/corbeille', function (Router $router) {

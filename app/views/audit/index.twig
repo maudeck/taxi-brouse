@@ -1,0 +1,125 @@
+{% extends 'layout.twig' %}
+{% import '_forms.twig' as forms %}
+
+{% block title %}Journal des actions — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Accueil', url: base_url},
+        {label: 'Journal des actions'}
+    ]} %}
+    <h1>Journal des actions</h1>
+    <p>Consultez les actions sensibles enregistrées. Les dates et les filtres sont en UTC.</p>
+
+    <form method="get" action="{{ base_url }}admin/journal">
+        <div class="grid">
+            <div>
+                <label for="audit-action">Action</label>
+                <select id="audit-action" name="action" {{ forms.attrs(errors, 'action') }}>
+                    <option value="">Toutes les actions</option>
+                    {% for value, label in actions %}
+                        <option value="{{ value }}" {{ filters.action == value ? 'selected' : '' }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                {{ forms.error(errors, 'action') }}
+            </div>
+            <div>
+                <label for="audit-user">Utilisateur</label>
+                <select id="audit-user" name="user_id" {{ forms.attrs(errors, 'user_id') }}>
+                    <option value="">Tous les utilisateurs</option>
+                    <option value="anonymous" {{ filters.user_id == 'anonymous' ? 'selected' : '' }}>Non authentifié</option>
+                    {% set selected_user_found = false %}
+                    {% for user in users %}
+                        {% if filters.user_id == user.id ~ '' %}{% set selected_user_found = true %}{% endif %}
+                        <option value="{{ user.id }}" {{ filters.user_id == user.id ~ '' ? 'selected' : '' }}>
+                            {{ user.nom }} — n° {{ user.id }}{{ user.deleted_at ? ' (désactivé)' : '' }}
+                        </option>
+                    {% endfor %}
+                    {% if filters.user_id and filters.user_id != 'anonymous' and not selected_user_found %}
+                        <option value="{{ filters.user_id }}" selected>Utilisateur n° {{ filters.user_id }}</option>
+                    {% endif %}
+                </select>
+                {{ forms.error(errors, 'user_id') }}
+            </div>
+            <div>
+                <label for="audit-date-from">À partir du</label>
+                <input id="audit-date-from" type="date" name="date_from" value="{{ filters.date_from }}" {{ forms.attrs(errors, 'date_from') }}>
+                {{ forms.error(errors, 'date_from') }}
+            </div>
+            <div>
+                <label for="audit-date-to">Jusqu’au</label>
+                <input id="audit-date-to" type="date" name="date_to" value="{{ filters.date_to }}" {{ forms.attrs(errors, 'date_to') }}>
+                {{ forms.error(errors, 'date_to') }}
+            </div>
+        </div>
+        <div class="actions">
+            <button type="submit">Filtrer</button>
+            <a href="{{ base_url }}admin/journal">Effacer les filtres</a>
+        </div>
+    </form>
+
+    {% if load_error %}
+        <p class="alert alert-error" role="alert">{{ load_error }}</p>
+        <p><a href="{{ base_url }}admin/journal">Réessayer</a></p>
+    {% elseif errors is not empty %}
+        <p class="alert alert-error" role="alert">Corrigez les filtres pour consulter le journal.</p>
+    {% elseif events is empty %}
+        <div class="empty-state" role="status">
+            {% if filters.action or filters.user_id or filters.date_from or filters.date_to %}
+                <strong>Aucune action ne correspond à ces filtres.</strong>
+                <p>Modifiez ou effacez les filtres pour consulter d’autres actions.</p>
+            {% else %}
+                <strong>Le journal est vide.</strong>
+                <p>Les connexions échouées et les actions sensibles apparaîtront ici après leur enregistrement.</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <p class="muted" role="status">{{ total }} action(s) — de la plus récente à la plus ancienne.</p>
+        <div class="table-wrap">
+            <table>
+                <caption>Actions sensibles enregistrées — dates en UTC</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">N°</th>
+                        <th scope="col">Date (UTC)</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Utilisateur</th>
+                        <th scope="col">Élément concerné</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in events %}
+                        <tr>
+                            <td>{{ event.id }}</td>
+                            <td>{{ event.created_at|date('d/m/Y à H:i:s', 'UTC') }}</td>
+                            <td>{{ actions[event.action] ?? event.action }}</td>
+                            <td>
+                                {% if event.utilisateur_id is null %}
+                                    Non authentifié
+                                {% else %}
+                                    {{ event.utilisateur_nom ?? 'Utilisateur' }} — n° {{ event.utilisateur_id }}
+                                    {% if event.utilisateur_deleted_at %}<span class="muted">(désactivé)</span>{% endif %}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if event.entite_type %}
+                                    {{ entity_labels[event.entite_type] ?? event.entite_type }} n° {{ event.entite_id }}
+                                {% else %}—{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if not load_error and errors is empty and last_page > 1 %}
+        <nav class="pagination" aria-label="Pagination du journal">
+            {% if previous_url %}<a href="{{ previous_url }}">Précédent</a>{% endif %}
+            <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
+            {% if next_url %}<a href="{{ next_url }}">Suivant</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

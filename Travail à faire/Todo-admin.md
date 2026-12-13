@@ -62,10 +62,12 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 - [x] Suppressions logiques : clients, départs, trajets, véhicules, chauffeurs et désactivation des comptes journalisés dans la même transaction (2026-12-13)
 - [x] Suppressions définitives depuis la corbeille enregistrées dans la même transaction (2026-12-13)
 - [x] Changements effectifs de rôle journalisés dans la même transaction (2026-12-13)
-- [ ] Écran `/admin/journal`, administrateur seulement
-- [ ] Pagination et filtres par action, utilisateur et date
+- [x] Écran `/admin/journal`, administrateur seulement : contrôles Twig/HTTP réussis (2026-12-13)
+- [x] Pagination serveur (20 lignes) et filtres par action, utilisateur et dates UTC conservés dans l'adresse (2026-12-13)
 - [x] Aucun mot de passe ni jeton dans le journal : vérifié pour les quatre actions actuelles (2026-12-13)
 - [x] Tableau des quatre actions journalisées rempli dans Avancement-3-1 (2026-12-13)
+
+Contrôle visuel navigateur et relecture du binôme encore à effectuer pour ce nouvel écran ; aucune validation visuelle n'est déclarée.
 
 ### Étape 4 : Historique des statuts
 
@@ -76,7 +78,7 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 
 ### Étape 5 : Tests de sécurité
 
-- [ ] Journal refusé (403) à un non-administrateur
+- [x] Journal refusé (403) à un utilisateur ou gestionnaire ; visiteur redirigé vers la connexion (tests unitaires/HTTP, 2026-12-13)
 - [ ] Changement de statut refusé à un utilisateur
 
 ### Étape 6 : Jalon partie 1

@@ -48,7 +48,10 @@
                         <a href="{{ base_url }}vehicules">Véhicules</a>
                         <a href="{{ base_url }}chauffeurs">Chauffeurs</a>
                         <a href="{{ base_url }}corbeille">Corbeille</a>
-                        {% if auth.hasRole(['administrateur']) %}<a href="{{ base_url }}admin/comptes">Comptes</a>{% endif %}
+                        {% if auth.hasRole(['administrateur']) %}
+                            <a href="{{ base_url }}admin/comptes">Comptes</a>
+                            <a href="{{ base_url }}admin/journal">Journal des actions</a>
+                        {% endif %}
                     {% endif %}
                 </nav>
             </aside>

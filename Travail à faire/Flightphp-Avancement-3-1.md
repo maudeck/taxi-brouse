@@ -94,8 +94,8 @@
 | Connexions échouées enregistrées | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 | Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 | Changements de rôle enregistrés | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 | Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 2026-12-13 | Côté admin (ETU à renseigner) |
 
 **Liste des actions journalisées et justification de chacune :**
@@ -129,6 +129,10 @@
 
 **Validation de ce lot et confidentialité :** `composer check` : 282 tests, 1 379 assertions, PHPStan niveau 8 sans erreur. Les six changements possibles entre rôles, les trois rôles identiques, les refus de droits/CSRF/rôle invalide/compte inexistant ou désactivé, les champs d'audit falsifiés, les pannes, les mises à jour sans effet et les modifications concurrentes sont testés. HTTP sur copie avec conteneur réel : un rôle attribué devient effectif dans la session déjà ouverte ; un gestionnaire reste refusé pour la gestion des rôles ; panne du journal en 503 puis nouvel essai avec le même formulaire réussi ; rejeu ou rôle identique sans doublon ; clés étrangères valides. La relecture des quatre méthodes publiques de journalisation et leurs tests de contrôleur confirment l'absence de mot de passe, cookie, jeton, e-mail saisi ou contenu libre dans les événements actuels ; les actions sont des constantes serveur et les cibles/auteurs des références contrôlées. Le tableau ci-dessus couvre les quatre actions demandées ; la restauration de la partie 3.2 nécessitera un événement supplémentaire. Base du projet inchangée ; serveur et copies temporaires supprimés. Écran du journal, filtres et pagination encore à faire ; jalons communs et démonstration humaine toujours ouverts.
 
+**Sixième lot admin — consultation du journal (2026-12-13) :** route `GET /admin/journal` protégée par `AdminMiddleware`, avec contrôle administrateur dans le contrôleur avant les requêtes du journal et lien de menu réservé à ce rôle. Tableau avec date UTC, action, auteur et référence de cible ; auteurs désactivés conservés et actions non authentifiées explicitement identifiées. Pagination SQL de 20 événements, tri décroissant par date puis identifiant, filtres combinables par action, auteur (ou non authentifié) et dates inclusives à la seconde. Les paramètres validés restent dans les formulaires et URL précédent/suivant. Les filtres invalides produisent une erreur 422 près du champ, sans liste non filtrée ; une panne de lecture produit 503 sans détail technique. États vide et sans résultat avec consigne, fil d'Ariane et conteneur de tableau réutilisés. Seules les métadonnées et les noms d'auteurs sont sélectionnés ; aucun e-mail ni hachage n'est chargé. Consultation en lecture seule : POST refusé en 405.
+
+**Vérifications de consultation :** `composer check` : 310 tests, 1 524 assertions, PHPStan niveau 8 sans erreur ; tous les templates compilent. Tests des droits avant accès au journal, ordre et pagination, filtres combinés et bornes de dates, acteur anonyme/désactivé, paramètres malformés, page invalide ou trop grande, données HTML échappées et stockage indisponible. Rendu réel Twig utilisé pour les états, les valeurs conservées, les libellés, le menu et l'échappement. HTTP sur copies temporaires : visiteur vers connexion, utilisateur/gestionnaire 403, administrateur 200 ; 46 événements paginés, filtre de 23 résultats avec liens précédent/suivant et actualisation conservant les critères ; filtres non authentifié/désactivé/vide, erreurs 422, POST 405 et panne 503 vérifiés. Consultation sans modification des événements, base du projet inchangée ; serveurs et copies supprimés. Le contrôle visuel via navigateur intégré n'était pas disponible dans cette session ; aucun test visuel, mobile ou extérieur n'est déclaré pour ce lot. Les fonctions et vérifications automatisées de l'étape 3 sont réalisées ; son statut reste en cours jusqu'à la relecture du binôme et au contrôle visuel. Les jalons communs restent ouverts.
+
 ---
 
 ## Étape 4 : Historique des changements de statut des commandes
@@ -156,7 +160,7 @@
 | Jeton de réinitialisation déjà utilisé | Refusé | … |
 | Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
 | Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
+| Accès au journal avec un compte non administrateur | Refus (403) | Utilisateur et gestionnaire : 403 en tests unitaires et HTTP sur copie (2026-12-13). Visiteur : redirection vers connexion. |
 | Changement de statut non autorisé par un utilisateur | Refus | … |
 
 **Autres tests réalisés :** …
@@ -180,6 +184,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| Niveau 3.1, étape 3 (consultation), 2026-12-13 | Codex | Regrouper écran administrateur, pagination et filtres du journal | 310 tests, 1 524 assertions, PHPStan sans erreur ; compilation/rendu Twig et HTTP sur copies : rôles, filtres, pages, absence de modification et pannes ; contrôle visuel non exécuté, outil indisponible | Contrôleur et vue audit, route protégée et menu admin ; paramètres validés/préparés, états accessibles et documentation ; relecture/visuel du binôme en attente |
 | Niveau 3.1, étape 3 (changements de rôle), 2026-12-13 | Codex | Journaliser les changements de rôle puis vérifier la confidentialité des actions actuelles | 282 tests, 1 379 assertions, PHPStan sans erreur ; transitions, refus, conflits, panne/réessai et contrôle HTTP sur copie ; relecture des quatre méthodes d'audit | Événement account.role_changed, transaction et vérification des droits/rôle précédent à l'écriture ; tests, politique et suivi ; confidentialité et tableau des actions validés pour les quatre événements actuels |
 | Niveau 3.1, étape 3 (archivages), 2026-12-13 | Codex | Journaliser les suppressions logiques après les suppressions définitives | 263 tests, 1 245 assertions, PHPStan sans erreur ; contrôle HTTP des six types sur copie avec droits, contraintes, rejeu et panne/réessai | Événement entity.archived, transactions et injection dans les contrôleurs ; règles métier relues dans la transaction ; fixtures et tests ajoutés ; README, sécurité et suivi actualisés |
 | Niveau 3.1, étape 3 (suppressions définitives), 2026-12-13 | Codex | Continuer la journalisation par un lot relisible couvrant la corbeille | 219 tests, 855 assertions, PHPStan sans erreur ; six types de cible, auteur de session, refus, rejeu, contraintes et annulation sur panne d'audit ; HTTP sur copie avec conteneur réel | Suppression et événement dans la même transaction, exception d'audit dédiée, contrôles d'erreur et suivi ; archivages encore à faire |
@@ -198,6 +203,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
+| 2026-12-13 | Lot admin : écran du journal | Consultation administrateur avec pagination et filtres ; tests unitaires, Twig et HTTP réussis | Relecture/visuel de l'écran, historique des statuts, restaurations ; validations communes | Outil de pilotage du navigateur intégré indisponible ; pas de test visuel déclaré |
 | 2026-12-13 | Petit lot admin : changements de rôle | Changement effectif et événement atomiques ; conflits/refus/pannes testés ; confidentialité et tableau des quatre actions vérifiés | Écran /admin/journal, pagination et filtres ; restaurations ; validations communes niveau 2 | Aucun blocage identifié sur ce lot ; consultation du journal non livrée |
 | 2026-12-13 | Petit lot admin : archivages | Archivages et désactivations journalisés et testés ; annulation sur conflit ou panne du journal | Changements de rôle, écran admin et filtres ; restaurations ; validations communes niveau 2 | Aucun blocage identifié sur les six types contrôlés ; journal complet non livré |
 | 2026-12-13 | Petit lot admin : suppressions définitives | Événements avec auteur/cible, transactions et refus vérifiés pour la corbeille | Archivages, restaurations, changements de rôle, écran admin et filtres ; validations communes niveau 2 | Aucun blocage identifié sur ce périmètre ; journal complet non livré |
