@@ -22,6 +22,21 @@
         <dd>{{ labels[reservation.statut] }}</dd>
     </dl>
 
+    <h2>Historique des statuts</h2>
+    {% if status_history %}
+        <ol>
+            {% for change in status_history %}
+                <li>
+                    {{ change.changed_at|date('d/m/Y à H:i') }} UTC :
+                    {{ labels[change.old_status] }} → {{ labels[change.new_status] }}
+                    <span class="muted">par {{ change.changed_by ?: 'un compte supprimé' }}</span>
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <p class="muted">Aucun changement de statut enregistré.</p>
+    {% endif %}
+
     <table>
         <thead>
             <tr>

@@ -7,6 +7,7 @@
 
 {% block head %}
     <script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/reservation-seats.js" defer></script>
+    <script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/reservation-client-autocomplete.js" defer></script>
 {% endblock %}
 
 {% block body %}
@@ -56,8 +57,35 @@
         <div class="booking-layout">
             <section class="booking-selection" aria-label="Choix des places">
                 {% if ask_client %}
-                    <p class="booking-client-field">
-                        <label for="client_id">Client</label>
+                    <div class="booking-client-field client-autocomplete" data-client-autocomplete>
+                        {% set selected_client_label = '' %}
+                        {% for client in clients %}
+                            {% if values.client_id == client.id ~ '' %}
+                                {% set selected_client_label = client.nom ~ ' — ' ~ client.telephone ~ ' (n° ' ~ client.id ~ ')' %}
+                            {% endif %}
+                        {% endfor %}
+                        <label for="client-search">Client</label>
+                        <input id="client-search"
+                               type="search"
+                               list="client-options"
+                               autocomplete="off"
+                               placeholder="Rechercher par nom ou téléphone"
+                               aria-describedby="client-search-help{% if errors.client_id is defined %} client_id-error{% endif %}"
+                               {% if errors.client_id is defined %}aria-invalid="true"{% endif %}
+                               value="{{ selected_client_label }}">
+                        <datalist id="client-options">
+                            {% for client in clients %}
+                                {% set client_label = client.nom ~ ' — ' ~ client.telephone ~ ' (n° ' ~ client.id ~ ')' %}
+                                <option value="{{ client_label }}"
+                                        data-client-id="{{ client.id }}"
+                                        data-client-label="{{ client.nom }}"></option>
+                                <option value="{{ client.telephone }} — {{ client.nom }} (n° {{ client.id }})"
+                                        data-client-id="{{ client.id }}"
+                                        data-client-label="{{ client.nom }}"></option>
+                            {% endfor %}
+                        </datalist>
+                        <p id="client-search-help" class="field-hint">Saisissez un nom ou un numéro, puis choisissez une suggestion.</p>
+                        <p class="field-hint" data-client-selection role="status" aria-live="polite"></p>
                         <select id="client_id" name="client_id" required {{ forms.attrs(errors, 'client_id') }}>
                             <option value="">Choisir un client</option>
                             {% for client in clients %}
@@ -67,7 +95,8 @@
                             {% endfor %}
                         </select>
                         {{ forms.error(errors, 'client_id') }}
-                    </p>
+                        <input type="hidden" data-selected-client-label value="{{ selected_client_label }}">
+                    </div>
                 {% endif %}
 
                 {% if ask_phone %}

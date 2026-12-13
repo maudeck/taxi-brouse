@@ -80,6 +80,17 @@ class DepartureControllerTest extends TestCase
                 nombre_places INTEGER NOT NULL
             )'
         );
+        $this->db->exec(
+            "CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY,
+                actor_id INTEGER,
+                action TEXT NOT NULL,
+                target_type TEXT NOT NULL,
+                target_id INTEGER,
+                details TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"
+        );
         $this->db->runQuery(
             'INSERT INTO trajets (id, ville_depart, ville_arrivee, duree_minutes) VALUES (1, ?, ?, ?)',
             ['Antsirabe', 'Antananarivo', 240]

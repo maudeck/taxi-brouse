@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Config;
+use App\Utils\AuditLog;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -240,10 +241,20 @@ class ClientController
             return;
         }
 
-        $this->db->runQuery(
-            'UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
-            [(int) $id]
-        );
+        $this->db->transaction(function () use ($id): void {
+            $this->db->runQuery(
+                'UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+                [(int) $id]
+            );
+            $actorId = $this->session->get('auth_user_id');
+            AuditLog::record(
+                $this->db,
+                is_int($actorId) ? $actorId : null,
+                'client_archived',
+                'client',
+                (int) $id
+            );
+        });
 
         $this->rotateCsrfToken();
         $this->session->set('trash_flash_success', 'Client archivé. Son historique de réservations est conservé.');

@@ -39,6 +39,17 @@ class ClientControllerTest extends TestCase
                 client_id INTEGER NOT NULL
             )'
         );
+        $this->db->exec(
+            "CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY,
+                actor_id INTEGER,
+                action TEXT NOT NULL,
+                target_type TEXT NOT NULL,
+                target_id INTEGER,
+                details TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"
+        );
     }
 
     public function testIndexPaginatesActiveClientsOnTheServer(): void

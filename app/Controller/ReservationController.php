@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLog;
 use App\Utils\Config;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -348,6 +349,22 @@ class ReservationController
                     'UPDATE reservations SET statut = ? WHERE id = ? AND statut = ?',
                     [$new, (int) $id, $current]
                 )->rowCount() === 1;
+                if ($updated) {
+                    $this->db->runQuery(
+                        'INSERT INTO reservation_status_history
+                         (reservation_id, old_status, new_status, changed_by_id)
+                         VALUES (?, ?, ?, ?)',
+                        [(int) $id, $current, $new, $this->userId()]
+                    );
+                    AuditLog::record(
+                        $this->db,
+                        $this->userId(),
+                        'reservation_status_changed',
+                        'reservation',
+                        (int) $id,
+                        ['old_status' => $current, 'new_status' => $new]
+                    );
+                }
                 if ($updated && $new === 'annulee') {
                     $this->db->runQuery(
                         'DELETE FROM sieges_reservation WHERE reservation_id = ?',
@@ -812,6 +829,7 @@ class ReservationController
         $this->app->render('reservations/show', [
             'csrf_token' => $this->auth->csrfToken(),
             'reservation' => $reservation,
+            'status_history' => $this->statusHistory((int) $reservation['id']),
             'lines' => $lines,
             'total' => $total,
             'labels' => self::STATUS_LABELS,
@@ -820,6 +838,21 @@ class ReservationController
             'error' => $error,
             'flash_success' => $this->consumeFlash(),
         ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>|Collection>
+     */
+    private function statusHistory(int $reservationId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT h.old_status, h.new_status, h.changed_at, u.nom AS changed_by
+             FROM reservation_status_history h
+             LEFT JOIN utilisateurs u ON u.id = h.changed_by_id
+             WHERE h.reservation_id = ?
+             ORDER BY h.changed_at ASC, h.id ASC',
+            [$reservationId]
+        );
     }
 
     private function renderNotEditable(Collection $reservation): void

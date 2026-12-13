@@ -33,6 +33,14 @@ final class Config
         'DB_USERNAME' => 'database.user',
         'DB_PASSWORD' => 'database.password',
         'DB_SQLITE_PATH' => 'database.file_path',
+        'APP_PUBLIC_URL' => 'app.public_url',
+        'SMTP_HOST' => 'smtp.host',
+        'SMTP_PORT' => 'smtp.port',
+        'SMTP_USERNAME' => 'smtp.username',
+        'SMTP_PASSWORD' => 'smtp.password',
+        'SMTP_ENCRYPTION' => 'smtp.encryption',
+        'SMTP_FROM_ADDRESS' => 'smtp.from_address',
+        'SMTP_FROM_NAME' => 'smtp.from_name',
     ];
 
     /**
@@ -107,6 +115,21 @@ final class Config
         return rtrim($url, '/') . '/';
     }
 
+    /** URL absolue publique utilisée dans les liens envoyés par e-mail. */
+    public function publicUrl(): string
+    {
+        $url = trim((string) $this->get('app.public_url', 'http://localhost:8000/'));
+        if (filter_var($url, FILTER_VALIDATE_URL) === false || !in_array(
+            strtolower((string) parse_url($url, PHP_URL_SCHEME)),
+            ['http', 'https'],
+            true
+        )) {
+            throw new \RuntimeException('APP_PUBLIC_URL doit être une URL HTTP ou HTTPS valide.');
+        }
+
+        return rtrim($url, '/') . '/';
+    }
+
     /**
      * Overlay mapped environment variables onto file config.
      * Env wins when the variable is set and the string is non-empty.
@@ -145,6 +168,14 @@ final class Config
     {
         if ($path === 'app.debug') {
             return in_array(strtolower($raw), ['1', 'true', 'yes', 'on'], true);
+        }
+        if ($path === 'smtp.port') {
+            $port = filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
+            if (!is_int($port)) {
+                throw new \InvalidArgumentException('SMTP_PORT doit être compris entre 1 et 65535.');
+            }
+
+            return $port;
         }
 
         return $raw;

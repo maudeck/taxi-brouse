@@ -20,6 +20,27 @@ php scripts/init_database.php
 Le script crée `database.sqlite` à partir de `schema.sql` et charge les données de `seed.sql` lorsque la base ne contient pas encore de clients.
 Pour une base existante, appliquer les nouvelles évolutions du schéma avec `php runway migrate` avant de relancer l'application.
 
+## E-mails de sécurité (SMTP)
+
+Les liens de vérification d'adresse et de réinitialisation de mot de passe sont envoyés par SMTP avec PHPMailer. Copiez `.env.example` vers `.env`, puis renseignez les paramètres du fournisseur SMTP sans les committer :
+
+```dotenv
+APP_PUBLIC_URL=https://votre-domaine.example/
+SMTP_HOST=smtp.votre-fournisseur.example
+SMTP_PORT=587
+SMTP_USERNAME=votre-identifiant
+SMTP_PASSWORD=votre-mot-de-passe-smtp
+SMTP_ENCRYPTION=tls
+SMTP_FROM_ADDRESS=no-reply@votre-domaine.example
+SMTP_FROM_NAME=Soavadia
+```
+
+`SMTP_ENCRYPTION` accepte `tls` (STARTTLS), `ssl` (TLS implicite) ou `none` (réseau de confiance uniquement). `APP_PUBLIC_URL` doit être l'URL publique complète de l'application, avec son éventuel sous-chemin. Sans configuration SMTP valide, les pages d'envoi signalent l'échec et n'ouvrent pas l'accès aux comptes non vérifiés.
+
+Les demandes de réinitialisation ont une limite de trois par adresse et par heure, avec au plus une demande par minute. Les jetons sont aléatoires, hachés en base, expirent après une heure et ne servent qu'une fois. Les liens de vérification expirent après 24 heures. Les journaux n'enregistrent ni mot de passe ni jeton.
+
+Pages de compte : `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe`, `/verifier-email` et renvoi de vérification depuis la connexion ou le profil. Le journal administrateur est consultable sur `/admin/journal`; les changements de statut d'une réservation figurent dans son détail.
+
 ## Lancement
 
 ```bash

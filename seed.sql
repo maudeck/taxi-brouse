@@ -15,6 +15,9 @@ INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, role) VALUES
     (2, 'Gestionnaire Démonstration', 'gestionnaire@example.test', '$2y$12$ZCgus1BDXSKyOsv5vCkL5uBmK9in3FMgGGWLAzC75F0pmyh1ke9KG', 'gestionnaire'),
     (3, 'Aina Rakoto', 'aina@example.test', '$2y$12$E8pGB2SFlG46YnLHAGkdyuP7s7L9G0u6v3egoqPMGoZ4r8/tGfdMq', 'utilisateur'),
     (4, 'Soa Rabe', 'soa@example.test', '$2y$12$bM6aDpFDRVvyNnlfApUWeuOI6nc./2ezhRFQyHmftoK3MjVG1zh1i', 'utilisateur');
+INSERT INTO account_email_status (user_id, email_verified_at) VALUES
+    (1, CURRENT_TIMESTAMP), (2, CURRENT_TIMESTAMP),
+    (3, CURRENT_TIMESTAMP), (4, CURRENT_TIMESTAMP);
 
 -- Comptes liés pour Aina et Soa ; les autres clients viennent du guichet.
 -- Numéros fictifs réservés aux démonstrations de cette application.

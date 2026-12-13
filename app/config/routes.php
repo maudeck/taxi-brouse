@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\AdminAuditController;
 use App\Controller\DashboardController;
 use App\Controller\CustomerPagesController;
 use App\Controller\DepartureController;
@@ -32,6 +33,12 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/inscription', [AuthController::class, 'register']);
         $router->get('/connexion', [AuthController::class, 'loginForm']);
         $router->post('/connexion', [AuthController::class, 'login']);
+        $router->get('/mot-de-passe-oublie', [AuthController::class, 'forgotPasswordForm']);
+        $router->post('/mot-de-passe-oublie', [AuthController::class, 'requestPasswordReset']);
+        $router->get('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPasswordForm']);
+        $router->post('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPassword']);
+        $router->get('/verifier-email', [AuthController::class, 'verifyEmail']);
+        $router->post('/verification-email/renvoyer', [AuthController::class, 'resendVerification']);
 
         // Toute personne connectée
         $router->group('', function (Router $router) {
@@ -42,6 +49,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('/tableau-de-bord', function (Router $router) {
             $router->get('', [DashboardController::class, 'index']);
         }, [ManagerMiddleware::class]);
+
+        $router->group('/admin', function (Router $router) {
+            $router->get('/journal', [AdminAuditController::class, 'index']);
+        }, [AdminMiddleware::class]);
 
         $router->group('/clients', function (Router $router) {
             $router->get('', [ClientController::class, 'index']);

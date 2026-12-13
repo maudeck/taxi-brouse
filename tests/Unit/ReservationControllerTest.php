@@ -120,6 +120,33 @@ class ReservationControllerTest extends TestCase
         $this->assertSame(2, $this->rowCount('reservations'));
     }
 
+    public function testStatusChangesAreRecordedInHistoryAndAuditLog(): void
+    {
+        $this->reserve(2, ['1' => '1']);
+        $this->controller(1, ['statut' => 'validee'])->changeStatus(1);
+
+        $history = $this->db->fetchRow(
+            'SELECT old_status, new_status, changed_by_id
+             FROM reservation_status_history WHERE reservation_id = 1'
+        );
+        $this->assertNotNull($history);
+        $this->assertSame('en_attente', $history['old_status']);
+        $this->assertSame('validee', $history['new_status']);
+        $this->assertSame(1, (int) $history['changed_by_id']);
+
+        $audit = $this->db->fetchRow(
+            "SELECT action, details FROM audit_log
+             WHERE action = 'reservation_status_changed' AND target_id = 1"
+        );
+        $this->assertNotNull($audit);
+        $this->assertSame('reservation_status_changed', $audit['action']);
+        $this->assertStringContainsString('"new_status":"validee"', (string) $audit['details']);
+
+        $this->controller(1)->show(1);
+        $this->assertCount(1, $this->viewData['status_history']);
+        $this->assertSame('en_attente', $this->viewData['status_history'][0]['old_status']);
+    }
+
     public function testAnotherReservationCannotClaimAnOccupiedSeat(): void
     {
         $this->controller(2, ['seats' => ['2' => ['4']]])->store();
@@ -138,6 +165,17 @@ class ReservationControllerTest extends TestCase
         $this->assertSame(2, $this->viewData['preferred_departure_id']);
         $this->assertCount(1, $this->viewData['departures']);
         $this->assertSame(2, (int) $this->viewData['departures'][0]['id']);
+    }
+
+    public function testManagerReservationFormProvidesActiveClientsForAutocomplete(): void
+    {
+        $this->db->runQuery('UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = 2');
+
+        $this->controller(1)->create();
+
+        $this->assertTrue($this->viewData['ask_client']);
+        $this->assertCount(1, $this->viewData['clients']);
+        $this->assertSame('Aina', (string) $this->viewData['clients'][0]['nom']);
     }
 
     public function testCreateWithoutDepartureOnlyOffersDepartureChoices(): void

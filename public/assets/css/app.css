@@ -888,6 +888,83 @@ textarea:disabled {
 
 .empty-state .btn { margin-top: 1rem; }
 
+.home-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 2rem;
+    background: linear-gradient(120deg, var(--panel), var(--accent-soft));
+}
+
+.home-intro h1,
+.home-reservations h2 { margin: 0; }
+
+.home-intro p:not(.eyebrow) { margin-bottom: 0; color: var(--muted); }
+
+.home-reservations { margin-top: 1.5rem; }
+
+.home-reservations .page-header { align-items: center; }
+
+.home-reservation-list { display: grid; gap: 1rem; }
+
+.home-reservation {
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+}
+
+.home-reservation-heading,
+.home-reservation-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.home-reservation-heading h3 { margin: 0; font-size: 1.05rem; }
+
+.home-reservation-lines {
+    display: grid;
+    gap: 0.6rem;
+    margin: 1rem 0;
+    padding-left: 1.25rem;
+}
+
+.home-reservation-lines li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+}
+
+.home-reservation-total {
+    margin: 0;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--border);
+}
+
+.home-reservation-total strong { color: var(--accent); }
+
+.client-autocomplete select { margin-top: 0.5rem; }
+
+.client-autocomplete.is-enhanced select { display: none; }
+
+.client-autocomplete .field-hint:empty { display: none; }
+
+@media (max-width: 640px) {
+    .home-intro,
+    .home-reservations .page-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .home-intro { padding: 1.4rem; }
+    .home-intro .btn,
+    .home-reservations .page-header .btn { width: 100%; text-align: center; }
+}
+
 /* 7. Tableaux ------------------------------------------------------------- */
 .table-wrap {
     overflow-x: auto;

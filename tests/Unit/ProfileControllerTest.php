@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Controller\ProfileController;
 use App\Utils\Auth;
 use App\Utils\Config;
+use App\Utils\EmailSender;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\net\Request;
@@ -27,22 +28,16 @@ class ProfileControllerTest extends TestCase
     /** @var Auth */
     private $auth;
 
+    /** @var EmailSender&MockObject */
+    private $emailSender;
+
     /** @var string */
     private $savePath;
 
     protected function setUp(): void
     {
         $this->db = new SimplePdo('sqlite::memory:');
-        $this->db->exec(
-            "CREATE TABLE utilisateurs (
-                id INTEGER PRIMARY KEY,
-                nom TEXT NOT NULL,
-                email TEXT COLLATE NOCASE NOT NULL UNIQUE,
-                mot_de_passe_hash TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT 'utilisateur',
-                deleted_at TEXT DEFAULT NULL
-            )"
-        );
+        $this->db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/schema.sql'));
         $this->savePath = sys_get_temp_dir() . '/profile_test_' . bin2hex(random_bytes(6));
         $this->session = new Session([
             'start_session' => false,
@@ -50,6 +45,7 @@ class ProfileControllerTest extends TestCase
             'save_path' => $this->savePath,
         ]);
         $this->auth = new Auth($this->db, $this->session);
+        $this->emailSender = $this->createMock(EmailSender::class);
         $this->auth->login($this->addUser('aina@example.test', Auth::ADMINISTRATEUR));
     }
 
@@ -66,8 +62,16 @@ class ProfileControllerTest extends TestCase
         $this->controller([], null, 'profile/index')->index();
     }
 
-    public function testUpdateChangesNameAndEmailButIgnoresSubmittedRole(): void
+    public function testUpdateKeepsCurrentEmailUntilTheNewAddressIsVerified(): void
     {
+        $this->emailSender->expects($this->once())
+            ->method('send')
+            ->with(
+                'aina.r@example.test',
+                'Confirmation de votre nouvelle adresse e-mail',
+                $this->stringContains('verifier-email?token='),
+                $this->stringContains('verifier-email?token=')
+            );
         $this->controller([
             'csrf_token' => $this->auth->csrfToken(),
             'nom' => 'Aina R.',
@@ -78,8 +82,11 @@ class ProfileControllerTest extends TestCase
         $row = $this->db->fetchRow('SELECT nom, email, role FROM utilisateurs WHERE id = 1');
         $this->assertNotNull($row);
         $this->assertSame('Aina R.', $row['nom']);
-        $this->assertSame('aina.r@example.test', $row['email']);
+        $this->assertSame('aina@example.test', $row['email']);
         $this->assertSame(Auth::ADMINISTRATEUR, $row['role']);
+        $pending = $this->db->fetchRow('SELECT pending_email FROM account_email_status WHERE user_id = 1');
+        $this->assertNotNull($pending);
+        $this->assertSame('aina.r@example.test', $pending['pending_email']);
     }
 
     public function testUpdateRejectsAnEmailAlreadyOwnedByAnotherAccount(): void
@@ -221,7 +228,8 @@ class ProfileControllerTest extends TestCase
             $this->db,
             $this->auth,
             $this->session,
-            new Config(['app' => ['base_url' => '/']])
+            new Config(['app' => ['base_url' => '/']]),
+            $this->emailSender
         );
     }
 
@@ -231,7 +239,12 @@ class ProfileControllerTest extends TestCase
             'INSERT INTO utilisateurs (nom, email, mot_de_passe_hash, role) VALUES (?, ?, ?, ?)',
             ['Aina', $email, password_hash('motdepasse1', PASSWORD_BCRYPT, ['cost' => 4]), $role]
         );
+        $id = (int) $this->db->lastInsertId();
+        $this->db->runQuery(
+            'INSERT INTO account_email_status (user_id, email_verified_at) VALUES (?, ?)',
+            [$id, gmdate('Y-m-d H:i:s')]
+        );
 
-        return (int) $this->db->lastInsertId();
+        return $id;
     }
 }
