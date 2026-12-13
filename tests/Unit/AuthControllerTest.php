@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\AuthController;
 use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -30,19 +31,13 @@ class AuthControllerTest extends TestCase
     /** @var string|null */
     private $savePath;
 
+    /** @var array<string, mixed> */
+    private $viewData = [];
+
     protected function setUp(): void
     {
         $this->db = new SimplePdo('sqlite::memory:');
-        $this->db->exec(
-            "CREATE TABLE utilisateurs (
-                id INTEGER PRIMARY KEY,
-                nom TEXT NOT NULL,
-                email TEXT COLLATE NOCASE NOT NULL UNIQUE,
-                mot_de_passe_hash TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT 'utilisateur',
-                deleted_at TEXT DEFAULT NULL
-            )"
-        );
+        $this->db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/schema.sql'));
         $this->savePath = sys_get_temp_dir() . '/auth_test_' . bin2hex(random_bytes(6));
         $this->session = new Session([
             'start_session' => false,
@@ -125,6 +120,7 @@ class AuthControllerTest extends TestCase
         $this->assertNotNull($user);
         $this->assertSame($id, $user['id']);
         $this->assertNotSame($oldSessionId, $this->session->id());
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
     }
 
     public function testLoginRejectsWrongPassword(): void
@@ -133,6 +129,7 @@ class AuthControllerTest extends TestCase
         $this->post($this->credentials('mauvais'), 401, 'auth/login', 'form')->login();
 
         $this->assertNull($this->auth->user());
+        $this->assertAnonymousFailureRecorded();
     }
 
     public function testLoginRejectsDeletedAccount(): void
@@ -142,6 +139,82 @@ class AuthControllerTest extends TestCase
         $this->post($this->credentials('motdepasse1'), 401, 'auth/login', 'form')->login();
 
         $this->assertNull($this->auth->user());
+        $this->assertAnonymousFailureRecorded();
+    }
+
+    public function testUnknownAccountProducesTheSameFailureAndAnonymousEvent(): void
+    {
+        $this->post($this->credentials('mauvais'), 401, 'auth/login', 'form')->login();
+
+        $this->assertNull($this->auth->user());
+        $this->assertAnonymousFailureRecorded();
+    }
+
+    public function testLoginWithInvalidCsrfDoesNotCreateAnAuthenticationEvent(): void
+    {
+        $this->post(['csrf_token' => 'faux'] + $this->credentials('mauvais'), 403, 'auth/login', 'form')->login();
+
+        $this->assertNull($this->auth->user());
+        $this->assertSame([], $this->db->fetchAll('SELECT * FROM journal_actions'));
+    }
+
+    public function testSubmittedAuditFieldsAndSecretsCannotEnterTheJournal(): void
+    {
+        $id = $this->addUser('aina@example.test', 'utilisateur');
+        $password = bin2hex(random_bytes(16));
+        $data = $this->credentials($password) + [
+            'utilisateur_id' => $id,
+            'action' => 'account.role_changed',
+            'entite_type' => 'utilisateur',
+            'entite_id' => $id,
+            'created_at' => '2000-01-01 00:00:00',
+            'cookie' => 'cookie-a-ne-pas-stocker',
+        ];
+        $this->post($data, 401, 'auth/login', 'form')->login();
+
+        $this->assertAnonymousFailureRecorded();
+        $event = $this->db->fetchRow('SELECT * FROM journal_actions');
+        $this->assertNotNull($event);
+        $this->assertNotSame($data['created_at'], $event['created_at']);
+        $stored = (string) json_encode($event->getData());
+        foreach ([$password, $data['csrf_token'], $data['email'], $data['cookie']] as $secret) {
+            $this->assertStringNotContainsString((string) $secret, $stored);
+        }
+    }
+
+    public function testEachFailedAttemptAppendsAnEventWithoutChangingThePreviousOne(): void
+    {
+        $this->post($this->credentials('mauvais'), 401, 'auth/login', 'form')->login();
+        $before = $this->db->fetchRow('SELECT * FROM journal_actions ORDER BY id');
+        $this->assertNotNull($before);
+
+        $this->post($this->credentials('autre'), 401, 'auth/login', 'form')->login();
+
+        $this->assertCount(2, $this->db->fetchAll('SELECT * FROM journal_actions'));
+        $this->assertEquals($before, $this->db->fetchRow('SELECT * FROM journal_actions ORDER BY id'));
+    }
+
+    public function testUnavailableAuditStorageDoesNotExposeDetailsOrOpenASession(): void
+    {
+        $this->db->exec('DROP TABLE journal_actions');
+        $log = tempnam(sys_get_temp_dir(), 'audit_error_');
+        $this->assertNotFalse($log);
+        $previousLog = ini_get('error_log');
+        ini_set('error_log', $log);
+
+        try {
+            $this->post($this->credentials('mauvais'), 401, 'auth/login', 'form')->login();
+            $this->assertNull($this->auth->user());
+            $this->assertSame('Adresse e-mail ou mot de passe incorrect.', $this->viewData['errors']['form']);
+            $message = (string) file_get_contents($log);
+            $this->assertStringContainsString('Journal indisponible', $message);
+            foreach (['SQLSTATE', 'journal_actions', 'aina@example.test', 'mauvais'] as $privateValue) {
+                $this->assertStringNotContainsString($privateValue, $message);
+            }
+        } finally {
+            ini_set('error_log', (string) $previousLog);
+            unlink($log);
+        }
     }
 
     public function testLogoutClosesTheSession(): void
@@ -192,14 +265,33 @@ class AuthControllerTest extends TestCase
         } else {
             $app->expects($this->once())->method('render')->with(
                 $template,
-                $this->callback(static function (array $view) use ($errorField): bool {
+                $this->callback(function (array $view) use ($errorField): bool {
+                    $this->viewData = $view;
                     return isset($view['errors'][$errorField])
                         && !isset($view['values']['mot_de_passe']);
                 })
             );
         }
 
-        return new AuthController($app, $this->db, $this->auth, new Config(['app' => ['base_url' => '/']]));
+        return new AuthController(
+            $app,
+            $this->db,
+            $this->auth,
+            new Config(['app' => ['base_url' => '/']]),
+            new AuditLogger($this->db)
+        );
+    }
+
+    private function assertAnonymousFailureRecorded(): void
+    {
+        $rows = $this->db->fetchAll('SELECT * FROM journal_actions');
+        $this->assertCount(1, $rows);
+        $this->assertSame(AuditLogger::LOGIN_FAILED, $rows[0]['action']);
+        $this->assertNull($rows[0]['utilisateur_id']);
+        $this->assertNull($rows[0]['entite_type']);
+        $this->assertNull($rows[0]['entite_id']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $rows[0]['created_at']);
+        $this->assertSame('Adresse e-mail ou mot de passe incorrect.', $this->viewData['errors']['form']);
     }
 
     /**

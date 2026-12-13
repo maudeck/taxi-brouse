@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -31,15 +32,19 @@ class AuthController
     /** @var Config */
     private $config;
 
+    /** @var AuditLogger */
+    private $audit;
+
     /**
      * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Auth $auth, Config $config)
+    public function __construct(Engine $app, SimplePdo $db, Auth $auth, Config $config, AuditLogger $audit)
     {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
         $this->config = $config;
+        $this->audit = $audit;
     }
 
     public function registerForm(): void
@@ -126,6 +131,13 @@ class AuthController
         }
 
         if (!$this->auth->attempt($values['email'], $this->input('mot_de_passe'))) {
+            try {
+                $this->audit->loginFailed();
+            } catch (PDOException $exception) {
+                // Le refus reste identique même si le stockage du journal échoue.
+                // Ne jamais reporter le SQL, les paramètres ou l'exception ici.
+                error_log('Journal indisponible : connexion échouée non enregistrée.');
+            }
             $this->app->response()->status(401);
             // Message unique : ne révèle pas si l'adresse existe.
             $this->render('auth/login', ['form' => 'Adresse e-mail ou mot de passe incorrect.'], $values);

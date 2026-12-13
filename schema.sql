@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS lignes_reservation (
 -- La cible n'a pas de FK : sa suppression ne doit pas effacer l'événement.
 -- L'acteur reste archivable, mais sa suppression physique est bloquée.
 -- Aucun champ libre pour les formulaires, mots de passe, cookies ou jetons.
--- Le service d'écriture et la consultation seront ajoutés séparément.
+-- Écriture via AuditLogger ; consultation admin ajoutée séparément.
 CREATE TABLE IF NOT EXISTS journal_actions (
     id INTEGER PRIMARY KEY,
     action TEXT NOT NULL CHECK (length(trim(action)) BETWEEN 1 AND 100),
