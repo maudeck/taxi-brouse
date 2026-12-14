@@ -265,7 +265,7 @@ ORDER BY jour
 - [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** `4943c6bfe97b65c6106d7f3e0fe8d22948eaa6f3`
 
 **Préparation admin du 2026-12-13 :** README complété avec les rôles, comptes de démonstration, préparation d'un accès local sans mot de passe public et limites de l'initialisation. Le schéma et le seed existants ont été vérifiés sur bases temporaires : création, conservation au second lancement, remise à zéro et migration `posts` sans doublon. Un parcours HTTP automatisé vérifie les droits, une réservation de deux lignes, l'archivage, la restauration et les totaux du tableau de bord. [Conditions et résultats](../README.md#validation). Ces vérifications ne constituent pas la démonstration à deux ; ses cases restent ouvertes, tout comme le profil client, le test extérieur et la validation commune de la charte. La charte admin est présente depuis `d397c5c` ; sa validation commune reste à faire.
 
