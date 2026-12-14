@@ -138,18 +138,32 @@ class AuthController
 
         AuditLog::record($this->db, $userId, 'account_registered', 'user', $userId);
 
-        try {
-            $this->issueVerificationToken($userId, $values['email'], false);
+        $smtpHost = $this->config->get('smtp.host');
+        if ($smtpHost === '') {
+            // Mode développement sans SMTP : vérification automatique
+            $now = gmdate('Y-m-d H:i:s');
+            $this->db->runQuery(
+                'UPDATE account_email_status SET email_verified_at = ? WHERE user_id = ?',
+                [$now, $userId]
+            );
             $this->session->set(
                 'auth_flash_success',
-                'Votre compte a été créé. Consultez votre boîte e-mail pour vérifier votre adresse avant de vous connecter.'
+                'Votre compte a été créé et vérifié automatiquement (mode développement). Vous pouvez vous connecter.'
             );
-        } catch (RuntimeException $exception) {
-            error_log('Échec de l’envoi du lien de vérification : ' . $exception->getMessage());
-            $this->session->set(
-                'auth_flash_error',
-                'Votre compte a été créé, mais le courriel n’a pas pu être envoyé. Vérifiez la configuration SMTP puis demandez un nouveau lien.'
-            );
+        } else {
+            try {
+                $this->issueVerificationToken($userId, $values['email'], false);
+                $this->session->set(
+                    'auth_flash_success',
+                    'Votre compte a été créé. Consultez votre boîte e-mail pour vérifier votre adresse avant de vous connecter.'
+                );
+            } catch (RuntimeException $exception) {
+                error_log('Échec de l\'envoi du lien de vérification : ' . $exception->getMessage());
+                $this->session->set(
+                    'auth_flash_error',
+                    'Votre compte a été créé, mais le courriel n\'a pas pu être envoyé. Vérifiez la configuration SMTP puis demandez un nouveau lien.'
+                );
+            }
         }
 
         $this->app->redirect($this->config->baseUrl() . 'connexion', 303);
@@ -239,10 +253,12 @@ class AuthController
         $rateLimited = $rate !== null
             && ((int) $rate['total'] >= 3
                 || (is_string($rate['latest']) && strtotime($rate['latest']) > time() - 60));
-        $this->db->runQuery(
-            'INSERT INTO password_reset_requests (email_hash, requested_at) VALUES (?, ?)',
-            [$emailHash, $now]
-        );
+        if (!$rateLimited) {
+            $this->db->runQuery(
+                'INSERT INTO password_reset_requests (email_hash, requested_at) VALUES (?, ?)',
+                [$emailHash, $now]
+            );
+        }
 
         if ($user !== null && !$rateLimited) {
             $userId = (int) $user['id'];
