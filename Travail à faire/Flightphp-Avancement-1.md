@@ -208,7 +208,7 @@ La maquette utilise le thème sombre actuel : fond `#0f1419`, cartes `#1a2332`, 
 
 Le dépôt contient un historique organisé par fonctionnalités et documentation. Le `README.md` explique l’installation, la création de la base et le lancement avec `composer start`. `scripts/init_database.php` crée ou réinitialise `database.sqlite`, applique `schema.sql`, puis importe `seed.sql` uniquement si la table des clients est vide. Les données sont vérifiées depuis l’écran `/clients`, qui affiche les clients actifs lus directement dans SQLite.
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** `4943c6bfe97b65c6106d7f3e0fe8d22948eaa6f3`
 
 ---
 
