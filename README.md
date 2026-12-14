@@ -1,262 +1,188 @@
-# Taxi-brousse
+# Soavadia
 
-Application web PHP de gestion d’une entreprise de transport routier : clients, réservations, trajets, départs, véhicules, chauffeurs, comptes et rôles.
+Application de réservation et de gestion de trajets en taxi-brousse, développée avec PHP, FlightPHP et SQLite.
 
-Le projet est construit avec **FlightPHP**, **Twig**, **SQLite**, **Dice** et des sessions PHP. Il fournit aussi des tests PHPUnit, une analyse PHPStan et une maquette graphique du parcours clients.
+## Prérequis
 
----
-
-## Who this is for
-
-| You… | Start here |
-|------|------------|
-| Want to code the app yourself | [Quick start](#quick-start) → [How you work day to day](#how-you-work-day-to-day) → [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-| Use any AI coding agent | Same as above, then [AI-assisted development](#ai-assisted-development), root **`AGENTS.md`**, and **`SECURITY.md`** |
-| Are comparing to older Flight demos | [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-
-Flight’s **framework APIs** live in the docs and in `vendor/flightphp/core`. This skeleton’s job is a **default application layout** (folders, DI, config, views, models) so you are not inventing structure on day one.
-
----
-
-## Requirements
-
-- PHP 8.1+ recommended (app code stays careful about syntax; some deps such as Runway 1.x need 8.2+)
-- Composer
-- `ext-json`, `ext-pdo` (`pdo_sqlite` for the default database)
-
----
+- PHP 8.1 ou supérieur avec PDO SQLite (`pdo_sqlite`) et les extensions demandées par Composer.
+- Composer, en conservant les versions de `composer.lock` (`composer install`).
 
 ## Installation
 
-Prérequis : PHP 8.1 ou supérieur, Composer et l’extension PDO SQLite.
+Depuis la racine du projet, exécuter :
 
 ```bash
 composer install
+composer check-platform-reqs
 cp app/config/config_sample.php app/config/config.php
 php scripts/init_database.php
+```
+
+Le script crée `database.sqlite` à partir de `schema.sql` et charge les données de `seed.sql` lorsque la base ne contient pas encore de clients.
+Pour une base existante, appliquer les nouvelles évolutions du schéma avec `php runway migrate` avant de relancer l'application.
+
+## E-mails de sécurité (SMTP)
+
+Les liens de vérification d'adresse et de réinitialisation de mot de passe sont envoyés par SMTP avec PHPMailer. Copiez `.env.example` vers `.env`, puis renseignez les paramètres du fournisseur SMTP sans les committer :
+
+```dotenv
+APP_PUBLIC_URL=https://votre-domaine.example/
+SMTP_HOST=smtp.votre-fournisseur.example
+SMTP_PORT=587
+SMTP_USERNAME=votre-identifiant
+SMTP_PASSWORD=votre-mot-de-passe-smtp
+SMTP_ENCRYPTION=tls
+SMTP_FROM_ADDRESS=no-reply@votre-domaine.example
+SMTP_FROM_NAME=Soavadia
+```
+
+`SMTP_ENCRYPTION` accepte `tls` (STARTTLS), `ssl` (TLS implicite) ou `none` (réseau de confiance uniquement). `APP_PUBLIC_URL` doit être l'URL publique complète de l'application, avec son éventuel sous-chemin. Sans configuration SMTP valide, les pages d'envoi signalent l'échec et n'ouvrent pas l'accès aux comptes non vérifiés.
+
+Les demandes de réinitialisation ont une limite de trois par adresse et par heure, avec au plus une demande par minute. Une demande refusée par cette limite ne prolonge pas le blocage. Les jetons sont aléatoires, hachés en base, expirent après une heure et ne servent qu'une fois. Les liens de vérification expirent après 24 heures. Les journaux n'enregistrent ni mot de passe ni jeton.
+
+Pages de compte : `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe`, `/verifier-email` et renvoi de vérification depuis la connexion ou le profil. Le journal administrateur est consultable sur `/admin/journal`; les changements de statut d'une réservation figurent dans son détail.
+
+## Lancement
+
+```bash
 composer start
 ```
 
-Puis ouvrir <http://localhost:8000>. L’application utilise `database.sqlite` comme base locale.
+Ouvrir ensuite <http://localhost:8000>. La copie de configuration est à faire au premier lancement ; conserver une configuration locale déjà renseignée. Le serveur utilise uniquement `public/` comme racine web.
 
-Pour recréer entièrement la base avec les données de démonstration :
+## Comptes de démonstration
+
+`seed.sql` crée ces comptes fictifs :
+
+| Rôle | Adresse de connexion |
+|---|---|
+| Administrateur | `admin@example.test` |
+| Gestionnaire | `gestionnaire@example.test` |
+| Utilisateur | `aina@example.test` |
+| Utilisateur | `soa@example.test` |
+
+Les mots de passe ne sont volontairement pas enregistrés dans le dépôt : `seed.sql` ne contient que leurs hachages, et un clone ne reçoit pas les mots de passe locaux. Après l'initialisation, définissez un mot de passe local pour le compte à tester avec cette commande :
+
+```bash
+php -r '
+$emails = ["admin@example.test", "gestionnaire@example.test", "aina@example.test", "soa@example.test"];
+$email = trim(readline("Adresse du compte de démonstration : "));
+if (!in_array($email, $emails, true)) {
+    fwrite(STDERR, "Cette adresse ne fait pas partie des comptes de démonstration.\n");
+    exit(1);
+}
+$password = readline("Nouveau mot de passe local (8 caractères minimum) : ");
+if (strlen($password) < 8) {
+    fwrite(STDERR, "Le mot de passe doit contenir au moins 8 caractères.\n");
+    exit(1);
+}
+$pdo = new PDO("sqlite:" . __DIR__ . "/database.sqlite");
+$statement = $pdo->prepare("UPDATE utilisateurs SET mot_de_passe_hash = ? WHERE email = ?");
+$statement->execute([password_hash($password, PASSWORD_DEFAULT), $email]);
+if ($statement->rowCount() !== 1) {
+    fwrite(STDERR, "Compte introuvable. Vérifiez que la base de démonstration est initialisée.\n");
+    exit(1);
+}
+echo "Mot de passe local défini pour " . $email . ".\n";
+'
+```
+
+La saisie du mot de passe est visible dans le terminal. Utilisez un mot de passe fictif, réservé à cette démonstration, et ne le réutilisez pas ailleurs.
+
+## Réinitialiser la base
+
+Pour repartir de zéro :
 
 ```bash
 php scripts/init_database.php --reset
 ```
 
-La base peut aussi être créée directement avec les scripts SQL :
+**Attention :** cette commande efface la base SQLite existante avant de la recréer.
+
+## Base et migrations
+
+`schema.sql` définit neuf tables métier et neuf tables techniques pour les comptes, journaux et historiques. `seed.sql` fournit 4 comptes, 12 clients (11 actifs), 3 chauffeurs, 3 véhicules, 4 trajets, 6 départs, 9 réservations et 9 lignes. Les dates des départs sont relatives à l’import ; dates et heures de l’application en UTC, tarifs en ariary entiers.
 
 ```bash
-sqlite3 database.sqlite < schema.sql
-sqlite3 database.sqlite < seed.sql
+# Base existante : appliquer les évolutions sans effacer les données
+php runway migrate
 ```
 
-La deuxième commande doit être exécutée une seule fois sur une base vide.
+Les migrations ajoutent notamment les sièges, les journaux, les historiques et la sécurité des comptes. Relancer l’initialisation conserve une base déjà peuplée ; elle ne répare pas une base partielle et ne remplace pas les migrations. Ne pas importer le seed plusieurs fois directement.
 
-### Docker
+Le fichier `database.sqlite` et `app/config/config.php` restent locaux et sont ignorés par Git. Un nouveau clone doit installer les dépendances, copier la configuration et initialiser sa base comme indiqué plus haut. Les sauvegardes locales existantes sont conservées.
+
+## Roles et acces
+
+| Rôle | Accès |
+|---|---|
+| Visiteur | Accueil, inscription, connexion et pages de sécurité du compte |
+| Utilisateur | Départs, profil et ses propres réservations ; annulation de sa réservation en attente |
+| Gestionnaire | Clients, trajets, départs, véhicules, chauffeurs, toutes les réservations, tableau de bord et restauration métier |
+| Administrateur | Droits gestionnaire, comptes/rôles, journaux, restauration des comptes et suppression définitive |
+
+Un rôle insuffisant reçoit un refus 403 ; un visiteur est renvoyé vers la connexion. Un administrateur ne peut ni changer son propre rôle ni désactiver son propre compte. L’inscription crée un utilisateur ; elle ne permet pas de choisir son rôle. Un compte nouvellement inscrit doit vérifier son adresse e-mail avant connexion.
+
+## Parcours admin
+
+Tableau de bord : `/tableau-de-bord`. Gestion : `/clients`, `/trajets`, `/departs`, `/vehicules`, `/chauffeurs`, `/reservations`, `/corbeille`. Administration : `/admin/comptes`, `/admin/journal` (événements métier) et `/admin/journal-comptes` (sécurité des comptes).
+
+- Une réservation peut contenir plusieurs départs et conserve les tarifs de ses lignes. Le choix des sièges empêche leur attribution à deux réservations actives. Une annulation libère les sièges dans la même transaction que le statut et les historiques.
+- Transitions : `en_attente` vers `validee` ou `annulee` ; `validee` vers `effectuee` ou `annulee`. Les statuts finaux sont irréversibles. Validation et passage à effectuée sont réservés à la gestion ; propriété, dates et départs sont contrôlés côté serveur.
+- L’historique affiche chronologiquement ancien/nouveau statut, auteur et date UTC. Il commence avec les changements réellement enregistrés, sans inventer les anciens événements.
+- L’archivage conserve les données liées. La corbeille est conservée sans limite ni purge automatique ; restauration manuelle, comptes réservés à l’administrateur. Un départ ne se restaure que si ses ressources sont actives, sa capacité suffisante et les affectations compatibles.
+- La suppression définitive est réservée à l’administrateur ; les clés étrangères peuvent la refuser pour préserver les données liées.
+- Connexions échouées, archivages/désactivations, restaurations/réactivations, suppressions définitives et changements effectifs de rôle alimentent le journal métier. Ces mutations et leurs événements sont transactionnels : une panne d’écriture annule la modification. Les refus d’authentification restent identiques même si leur journalisation échoue.
+
+Le tableau de bord mesure le montant des réservations effectuées par date de réservation : il ne suit pas les encaissements. Avec le seed et la période par défaut, ce montant est de 84 000 Ar. Les compteurs renvoient aux listes appliquant les mêmes critères.
+
+Alertes indépendantes de la période du graphique : départ programmé à venir rempli à au moins **80 %** (complets inclus, réservations annulées exclues) et réservation encore en attente après l’heure prévue d’au moins un départ non annulé. Chaque réservation est comptée une fois. Liens : `/departs?availability=nearly_full` et `/reservations?attention=late_pending`.
+
+## Charte visuelle
+
+Même identité **Soavadia** que le client : logo orange/noir, fond crème `#FFFAF5`, cartes blanches, texte `#171717`, texte secondaire `#62584E`, accent orange `#F59A2E`. Boutons principaux noirs à texte blanc, secondaires clairs et actions dangereuses rouges. Titres en Georgia, texte et formulaires en police système. Messages directs, textuels et accessibles ; erreurs près des champs, données saisies conservées, confirmations avant action destructive.
+
+Navigation de gestion groupée, page active indiquée et menu repliable sous 1024px. Sous 600px, indicateurs et filtres sur une colonne ; cibles d’au moins 44px, tableaux larges défilants au clavier, focus visible, lien d’évitement et préférence de réduction des animations conservés. Le CSS/JavaScript admin ne se charge que pour gestionnaire/administrateur.
+
+Les maquettes SVG conservées dans `Travail à faire/` servent de référence de composition ; leur palette bleu nuit est antérieure au design client actuel. Le schéma métier reste disponible dans `schema-modele.svg` et `schema-modele.mmd` ; les tables techniques récentes sont définies dans le SQL et restent à reporter sur le diagramme.
+
+## Conventions
+
+PHP avec injection des services et de `flight\Engine`, configuration via `App\Utils\Config`, PDO avec paramètres liés et vues Twig échappées. Routes et services sous `app/config/`, contrôleurs sous `app/Controller/`, vues sous `app/views/`. Les noms de colonnes de tri et types d’entités sont validés par liste autorisée. Vérifier les rôles et la propriété côté serveur ; masquer un bouton ne protège pas une route.
+
+Ne jamais committer `.env`, mots de passe ou paramètres SMTP privés. Les mots de passe sont hachés, les sessions renouvelées à la connexion et les POST protégés par CSRF. Le journal métier ne reçoit ni mots de passe, jetons, cookies ni contenu libre de formulaire. Les messages destinés aux utilisateurs ne doivent exposer ni SQL ni trace technique.
+
+Seul `public/` est exposé par le serveur. Conserver les en-têtes de sécurité et le nonce CSP sur les scripts concernés. Désactiver le debug en production (`APP_DEBUG=false`). Composer gère `vendor/`, ignoré par Git ; ne pas modifier les bibliothèques installées à la main.
+
+## Validation
 
 ```bash
-docker compose up -d
-# → http://localhost:8080
+composer validate --no-check-publish
+composer check
 ```
 
-### Vagrant
+`composer check` lance maintenant **PHPStan niveau 8 sur `app/` et `public/`**. Le dossier de tests, la configuration et la dépendance PHPUnit ont été retirés à la demande de l’utilisateur. `composer test` n’existe plus. Les nombres de tests et noms de classes des suivis Flightphp sont des résultats historiques, antérieurs au nettoyage ; leurs sources restent récupérables dans l’historique Git.
 
-```bash
-vagrant up
-# → http://localhost:8000
-```
+Après nettoyage : manifeste et verrou Composer validés, PHPStan sans erreur, 44 templates Twig compilés et 18 liens locaux vérifiés. Une installation neuve avec `composer install --no-dev` a été contrôlée sur copie : initialisation, cinq migrations réexécutables, neuf réservations conservées, 12 pages admin/client et accès des trois rôles fonctionnels. La base et la configuration locales sont restées strictement identiques.
 
----
+Avant ce nettoyage, le contrôle du 2026-12-14 a passé 431 tests et 2 302 assertions, plus PHPStan. Chrome a contrôlé 28 pages à deux tailles (56 affichages), sans débordement global ni erreur JavaScript ; menu mobile, tableaux, saisie invalide/correction et retour/actualisation avec filtres vérifiés. Le contraste minimal calculé sur 20 associations de texte était **5,14:1**. Les captures et rapports séparés ont été supprimés ; ces résultats ne remplacent ni le test extérieur ni la validation commune.
 
-## Project structure
+Les parcours de réinitialisation et vérification e-mail ont été contrôlés avec un expéditeur simulé. La réception SMTP réelle dépend de votre configuration. Tester les modifications sur une copie SQLite ; ne pas utiliser `--reset` sur une base à conserver.
 
-```
-project-root/
-├── README.md             # You are here (humans first)
-├── AGENTS.md             # Root AI instructions (source of truth)
-├── SECURITY.md           # Security policy (secrets, headers, reporting)
-├── .env.example          # Documented env overlays (secrets / deploy)
-├── public/index.php      # Web entry only
-├── app/
-│   ├── config/           # bootstrap, routes, services + AGENTS.md
-│   ├── Utils/            # Config, Env, DatabaseFactory + AGENTS.md
-│   ├── Controller/       # App\Controller\* + AGENTS.md
-│   ├── Middleware/       # App\Middleware\* + AGENTS.md
-│   ├── Model/            # App\Model\* + AGENTS.md
-│   ├── commands/         # Runway CLI + AGENTS.md
-│   ├── views/            # Twig + AGENTS.md
-│   ├── cache/
-│   └── log/
-├── migrations/           # SQL + AGENTS.md
-└── tests/                # PHPUnit + AGENTS.md
-```
+## Avancement
 
-Namespaces are **`App\…`** (PascalCase folders: `Controller`, not `controllers`). Framework code stays **`flight\…`**.
+- Admin : gestion métier et comptes, réservations avec sièges, statuts/historiques, corbeille journalisée, journaux filtrés et alertes implémentés. Interface harmonisée avec le client et contrôles visuels réalisés.
+- Client intégré : profil, mot de passe, vérification e-mail, récupération du compte et choix des sièges.
+- Restent à réaliser : préférences de langue/notifications et reprise après perte réseau.
+- Restent à valider à deux : charte, relecture finale, note de recherche, réception SMTP réelle, test par une personne extérieure et démonstrations. Les anciens statuts cochés ne valent pas validation de ces étapes humaines.
 
----
+## Organisation
 
-## How you work day to day
+Le binôme se répartit le côté client et le côté admin. Les fonctions communes et démonstrations sont relues ensemble. Les commits de développement sont faits par l’utilisateur après vérification ; aucun commit ni push n’est créé automatiquement pour ce nettoyage.
 
-You do not need an AI tool. The loop is:
+Documentation conservée : les README et les quatre suivis pédagogiques, qui restent la référence pour les cases et résultats de séances :
 
-1. **Route** — add a line in `app/config/routes.php`
-2. **Controller** — class under `app/Controller/` with constructor injection
-3. **View or JSON** — Twig under `app/views/`, or `$this->app->json(...)`
-4. **Database (optional)** — migration in `migrations/`, model under `app/Model/`, inject `SimplePdo`
-
-### Minimal controller
-
-```php
-namespace App\Controller;
-
-use flight\Engine;
-
-class HelloController
-{
-    private $app;
-
-    public function __construct(Engine $app)
-    {
-        $this->app = $app;
-    }
-
-    public function index(): void
-    {
-        $this->app->render('welcome', [
-            'message' => 'Hello from a controller',
-        ]);
-    }
-}
-```
-
-```php
-// app/config/routes.php
-$router->get('/hello', [HelloController::class, 'index']);
-```
-
-Dice builds the controller and injects the **same** `Engine` instance used at boot (see `app/config/services.php`). That matches Flight’s dependency-injection and unit-testing guidance: prefer `$app` / injected services over the static `Flight::` facade in application classes.
-
-### Configuration
-
-Three layers:
-
-1. **`.env`** — secrets and deploy overrides (`DB_PASSWORD`, `APP_ENV`, Docker)
-2. **`app/config/config.php`** — structured **literal** defaults (safe for `runway config:set`)
-3. **Bootstrap merge** — mapped env keys win when set (`App\Utils\Config::mergeEnv`)
-
-| Task | Where |
-|------|--------|
-| Local defaults / non-secret flags | `config.php` or `php runway config:set …` |
-| Secrets / production | `.env` (gitignored) |
-| Read file config | `php runway config:get` |
-
-Do **not** put `$_ENV[...]` expressions inside `config.php`. Runway rewrites that file as static PHP and would bake resolved values (including secrets) into the file.
-
-Full env→config map: **`AGENTS.md`**.
-
-### Useful commands
-
-| Command | Purpose |
-|---------|---------|
-| `composer start` | PHP built-in server on port 8000 |
-| `composer test` | PHPUnit |
-| `composer analyse` | PHPStan level 8 |
-| `composer check` | PHPUnit + PHPStan |
-| `php runway migrate` | Apply migrations for active driver (`.sql` / `.mysql.sql`) |
-| `php runway --help` | List CLI commands |
-| `php runway config:get` / `config:set` | File config helpers |
-
-Only rely on commands that actually appear in `php runway --help` for your install.
-
----
-
-## Stack (this skeleton’s defaults)
-
-| Concern | Choice | Why this default |
-|---------|--------|------------------|
-| Framework | [flightphp/core](https://docs.flightphp.com) (`Engine`, `SimplePdo`) | Long-term Flight APIs |
-| DI | [Dice](https://docs.flightphp.com/en/v3/learn/dependency-injection-container) + Engine substitutions | Testable controllers; official DI pattern |
-| Views | [Twig](https://twig.symfony.com/) | Wide ecosystem; `$app->render()` is mapped to Twig |
-| Models | [ActiveRecord](https://docs.flightphp.com/awesome-plugins/active-record) | One model story |
-| DB connection | [`SimplePdo`](https://docs.flightphp.com/en/v3/learn/simple-pdo) | Preferred over deprecated PdoWrapper |
-| Sessions | [flightphp/session](https://docs.flightphp.com/awesome-plugins/session) | Injectable; avoid raw `$_SESSION` |
-| CLI | [Runway](https://docs.flightphp.com/awesome-plugins/runway) | Migrations + scaffolding host |
-| Debugger | Tracy (+ tracy-extensions in dev) | Error UX in development |
-
-These are **deliberate product defaults for the official starter**, not the only way to use Flight. A micro app can still be a single file and `Flight::route()` — that path is documented in core docs / zip installs, not duplicated here.
-
----
-
-## Flight docs ↔ this skeleton
-
-Docs teach the **framework**. The skeleton fixes an **application shape** so copy-paste from tutorials does not fight the tree. When they differ, **prefer this repository’s layout for code you add under `app/`**, and use docs for method names, options, and plugins.
-
-| Topic | Docs often show | This skeleton expects |
-|-------|-----------------|------------------------|
-| Entry / demo style | `Flight::route(...)`, sometimes one-file | `public/index.php` → bootstrap → `routes.php` + controllers |
-| App handle | `Flight::…` static facade | Inject `flight\Engine $app` in controllers/middleware; bootstrap may still call `Flight::app()` |
-| Controllers | Various namespaces / ad hoc classes | `App\Controller\…` → `app/Controller/` |
-| Routing file | Inline in index or mixed | All HTTP routes in `app/config/routes.php` |
-| Views | Built-in PHP views, Latte examples, etc. | **Twig only** under `app/views/`; `$app->render('name', $data)` |
-| Database helper | Older **PdoWrapper** examples still around | **`SimplePdo`** (PdoWrapper is deprecated as of core 3.18) |
-| Models | Raw SQL, or ActiveRecord in plugin docs | ActiveRecord under `App\Model\`; connection is SimplePdo |
-| Config | Arrays, env snippets, register() | Literal `config.php` + `.env` overlay; inject `App\Utils\Config` |
-| DI | Optional / several containers | Dice wired in `services.php` with **Engine substitutions** |
-| Testing | Construct controller with `new Engine()` + mocks | Same idea; see `tests/Unit/` and the [unit testing guide](https://docs.flightphp.com/en/v3/guides/unit-testing) |
-
-**Reading docs without fighting the skeleton**
-
-1. Learn the API from docs (`request()`, `json()`, `route` patterns, middleware `before`, ActiveRecord methods, SimplePdo helpers).
-2. Place new code in this tree (`Controller`, `Middleware`, `Model`, `views`, `routes.php`, `services.php`).
-3. Prefer constructor injection over new static `Flight::` calls inside app classes.
-4. If a doc example uses `Flight::db()` or `Flight::render()`, the equivalent here is usually injected `SimplePdo` / `$this->app->render()` (render is already mapped to Twig).
-
-**Where docs and skeleton already agree**
-
-Flight’s own [unit testing guide](https://docs.flightphp.com/en/v3/guides/unit-testing) steers away from `Flight::` globals toward `Engine` injection and DI — the same stance this skeleton takes for `app/` code. Short facade examples in learn pages remain valid for quick experiments; they are not the house style for this starter.
-
-**Docs site updates**
-
-Install / structure pages on docs.flightphp.com should stay in sync with this README (especially `App\` namespaces and Twig/SimplePdo defaults) whenever the skeleton ships a breaking layout change. Until then, **this README is the source of truth for create-project layout**.
-
----
-
-## AI-assisted development (optional)
-
-Nothing in the runtime requires an AI tool. There is **no create-project question** about which assistant you use.
-
-This repo standardizes on the open **`AGENTS.md`** convention only (no separate Copilot / Cursor / Gemini / Windsurf rule files):
-
-| File | Role |
-|------|------|
-| **[AGENTS.md](AGENTS.md)** | Root rules + **routing table** to scoped files |
-| **`app/**/AGENTS.md`**, **`migrations/AGENTS.md`**, **`tests/AGENTS.md`** | Light, area-specific tips (controllers, Twig, Runway, …) loaded when working in that tree |
-| **[SECURITY.md](SECURITY.md)** | Secrets, headers, XSS/SQL, reporting — keep security deliberate and separate |
-
-If you use an AI assistant:
-
-1. Point it at root **`AGENTS.md`** (and let it follow links to scoped files when editing those folders).
-2. Prefer [docs.flightphp.com](https://docs.flightphp.com) and MCP `https://mcp.flightphp.com/mcp`.
-3. Verify APIs under `vendor/flightphp/core` — do not invent Flight methods.
-4. **Project AGENTS / SECURITY win** over generic training data.
-5. After application-code changes: add/update unit tests and run **`composer check`** (PHPUnit + PHPStan level 8).
-
-Hand-written and AI-generated code should look the same: one controller style, one config path, one view layer.
-
----
-
-## First customization checklist
-
-1. Add a route in `app/config/routes.php`
-2. Add `app/Controller/YourController.php` (constructor injection)
-3. Add a Twig template under `app/views/` **or** return JSON from the controller
-4. For DB: SQL file in `migrations/` (`.sql` for SQLite, `.mysql.sql` for MySQL), `php runway migrate`, model in `app/Model/`, inject `SimplePdo`
-5. After code changes: add/update tests, then run `composer check` (PHPUnit + PHPStan level 8)
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+- [Niveau 1](Travail%20%C3%A0%20faire/Flightphp-Avancement-1.md)
+- [Niveau 2](Travail%20%C3%A0%20faire/Flightphp-Avancement-2.md)
+- [Niveau 3, partie 1](Travail%20%C3%A0%20faire/Flightphp-Avancement-3-1.md)
+- [Niveau 3, partie 2](Travail%20%C3%A0%20faire/Flightphp-Avancement-3-2.md)

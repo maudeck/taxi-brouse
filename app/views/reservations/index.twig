@@ -4,43 +4,96 @@
 
 {% block body %}
 <div class="card">
+    {% if auth and auth.isManager %}
+        {% include 'admin/_page_header.twig' with {
+            heading: 'Réservations', description: 'Du premier siège réservé jusqu’au voyage effectué, suivez chaque réservation.',
+            action: {url: base_url ~ 'reservations/create', label: 'Nouvelle réservation'}
+        } %}
+    {% else %}
     <h1>{{ auth and auth.isManager ? 'Réservations' : 'Mes réservations' }}</h1>
-    <p><a href="{{ base_url }}reservations/create">Nouvelle réservation</a></p>
+    <p><a class="button-link" href="{{ base_url }}reservations/create">Nouvelle réservation</a></p>
+
+    {% endif %}
+
+    <form method="get" action="{{ base_url }}reservations" class="admin-filters" data-debounce-search>
+        <div class="admin-filter-field"><label for="reservation-search">Rechercher un client ou un trajet</label>
+            <input id="reservation-search" type="search" name="q" value="{{ filters.q }}" maxlength="200"></div>
+
+        <div class="admin-filter-field"><label for="reservation-status">Statut</label>
+            <select id="reservation-status" name="status">
+            <option value="" {{ filters.status == '' ? 'selected' : '' }}>Tous les statuts</option>
+            {% for status, label in status_labels %}
+                <option value="{{ status }}" {{ filters.status == status ? 'selected' : '' }}>{{ label }}</option>
+            {% endfor %}
+        </select></div>
+
+        {% if (auth and auth.isManager) or filters.attention == 'late_pending' %}
+            <div class="admin-filter-field"><label for="reservation-attention">À traiter</label>
+            <select id="reservation-attention" name="attention">
+                <option value="" {{ filters.attention == '' ? 'selected' : '' }}>Toutes les réservations</option>
+                <option value="late_pending" {{ filters.attention == 'late_pending' ? 'selected' : '' }}>En attente après l’heure prévue d’un départ non annulé</option>
+            </select></div>
+        {% endif %}
+
+        <div class="admin-filter-field"><label for="reservation-date-from">Réservée à partir du</label>
+            <input id="reservation-date-from" type="date" name="date_from" value="{{ filters.date_from }}"></div>
+        <div class="admin-filter-field"><label for="reservation-date-to">Réservée jusqu'au</label>
+            <input id="reservation-date-to" type="date" name="date_to" value="{{ filters.date_to }}"></div>
+
+        <div class="admin-filter-field"><label for="reservation-sort">Trier par</label>
+            <select id="reservation-sort" name="sort">
+            <option value="id" {{ filters.sort == 'id' ? 'selected' : '' }}>Numéro</option>
+            <option value="client" {{ filters.sort == 'client' ? 'selected' : '' }}>Client</option>
+            <option value="date" {{ filters.sort == 'date' ? 'selected' : '' }}>Date</option>
+            <option value="total" {{ filters.sort == 'total' ? 'selected' : '' }}>Total</option>
+            <option value="status" {{ filters.sort == 'status' ? 'selected' : '' }}>Statut</option>
+        </select></div>
+        <div class="admin-filter-field"><label for="reservation-direction">Ordre</label>
+            <select id="reservation-direction" name="direction">
+            <option value="desc" {{ filters.direction == 'desc' ? 'selected' : '' }}>Décroissant</option>
+            <option value="asc" {{ filters.direction == 'asc' ? 'selected' : '' }}>Croissant</option>
+        </select></div>
+        <div class="admin-filter-actions"><button type="submit">Filtrer</button>
+        <a href="{{ base_url }}reservations">Effacer les filtres</a></div>
+    </form>
 
     {% if reservations is empty %}
-        <p role="status">Aucune réservation pour le moment.</p>
+        <p class="empty-state" role="status">Aucune réservation ne correspond à ces critères. Modifiez ou effacez les filtres, ou créez une réservation.</p>
     {% else %}
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">N°</th>
-                    <th scope="col">Client</th>
-                    <th scope="col">Date</th>
-                    <th scope="col">Lignes</th>
-                    <th scope="col">Total</th>
-                    <th scope="col">Statut</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for reservation in reservations %}
+        <p class="muted">{{ total }} réservation(s) — {{ total_ariary|number_format(0, ',', ' ') }} Ar au total</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td><a href="{{ base_url }}reservations/{{ reservation.id }}">N° {{ reservation.id }}</a></td>
-                        <td>{{ reservation.client_nom }}</td>
-                        <td>{{ reservation.created_at|date('d/m/Y') }}</td>
-                        <td>{{ reservation.nombre_lignes }}</td>
-                        <td>{{ reservation.total_ariary|number_format(0, ',', ' ') }} Ar</td>
-                        <td>{{ labels[reservation.statut] }}</td>
+                        <th scope="col">N°</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Lignes</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Statut</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for reservation in reservations %}
+                        <tr>
+                            <td><a href="{{ base_url }}reservations/{{ reservation.id }}">N° {{ reservation.id }}</a></td>
+                            <td>{{ reservation.client_nom }}</td>
+                            <td>{{ reservation.created_at|date('d/m/Y') }}</td>
+                            <td>{{ reservation.nombre_lignes }}</td>
+                            <td>{{ reservation.total_ariary|number_format(0, ',', ' ') }} Ar</td>
+                            <td><span class="admin-status" data-status="{{ reservation.statut }}">{{ labels[reservation.statut] }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 
     {% if last_page > 1 %}
         <nav aria-label="Pagination des réservations">
-            {% if page > 1 %}<a href="{{ base_url }}reservations?page={{ page - 1 }}">Précédent</a>{% endif %}
+            {% if previous_url %}<a href="{{ previous_url }}">Précédent</a>{% endif %}
             <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
-            {% if page < last_page %}<a href="{{ base_url }}reservations?page={{ page + 1 }}">Suivant</a>{% endif %}
+            {% if next_url %}<a href="{{ next_url }}">Suivant</a>{% endif %}
         </nav>
     {% endif %}
 </div>

@@ -1,0 +1,50 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ labels.list }} — Soavadia{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'admin/_page_header.twig' with {
+        heading: labels.list, description: 'Organisez les ressources de vos prochains voyages.',
+        action: {url: base_url ~ path ~ '/create', label: labels.new}
+    } %}
+
+    {% if items is empty %}
+        <div class="empty-state" role="status">
+            <strong>{{ labels.empty }}</strong>
+            <p>Pour commencer, utilisez le lien « {{ labels.new }} » ci-dessus.</p>
+        </div>
+    {% else %}
+        <p class="muted">{{ total }} au total</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        {% for field in fields %}<th scope="col">{{ field.label }}</th>{% endfor %}
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            {% for name in fields|keys %}<td>{{ item[name] }}</td>{% endfor %}
+                            <td><div class="admin-row-actions">
+                                <a href="{{ base_url }}{{ path }}/{{ item.id }}/edit" aria-label="Modifier {{ item.name }}">Modifier</a>
+                                <a class="link-danger" href="{{ base_url }}{{ path }}/{{ item.id }}/delete" aria-label="Archiver {{ item.name }}">Archiver</a>
+                            </div></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if last_page > 1 %}
+        <nav class="pagination" aria-label="Pagination">
+            {% if page > 1 %}<a href="{{ base_url }}{{ path }}?page={{ page - 1 }}">Précédent</a>{% endif %}
+            <span aria-current="page">Page {{ page }} sur {{ last_page }}</span>
+            {% if page < last_page %}<a href="{{ base_url }}{{ path }}?page={{ page + 1 }}">Suivant</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditException;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
+use App\Utils\TransportAlerts;
+use PDOException;
 use DateTimeImmutable;
 use DateTimeZone;
+use DomainException;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -15,6 +20,9 @@ use flight\util\Collection;
 
 class DepartureController
 {
+    private const PAGE_SIZE = 10;
+    private const PRICE_MAX = 10000000;
+
     /** @var Engine */
     private $app;
 
@@ -30,47 +38,106 @@ class DepartureController
     /** @var Config */
     private $config;
 
+    /** @var AuditLogger */
+    private $audit;
+
     public function __construct(
         Engine $app,
         SimplePdo $db,
         Auth $auth,
         Session $session,
-        Config $config
+        Config $config,
+        AuditLogger $audit
     ) {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
         $this->session = $session;
         $this->config = $config;
+        $this->audit = $audit;
     }
 
     public function index(): void
     {
+        $filters = $this->departureFilters($this->app->request()->query);
+        $reservedSeats = TransportAlerts::RESERVED_SEATS;
+        $availableSeats = "MAX(0, d.capacite - {$reservedSeats})";
+        $from = TransportAlerts::UPCOMING_DEPARTURES_FROM;
+        $params = [];
+
+        if ($filters['q'] !== '') {
+            $from .= ' AND (t.ville_depart LIKE ? OR t.ville_arrivee LIKE ?)';
+            $search = '%' . $filters['q'] . '%';
+            $params[] = $search;
+            $params[] = $search;
+        }
+        if ($filters['date_from'] !== '') {
+            $from .= ' AND d.date_depart >= ?';
+            $params[] = $filters['date_from'] . ' 00:00:00';
+        }
+        if ($filters['date_to'] !== '') {
+            $dateTo = new DateTimeImmutable($filters['date_to'], new DateTimeZone('UTC'));
+            $from .= ' AND d.date_depart < ?';
+            $params[] = $dateTo->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
+        }
+
+        $having = '';
+        if ($filters['availability'] === 'available') {
+            $having = " HAVING {$availableSeats} > 0";
+        } elseif ($filters['availability'] === 'full') {
+            $having = " HAVING {$availableSeats} = 0";
+        } elseif ($filters['availability'] === 'nearly_full') {
+            $having = TransportAlerts::NEARLY_FULL_HAVING;
+        }
+
+        $count = $this->db->fetchRow(
+            'SELECT COUNT(*) AS total FROM (
+                SELECT d.id' . $from . '
+                GROUP BY d.id' . $having . '
+            ) AS matching_departures',
+            $params
+        );
+        $total = $count === null ? 0 : (int) $count['total'];
+        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $requested = filter_var(
+            $this->app->request()->query['page'],
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        $page = min(max(1, is_int($requested) ? $requested : 1), $lastPage);
+
+        $sortColumns = [
+            'date' => 'd.date_depart',
+            'route' => 't.ville_depart',
+            'price' => 'd.prix_place_ariary',
+            'availability' => 'places_disponibles',
+        ];
+        $direction = strtoupper($filters['direction']);
         $departures = $this->db->fetchAll(
             'SELECT d.id, d.date_depart, d.date_arrivee_prevue, d.prix_place_ariary,
                     d.capacite, t.ville_depart, t.ville_arrivee,
-                    COALESCE(SUM(CASE
-                        WHEN r.statut IN (\'en_attente\', \'validee\', \'effectuee\')
-                        THEN l.nombre_places ELSE 0
-                    END), 0) AS places_reservees,
-                    MAX(0, d.capacite - COALESCE(SUM(CASE
-                        WHEN r.statut IN (\'en_attente\', \'validee\', \'effectuee\')
-                        THEN l.nombre_places ELSE 0
-                    END), 0)) AS places_disponibles
-             FROM departs d
-             INNER JOIN trajets t ON t.id = d.trajet_id AND t.deleted_at IS NULL
-             LEFT JOIN lignes_reservation l ON l.depart_id = d.id
-             LEFT JOIN reservations r ON r.id = l.reservation_id
-             WHERE d.deleted_at IS NULL
-               AND d.statut = \'programme\'
-               AND d.date_depart >= CURRENT_TIMESTAMP
-             GROUP BY d.id
-             ORDER BY d.date_depart ASC'
+                    ' . $reservedSeats . ' AS places_reservees,
+                    ' . $availableSeats . ' AS places_disponibles' . $from . '
+             GROUP BY d.id' . $having . '
+             ORDER BY ' . $sortColumns[$filters['sort']] . ' ' . $direction . ', d.id ASC
+             LIMIT ? OFFSET ?',
+            array_merge($params, [self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE])
         );
 
         $this->app->render('departures/index', [
             'departures' => $departures,
+            'total' => $total,
+            'filters' => $filters,
+            'page' => $page,
+            'last_page' => $lastPage,
+            'previous_url' => $page > 1
+                ? $this->paginationUrl('departs', $filters, $page - 1)
+                : '',
+            'next_url' => $page < $lastPage
+                ? $this->paginationUrl('departs', $filters, $page + 1)
+                : '',
             'flash_success' => $this->consumeFlash(),
+            'nearly_full_percent' => TransportAlerts::NEARLY_FULL_PERCENT,
         ]);
     }
 
@@ -87,6 +154,7 @@ class DepartureController
 
         $this->app->render('departures/show', [
             'departure' => $departure,
+            'upcoming' => $this->isUpcoming($departure),
             'places_disponibles' => max(
                 0,
                 (int) $departure['capacite'] - (int) $departure['places_reservees']
@@ -107,7 +175,7 @@ class DepartureController
         if (!$this->auth->isCsrfValid($data['csrf_token'])) {
             $this->app->response()->status(403);
             $this->renderForm(
-                ['form' => 'Le formulaire a expiré. Veuillez réessayer.'],
+                ['form' => 'Le formulaire a expiré ou a déjà été envoyé. Vérifiez la liste avant de réessayer.'],
                 $values,
                 'Créer un départ'
             );
@@ -129,6 +197,7 @@ class DepartureController
             $this->databaseValues($values)
         );
         $id = (int) $this->db->lastInsertId();
+        $this->auth->rotateCsrfToken();
         $this->session->set('departure_flash_success', 'Départ créé avec succès.');
         $this->app->redirect($this->config->baseUrl() . 'departs/' . $id, 303);
     }
@@ -141,6 +210,11 @@ class DepartureController
         $departure = $this->findDeparture($id);
         if ($departure === null) {
             $this->renderNotFound();
+            return;
+        }
+
+        if (!$this->isUpcoming($departure)) {
+            $this->renderNotEditable($departure);
             return;
         }
 
@@ -165,13 +239,17 @@ class DepartureController
             $this->renderNotFound();
             return;
         }
+        if (!$this->isUpcoming($departure)) {
+            $this->renderNotEditable($departure);
+            return;
+        }
 
         $data = $this->app->request()->data;
         $values = $this->submittedValues($data);
         if (!$this->auth->isCsrfValid($data['csrf_token'])) {
             $this->app->response()->status(403);
             $this->renderForm(
-                ['form' => 'Le formulaire a expiré. Veuillez réessayer.'],
+                ['form' => 'Le formulaire a expiré ou a déjà été envoyé. Vérifiez la liste avant de réessayer.'],
                 $values,
                 'Modifier le départ',
                 (int) $id
@@ -202,6 +280,88 @@ class DepartureController
         );
         $this->session->set('departure_flash_success', 'Départ modifié avec succès.');
         $this->app->redirect($this->config->baseUrl() . 'departs/' . (int) $id, 303);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function deleteConfirm($id): void
+    {
+        $departure = $this->findDeparture($id);
+        if ($departure === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->app->render('departures/delete', [
+            'departure' => $departure,
+            'csrf_token' => $this->auth->csrfToken(),
+            'errors' => [],
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function delete($id): void
+    {
+        $departure = $this->findDeparture($id);
+        if ($departure === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        if (!$this->auth->isCsrfValid($data['csrf_token'])) {
+            $this->app->response()->status(403);
+            $this->renderDeleteConfirm($departure, ['Le formulaire a expiré. Veuillez réessayer.']);
+            return;
+        }
+
+        $user = $this->auth->user();
+        if ($user === null || !$this->auth->isManager()) {
+            $this->app->response()->status(403);
+            $this->renderDeleteConfirm($departure, ['Vous n’avez pas les droits nécessaires pour archiver ce départ.']);
+            return;
+        }
+        try {
+            $archived = $this->db->transaction(function () use ($id, $user): bool {
+                $affected = $this->db->runQuery(
+                    'UPDATE departs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+                    [(int) $id]
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
+                $activeReservation = $this->db->fetchRow(
+                    "SELECT r.id FROM lignes_reservation l
+                     INNER JOIN reservations r ON r.id = l.reservation_id
+                     WHERE l.depart_id = ? AND r.statut IN ('en_attente', 'validee') LIMIT 1",
+                    [(int) $id]
+                );
+                if ($activeReservation !== null) {
+                    throw new DomainException('Ce départ ne peut pas être archivé tant qu’il possède des réservations en attente ou validées.');
+                }
+                $this->audit->archived('depart', (int) $id, $user['id']);
+                return true;
+            });
+        } catch (DomainException $exception) {
+            $this->app->response()->status(409);
+            $this->renderDeleteConfirm($departure, [$exception->getMessage()]);
+            return;
+        } catch (AuditException | PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderDeleteConfirm($departure, ['L’archivage est indisponible. Aucun élément n’a été archivé. Veuillez réessayer.']);
+            return;
+        }
+        if (!$archived) {
+            $this->app->response()->status(409);
+            $this->renderDeleteConfirm($departure, ['Cet élément n’a pas pu être archivé. Actualisez la liste.']);
+            return;
+        }
+        $this->auth->rotateCsrfToken();
+        $this->session->set('trash_flash_success', 'Départ archivé. Les réservations restent dans l’historique.');
+        $this->app->redirect($this->config->baseUrl() . 'corbeille', 303);
     }
 
     /**
@@ -239,10 +399,39 @@ class DepartureController
         );
     }
 
+    /** Programmé et pas encore parti : seul cas où on peut le modifier. */
+    private function isUpcoming(Collection $departure): bool
+    {
+        return $departure['statut'] === 'programme'
+            && (string) $departure['date_depart'] > gmdate('Y-m-d H:i:s');
+    }
+
+    private function renderNotEditable(Collection $departure): void
+    {
+        $this->app->response()->status(409);
+        $this->app->render('departures/show', [
+            'departure' => $departure,
+            'upcoming' => false,
+            'places_disponibles' => 0,
+        ]);
+    }
+
     private function renderNotFound(): void
     {
         $this->app->response()->status(404);
         $this->app->render('departures/not_found', []);
+    }
+
+    /**
+     * @param array<int, string> $errors
+     */
+    private function renderDeleteConfirm(Collection $departure, array $errors): void
+    {
+        $this->app->render('departures/delete', [
+            'departure' => $departure,
+            'csrf_token' => $this->auth->csrfToken(),
+            'errors' => $errors,
+        ]);
     }
 
     /**
@@ -348,6 +537,8 @@ class DepartureController
 
         if (preg_match('/^[0-9]+$/D', $values['prix_place_ariary']) !== 1) {
             $errors['prix_place_ariary'] = 'Le prix doit être un montant entier positif ou nul.';
+        } elseif (strlen($values['prix_place_ariary']) > 8 || (int) $values['prix_place_ariary'] > self::PRICE_MAX) {
+            $errors['prix_place_ariary'] = 'Le prix ne peut pas dépasser 10 000 000 Ar.';
         }
 
         $start = $this->parseDate($values['date_depart']);
@@ -463,6 +654,76 @@ class DepartureController
         ]);
 
         return is_int($integer) ? $integer : null;
+    }
+
+    /**
+     * @return array{q: string, date_from: string, date_to: string, availability: string, sort: string, direction: string}
+     */
+    private function departureFilters(Collection $query): array
+    {
+        $sort = $this->queryString($query, 'sort');
+        $direction = $this->queryString($query, 'direction');
+        $availability = $this->queryString($query, 'availability');
+
+        return [
+            'q' => substr(trim($this->queryString($query, 'q')), 0, 200),
+            'date_from' => $this->queryDate($query, 'date_from'),
+            'date_to' => $this->queryDate($query, 'date_to'),
+            'availability' => in_array($availability, ['available', 'full', 'nearly_full'], true)
+                ? $availability
+                : '',
+            'sort' => in_array($sort, ['date', 'route', 'price', 'availability'], true)
+                ? $sort
+                : 'date',
+            'direction' => $direction === 'desc' ? 'desc' : 'asc',
+        ];
+    }
+
+    private function queryString(Collection $query, string $key): string
+    {
+        $value = $query[$key];
+
+        return is_string($value) ? $value : '';
+    }
+
+    private function queryDate(Collection $query, string $key): string
+    {
+        $value = $this->queryString($query, $key);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
+            return '';
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('UTC'));
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format('Y-m-d') !== $value
+        ) {
+            return '';
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array{q: string, date_from: string, date_to: string, availability: string, sort: string, direction: string} $filters
+     */
+    private function paginationUrl(string $path, array $filters, int $page): string
+    {
+        $query = [
+            'page' => $page,
+            'sort' => $filters['sort'],
+            'direction' => $filters['direction'],
+        ];
+        foreach (['q', 'date_from', 'date_to', 'availability'] as $key) {
+            if ($filters[$key] !== '') {
+                $query[$key] = $filters[$key];
+            }
+        }
+
+        return $this->config->baseUrl() . $path . '?' . http_build_query($query);
     }
 
     private function consumeFlash(): string

@@ -1,0 +1,10 @@
+<div class="page-header admin-page-header">
+    <div>
+        <p class="eyebrow">{{ eyebrow|default('Espace de gestion') }}</p>
+        <h1>{{ heading }}</h1>
+        {% if description|default('') %}<p class="page-intro">{{ description }}</p>{% endif %}
+    </div>
+    {% if action|default(null) %}
+        <a class="btn button-link" href="{{ action.url }}"><span aria-hidden="true">+</span> {{ action.label }}</a>
+    {% endif %}
+</div>

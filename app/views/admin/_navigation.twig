@@ -1,0 +1,29 @@
+<aside class="admin-sidebar" aria-label="Espace de gestion">
+    <div class="admin-sidebar-heading">
+        <span class="eyebrow">Soavadia</span>
+        <strong>Espace de gestion</strong>
+        <span class="admin-role">{{ auth.user.role == 'administrateur' ? 'Administrateur' : 'Gestionnaire' }}</span>
+    </div>
+    <details class="admin-menu" open>
+        <summary>Menu de gestion <span aria-hidden="true">⌄</span></summary>
+        <nav aria-label="Navigation de gestion">
+            <p class="admin-nav-label">Au quotidien</p>
+            <a data-admin-nav href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
+            <a data-admin-nav href="{{ base_url }}departs">Départs</a>
+            <a data-admin-nav href="{{ base_url }}reservations">Réservations</a>
+            <a data-admin-nav href="{{ base_url }}clients">Clients</a>
+            <p class="admin-nav-label">Organisation</p>
+            <a data-admin-nav href="{{ base_url }}trajets">Trajets</a>
+            <a data-admin-nav href="{{ base_url }}vehicules">Véhicules</a>
+            <a data-admin-nav href="{{ base_url }}chauffeurs">Chauffeurs</a>
+            <a data-admin-nav href="{{ base_url }}corbeille">Corbeille</a>
+            {% if auth.hasRole(['administrateur']) %}
+                <p class="admin-nav-label">Administration</p>
+                <a data-admin-nav href="{{ base_url }}admin/comptes">Comptes</a>
+                <a data-admin-nav href="{{ base_url }}admin/journal">Journal des actions</a>
+                <a data-admin-nav href="{{ base_url }}admin/journal-comptes">Journal des comptes</a>
+            {% endif %}
+        </nav>
+    </details>
+    <p class="admin-sidebar-note">Vos trajets, vos équipes et vos voyageurs, au même endroit.</p>
+</aside>

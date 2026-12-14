@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Aide — Taxi-brousse{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Aide</h1>
+
+    <h2>Comment réserver ?</h2>
+    <ol>
+        <li>Ouvrez « Réserver » pour consulter les départs disponibles.</li>
+        <li>Choisissez un départ puis le nombre de places souhaité.</li>
+        <li>Suivez l’état de votre demande dans « Mes réservations ».</li>
+    </ol>
+
+    <h2>Besoin d’aide supplémentaire ?</h2>
+    <p>Pour une question sur un trajet ou une réservation, adressez-vous au gestionnaire de l’agence.</p>
+    <a class="btn" href="{{ base_url }}reservations">Voir mes réservations</a>
+</div>
+{% endblock %}

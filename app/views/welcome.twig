@@ -1,25 +1,68 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Welcome — FlightPHP Skeleton{% endblock %}
+{% block title %}Accueil — Soavadia{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Welcome to FlightPHP</h1>
-    {% if message %}
-        <p>{{ message }}</p>
-    {% endif %}
-    <p class="muted">
-        Environment: <code>{{ env }}</code>
-        · Debug: <code>{{ debug ? 'on' : 'off' }}</code>
-    </p>
-</div>
-<div class="card">
-    <h2>Next steps</h2>
-    <ol>
-        <li>Read <code>AGENTS.md</code> for AI-friendly project rules</li>
-        <li>Run <code>php runway migrate</code> to create the sample posts table</li>
-        <li>Open <a href="{{ base_url }}posts">/posts</a> for the ActiveRecord example</li>
-        <li>Add a route in <code>app/config/routes.php</code> and a controller under <code>App\Controller</code></li>
-    </ol>
-</div>
+<section class="card home-intro" aria-labelledby="home-title">
+    <div>
+        <p class="eyebrow">Soavadia</p>
+        <h1 id="home-title">Bienvenue{% if auth and auth.user %}, {{ auth.user.nom }}{% endif %}</h1>
+        <p>Préparez votre prochain trajet en taxi-brousse.</p>
+    </div>
+    <a class="btn" href="{{ base_url }}departs">Voir les départs</a>
+</section>
+
+{% if auth and auth.user and auth.user.role == 'utilisateur' %}
+    <section class="card home-reservations" aria-labelledby="home-reservations-title">
+        <div class="page-header">
+            <div>
+                <p class="eyebrow">Votre espace</p>
+                <h2 id="home-reservations-title">Mes réservations récentes</h2>
+                <p class="page-intro">Retrouvez ici les dernières réservations associées à votre compte.</p>
+            </div>
+            <a class="btn btn-secondary" href="{{ base_url }}reservations">Toutes mes réservations</a>
+        </div>
+
+        {% if my_reservations is empty %}
+            <div class="empty-state" role="status">
+                <strong>Pas encore de réservation</strong>
+                <p>Choisissez un départ pour réserver vos places.</p>
+                <a class="btn" href="{{ base_url }}departs">Trouver un départ</a>
+            </div>
+        {% else %}
+            <div class="home-reservation-list">
+                {% for reservation in my_reservations %}
+                    <article class="home-reservation">
+                        <div class="home-reservation-heading">
+                            <h3><a href="{{ base_url }}reservations/{{ reservation.id }}">Réservation n° {{ reservation.id }}</a></h3>
+                            <span class="badge">{{ reservation_status_labels[reservation.statut]|default('Statut inconnu') }}</span>
+                        </div>
+                        {% if reservation.lines is empty %}
+                            <p class="muted">Aucun trajet associé.</p>
+                        {% else %}
+                            <ul class="home-reservation-lines">
+                                {% for line in reservation.lines %}
+                                    <li>
+                                        <span>
+                                            <strong>{{ line.route }}</strong>
+                                            <span class="muted"> — {{ line.date_depart|date('d/m/Y à H:i') }}</span>
+                                        </span>
+                                        <span>
+                                            {{ line.nombre_places }} place(s)
+                                            {% if line.sieges is not empty %} · Sièges {{ line.sieges|join(', ') }}{% endif %}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                        <p class="home-reservation-total">
+                            <span>Total</span>
+                            <strong>{{ reservation.total_ariary|number_format(0, ',', ' ') }} Ar</strong>
+                        </p>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endif %}
 {% endblock %}

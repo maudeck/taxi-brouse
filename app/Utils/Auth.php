@@ -52,6 +52,15 @@ class Auth
                 'SELECT id, nom, email, role FROM utilisateurs WHERE id = ? AND deleted_at IS NULL',
                 [$id]
             ) : null;
+            if ($row !== null) {
+                $emailStatus = $this->db->fetchRow(
+                    'SELECT email_verified_at FROM account_email_status WHERE user_id = ?',
+                    [$id]
+                );
+                if ($emailStatus !== null && $emailStatus['email_verified_at'] === null) {
+                    $row = null;
+                }
+            }
             $this->user = $row === null ? null : [
                 'id' => (int) $row['id'],
                 'nom' => (string) $row['nom'],
@@ -96,6 +105,13 @@ class Auth
         if (!password_verify($password, (string) $row['mot_de_passe_hash'])) {
             return false;
         }
+        $emailStatus = $this->db->fetchRow(
+            'SELECT email_verified_at FROM account_email_status WHERE user_id = ?',
+            [(int) $row['id']]
+        );
+        if ($emailStatus !== null && $emailStatus['email_verified_at'] === null) {
+            return false;
+        }
 
         $this->login((int) $row['id']);
 
@@ -135,6 +151,12 @@ class Auth
             && is_string($token)
             && $token !== ''
             && hash_equals($token, $submitted);
+    }
+
+    /** À appeler après une création : renvoyer le même formulaire sera refusé. */
+    public function rotateCsrfToken(): void
+    {
+        $this->session->delete(self::SESSION_CSRF);
     }
 
     /** Vide la session et change son identifiant (anti-fixation de session). */

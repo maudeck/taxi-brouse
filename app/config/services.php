@@ -15,11 +15,13 @@
  */
 
 use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\EmailSender;
+use App\Utils\SmtpMailer;
 use Dice\Dice;
 use flight\database\SimplePdo;
-use flight\debug\tracy\TracyExtensionLoader;
 use flight\Engine;
 use flight\Session;
 use Tracy\Debugger;
@@ -44,12 +46,10 @@ if ($config->isDebug()) {
 } else {
     Debugger::enable(Debugger::Production);
 }
+// The debug toolbar exposes request and database details in the rendered page.
+Debugger::$showBar = false;
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
-
-if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
-    new TracyExtensionLoader($app);
-}
 
 // ---------------------------------------------------------------------------
 // Database (SimplePdo) — optional if driver is empty
@@ -114,6 +114,7 @@ $session = new Session($sessionOptions);
 
 // Authentification (a besoin de la base) ; Twig s'en sert pour le menu
 $auth = $db instanceof SimplePdo ? new Auth($db, $session) : null;
+$audit = $db instanceof SimplePdo ? new AuditLogger($db) : null;
 $twig->addGlobal('auth', $auth);
 
 // ---------------------------------------------------------------------------
@@ -127,6 +128,7 @@ $substitutions = [
     Config::class => $config,
     Environment::class => $twig,
     Session::class => $session,
+    EmailSender::class => new SmtpMailer($config),
 ];
 
 if ($db instanceof SimplePdo) {
@@ -134,6 +136,9 @@ if ($db instanceof SimplePdo) {
 }
 if ($auth instanceof Auth) {
     $substitutions[Auth::class] = $auth;
+}
+if ($audit instanceof AuditLogger) {
+    $substitutions[AuditLogger::class] = $audit;
 }
 
 $container = $container->addRule('*', [
@@ -146,6 +151,7 @@ $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
+    $container = $container->addRule(AuditLogger::class, ['shared' => true]);
 }
 
 $app->registerContainerHandler(function ($class, $params) use ($container) {

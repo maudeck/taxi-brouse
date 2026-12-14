@@ -1,10 +1,13 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Réservation n° {{ reservation.id }} — Taxi-brousse{% endblock %}
+{% block title %}Réservation n° {{ reservation.id }} — Soavadia{% endblock %}
 
 {% block body %}
 <div class="card">
-    <p><a href="{{ base_url }}reservations">← Toutes les réservations</a></p>
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: 'Réservations', url: base_url ~ 'reservations'},
+        {label: 'Réservation n° ' ~ reservation.id}
+    ]} %}
     <h1>Réservation n° {{ reservation.id }}</h1>
     {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
 
@@ -17,33 +20,68 @@
         <dd>{{ labels[reservation.statut] }}</dd>
     </dl>
 
-    <table>
-        <thead>
-            <tr>
-                <th scope="col">Départ</th>
-                <th scope="col">Places</th>
-                <th scope="col">Prix unitaire</th>
-                <th scope="col">Sous-total</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for line in lines %}
+    <div class="table-wrap">
+        <table>
+            <thead>
                 <tr>
-                    <td>{{ line.ville_depart }} → {{ line.ville_arrivee }}<br>
-                        <span class="muted">{{ line.date_depart|date('d/m/Y à H:i') }}</span></td>
-                    <td>{{ line.nombre_places }}</td>
-                    <td>{{ line.prix_unitaire_ariary|number_format(0, ',', ' ') }} Ar</td>
-                    <td>{{ line.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                    <th scope="col">Départ</th>
+                    <th scope="col">Places</th>
+                    <th scope="col">Prix unitaire</th>
+                    <th scope="col">Sous-total</th>
                 </tr>
-            {% endfor %}
-        </tbody>
-        <tfoot>
-            <tr>
-                <th scope="row" colspan="3">Total</th>
-                <td><strong>{{ total|number_format(0, ',', ' ') }} Ar</strong></td>
-            </tr>
-        </tfoot>
-    </table>
+            </thead>
+            <tbody>
+                {% for line in lines %}
+                    <tr>
+                        <td>{{ line.ville_depart }} → {{ line.ville_arrivee }}<br>
+                            <span class="muted">{{ line.date_depart|date('d/m/Y à H:i') }}</span></td>
+                        <td>{{ line.nombre_places }} place(s)<br><span class="muted">N° {{ line.sieges ?: '—' }}</span></td>
+                        <td>{{ line.prix_unitaire_ariary|number_format(0, ',', ' ') }} Ar</td>
+                        <td>{{ line.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="3">Total</th>
+                    <td><strong>{{ total|number_format(0, ',', ' ') }} Ar</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <h2>Historique des statuts</h2>
+    {% if history_error %}
+        <p class="alert alert-error" role="alert">{{ history_error }}</p>
+    {% elseif status_history is empty %}
+        <p class="empty-state" role="status">Aucun changement de statut enregistré. Les changements réalisés après l’activation de l’historique apparaîtront ici.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <caption>Changements du plus ancien au plus récent — dates en UTC</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Date (UTC)</th>
+                        <th scope="col">Ancien statut</th>
+                        <th scope="col">Nouveau statut</th>
+                        <th scope="col">Auteur</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in status_history %}
+                        <tr>
+                            <td>{{ event.created_at|date('d/m/Y à H:i:s', 'UTC') }}</td>
+                            <td>{{ labels[event.ancien_statut] }}</td>
+                            <td>{{ labels[event.nouveau_statut] }}</td>
+                            <td>{{ event.utilisateur_nom }} — n° {{ event.utilisateur_id }}
+                                {% if event.utilisateur_deleted_at %}<span class="muted">(désactivé)</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
 
     {% if editable %}
         <p><a class="button-link" href="{{ base_url }}reservations/{{ reservation.id }}/edit">Modifier les places</a></p>

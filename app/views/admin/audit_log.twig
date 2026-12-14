@@ -1,0 +1,75 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Journal des actions — Soavadia{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% set breadcrumbs = [
+        {label: 'Accueil', url: base_url},
+        {label: 'Journal des actions'}
+    ] %}
+    {% include '_breadcrumbs.twig' %}
+    {% include 'admin/_page_header.twig' with {heading: 'Journal des actions sensibles', description: 'Consultez la sécurité des comptes et les changements d’accès.'} %}
+    <p class="muted">{{ total }} action(s) trouvée(s).</p>
+
+    <form method="get" action="{{ base_url }}admin/journal-comptes">
+        <p>
+            <label for="action">Action</label><br>
+            <input id="action" name="action" type="text" maxlength="80" value="{{ filters.action }}">
+        </p>
+        <p>
+            <label for="user_id">Utilisateur</label><br>
+            <select id="user_id" name="user_id">
+                <option value="">Tous les utilisateurs</option>
+                {% for user in users %}
+                    <option value="{{ user.id }}" {{ filters.user_id == user.id ? 'selected' : '' }}>
+                        {{ user.nom }} — {{ user.email }}
+                    </option>
+                {% endfor %}
+            </select>
+        </p>
+        <p>
+            <label for="date_from">Du</label><br>
+            <input id="date_from" name="date_from" type="date" value="{{ filters.date_from }}">
+        </p>
+        <p>
+            <label for="date_to">Au</label><br>
+            <input id="date_to" name="date_to" type="date" value="{{ filters.date_to }}">
+        </p>
+        <button type="submit">Filtrer</button>
+        <a class="button-link btn-secondary" href="{{ base_url }}admin/journal-comptes">Réinitialiser</a>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Date (UTC)</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Utilisateur</th>
+                    <th scope="col">Cible</th>
+                    <th scope="col">Détails</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                    <tr>
+                        <td>{{ entry.created_at }}</td>
+                        <td>{{ entry.action }}</td>
+                        <td>{{ entry.actor_name ?: 'Système / anonyme' }}{% if entry.actor_email %}<br><span class="muted">{{ entry.actor_email }}</span>{% endif %}</td>
+                        <td>{{ entry.target_type }}{% if entry.target_id %} #{{ entry.target_id }}{% endif %}</td>
+                        <td><code>{{ entry.details }}</code></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Aucune action ne correspond à ces filtres.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <nav aria-label="Pagination">
+        {% if previous_url %}<a href="{{ previous_url }}">Précédent</a>{% endif %}
+        <span>Page {{ page }} / {{ last_page }}</span>
+        {% if next_url %}<a href="{{ next_url }}">Suivant</a>{% endif %}
+    </nav>
+</div>
+{% endblock %}
