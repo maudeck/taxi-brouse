@@ -123,7 +123,7 @@ class AdminAuditController
      */
     private function pageUrl(array $filters, int $page): string
     {
-        return $this->config->baseUrl() . 'admin/journal?' . http_build_query([
+        return $this->config->baseUrl() . 'admin/journal-comptes?' . http_build_query([
             'page' => $page,
             'action' => $filters['action'],
             'user_id' => $filters['user_id'],

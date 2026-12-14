@@ -15,6 +15,7 @@
  */
 
 use App\Utils\Auth;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use App\Utils\EmailSender;
@@ -113,6 +114,7 @@ $session = new Session($sessionOptions);
 
 // Authentification (a besoin de la base) ; Twig s'en sert pour le menu
 $auth = $db instanceof SimplePdo ? new Auth($db, $session) : null;
+$audit = $db instanceof SimplePdo ? new AuditLogger($db) : null;
 $twig->addGlobal('auth', $auth);
 
 // ---------------------------------------------------------------------------
@@ -135,6 +137,9 @@ if ($db instanceof SimplePdo) {
 if ($auth instanceof Auth) {
     $substitutions[Auth::class] = $auth;
 }
+if ($audit instanceof AuditLogger) {
+    $substitutions[AuditLogger::class] = $audit;
+}
 
 $container = $container->addRule('*', [
     'substitutions' => $substitutions,
@@ -146,6 +151,7 @@ $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
+    $container = $container->addRule(AuditLogger::class, ['shared' => true]);
 }
 
 $app->registerContainerHandler(function ($class, $params) use ($container) {

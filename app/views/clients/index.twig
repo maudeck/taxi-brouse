@@ -1,43 +1,46 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Clients — Taxi-brousse{% endblock %}
+{% block title %}Clients — Soavadia{% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>Clients</h1>
-    <p><a href="{{ base_url }}clients/create">Créer un client</a></p>
+    {% include 'admin/_page_header.twig' with {
+        heading: 'Clients', description: 'Retrouvez les coordonnées de vos voyageurs et gérez leurs informations.',
+        action: {url: base_url ~ 'clients/create', label: 'Créer un client'}
+    } %}
 
     {% if clients is empty %}
         <div class="empty-state" role="status">
-            <strong>Aucun client actif pour le moment</strong>
-            <p>Créez une fiche client pour pouvoir la retrouver et la gérer ici.</p>
-            <a class="btn" href="{{ base_url }}clients/create">Créer un client</a>
+            <strong>Aucun client actif pour le moment.</strong>
+            <p>Pour commencer, utilisez le lien « Créer un client » ci-dessus.</p>
         </div>
     {% else %}
         <p class="muted">{{ total }} client(s) actif(s)</p>
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">Nom</th>
-                    <th scope="col">Téléphone</th>
-                    <th scope="col">E-mail</th>
-                    <th scope="col">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for client in clients %}
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td><a href="{{ base_url }}clients/{{ client.id }}">{{ client.nom }}</a></td>
-                        <td>{{ client.telephone }}</td>
-                        <td>{{ client.email ?: '—' }}</td>
-                        <td>
-                            <a href="{{ base_url }}clients/{{ client.id }}/edit">Modifier</a>
-                            <a href="{{ base_url }}clients/{{ client.id }}/delete">Supprimer</a>
-                        </td>
+                        <th scope="col">Nom</th>
+                        <th scope="col">Téléphone</th>
+                        <th scope="col">E-mail</th>
+                        <th scope="col">Actions</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for client in clients %}
+                        <tr>
+                            <td><a href="{{ base_url }}clients/{{ client.id }}">{{ client.nom }}</a></td>
+                            <td>{{ client.telephone }}</td>
+                            <td>{{ client.email ?: '—' }}</td>
+                            <td>
+                                <a href="{{ base_url }}clients/{{ client.id }}/edit">Modifier</a>
+                                <a class="link-danger" href="{{ base_url }}clients/{{ client.id }}/delete">Archiver</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 
     {% if last_page > 1 %}

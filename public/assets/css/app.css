@@ -1598,3 +1598,28 @@ td.actions-cell button + a { margin-left: 1rem; }
     .card,
     .ticket { box-shadow: none; }
 }
+/* Navigation commune aux écrans de gestion. */
+.breadcrumbs {
+    margin-bottom: 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.breadcrumbs li + li::before {
+    content: "/";
+    margin-right: 0.4rem;
+    color: var(--muted);
+}
+
+.breadcrumbs [aria-current="page"] {
+    font-weight: 600;
+}

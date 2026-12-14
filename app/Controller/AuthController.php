@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
+use App\Utils\AuditException;
+use App\Utils\AuditLogger;
 use App\Utils\AuditLog;
 use App\Utils\Config;
 use App\Utils\EmailSender;
@@ -39,6 +41,8 @@ class AuthController
     /** @var Config */
     private $config;
 
+    /** @var AuditLogger */
+    private $audit;
     /** @var EmailSender */
     private $emailSender;
 
@@ -51,13 +55,15 @@ class AuthController
         Auth $auth,
         Session $session,
         Config $config,
-        EmailSender $emailSender
+        EmailSender $emailSender,
+        AuditLogger $audit
     ) {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
         $this->session = $session;
         $this->config = $config;
+        $this->audit = $audit;
         $this->emailSender = $emailSender;
     }
 
@@ -169,14 +175,13 @@ class AuthController
         }
 
         if (!$this->auth->attempt($values['email'], $this->input('mot_de_passe'))) {
-            AuditLog::record(
-                $this->db,
-                null,
-                'login_failed',
-                'email',
-                null,
-                ['email_hash' => hash('sha256', $values['email'])]
-            );
+            try {
+                $this->audit->loginFailed();
+            } catch (AuditException $exception) {
+                // Le refus reste identique même si le stockage du journal échoue.
+                // Ne jamais reporter le SQL, les paramètres ou l'exception ici.
+                error_log('Journal indisponible : connexion échouée non enregistrée.');
+            }
             $this->app->response()->status(401);
             $this->render(
                 'auth/login',

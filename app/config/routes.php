@@ -8,15 +8,20 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\AccountController;
+use App\Controller\AuditController;
 use App\Controller\AuthController;
 use App\Controller\AdminAuditController;
 use App\Controller\DashboardController;
 use App\Controller\CustomerPagesController;
 use App\Controller\DepartureController;
+use App\Controller\DriverController;
 use App\Controller\HomeController;
 use App\Controller\ProfileController;
 use App\Controller\ReservationController;
+use App\Controller\RouteController;
 use App\Controller\TrashController;
+use App\Controller\VehicleController;
 use App\Controller\ClientController;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthenticatedMiddleware;
@@ -51,7 +56,7 @@ $router->group('', function (Router $router) use ($config) {
         }, [ManagerMiddleware::class]);
 
         $router->group('/admin', function (Router $router) {
-            $router->get('/journal', [AdminAuditController::class, 'index']);
+            $router->get('/journal-comptes', [AdminAuditController::class, 'index']);
         }, [AdminMiddleware::class]);
 
         $router->group('/clients', function (Router $router) {
@@ -92,6 +97,34 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/@id:[0-9]+/delete', [DepartureController::class, 'deleteConfirm']);
             $router->post('/@id:[0-9]+/delete', [DepartureController::class, 'delete']);
         }, [ManagerMiddleware::class]);
+
+        $resources = [
+            '/trajets' => RouteController::class,
+            '/vehicules' => VehicleController::class,
+            '/chauffeurs' => DriverController::class,
+        ];
+        foreach ($resources as $path => $controller) {
+            $router->group($path, function (Router $router) use ($controller) {
+                $router->get('', [$controller, 'index']);
+                $router->get('/create', [$controller, 'create']);
+                $router->post('', [$controller, 'store']);
+                $router->get('/@id:[0-9]+/edit', [$controller, 'edit']);
+                $router->post('/@id:[0-9]+', [$controller, 'update']);
+                $router->get('/@id:[0-9]+/delete', [$controller, 'archiveConfirm']);
+                $router->post('/@id:[0-9]+/delete', [$controller, 'archive']);
+            }, [ManagerMiddleware::class]);
+        }
+
+        $router->group('/admin/comptes', function (Router $router) {
+            $router->get('', [AccountController::class, 'index']);
+            $router->post('/@id:[0-9]+/role', [AccountController::class, 'changeRole']);
+            $router->get('/@id:[0-9]+/desactiver', [AccountController::class, 'disableConfirm']);
+            $router->post('/@id:[0-9]+/desactiver', [AccountController::class, 'disable']);
+        }, [AdminMiddleware::class]);
+
+        $router->group('/admin/journal', function (Router $router) {
+            $router->get('', [AuditController::class, 'index']);
+        }, [AdminMiddleware::class]);
 
         $router->group('/corbeille', function (Router $router) {
             $router->get('', [TrashController::class, 'index']);

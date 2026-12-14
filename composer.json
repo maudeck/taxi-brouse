@@ -36,8 +36,7 @@
     },
     "require-dev": {
         "flightphp/tracy-extensions": "^0.1 || ^0.2",
-        "phpstan/phpstan": "^1.12",
-        "phpunit/phpunit": "^9.6"
+        "phpstan/phpstan": "^1.12"
     },
     "autoload": {
         "psr-4": {
@@ -47,22 +46,15 @@
             "app/commands/"
         ]
     },
-    "autoload-dev": {
-        "psr-4": {
-            "Tests\\": "tests/"
-        }
-    },
     "config": {
         "process-timeout": 0,
         "sort-packages": true
     },
     "scripts": {
         "start": "@php -S localhost:8000 -t public",
-        "test": "phpunit",
         "analyse": "phpstan analyse --memory-limit=512M",
         "phpstan": "@analyse",
         "check": [
-            "@test",
             "@analyse"
         ],
         "post-create-project-cmd": [

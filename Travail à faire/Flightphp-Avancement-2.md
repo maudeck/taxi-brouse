@@ -1,5 +1,7 @@
 # Suivi d'avancement du binôme : niveau 2 
 
+> Contrôle du 2026-12-14 : voir [synthèse du contrôle](../README.md#validation). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
+
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
 > L'usage de l'IA est autorisé. Chaque usage se déclare dans la section « Usage de l'IA » et chaque code généré doit être compris, testé et expliqué par les deux membres.
@@ -37,15 +39,17 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Trajets et départs (équivalent taxi-brousse des catégories/produits) | Terminé | 2026-12-11 |
-| 2 | Commandes et lignes de commande | À faire | … |
+| 2 | Commandes et lignes de commande | En cours | … |
 | 3 | Tri, recherche et filtres | En cours | … |
-| 4 | Formulaires complets | À faire | … |
+| 4 | Formulaires complets | En cours | … |
 | 5 | Suppression logique et suppression définitive | En cours | … |
-| 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | Terminé | 2026-12-11 |
+| 6 | Tableau de bord | En cours | … |
+| 7 | Profil et paramètres | À faire | … |
 | 8 | Navigation et retours à l'utilisateur | Terminé | 2026-12-11 |
 | 9 | Design finalisé | En cours | … |
-| 10 | Jalon final et démonstration | À faire | … |
+| 10 | Jalon final et démonstration | En cours | … |
+
+Les étapes 2, 4 et 6 sont implémentées et couvertes par les vérifications techniques ; elles restent en cours dans cette vue tant que la relecture et la validation du binôme attendues dans le suivi ne sont pas consignées.
 
 ---
 
@@ -58,6 +62,7 @@
 | Détail d'un départ (date, véhicule, places, tarif) | [x] | 2026-12-11 | À valider par le binôme |
 | Création et modification d'un départ (tarif, capacité, trajet) | [x] | 2026-12-11 | À valider par le binôme |
 | Droits : lecture pour l'utilisateur connecté, écriture pour le gestionnaire | [x] | 2026-12-11 | À valider par le binôme |
+| Gestion des trajets, véhicules et chauffeurs (liste, création, modification, archivage) | [x] | 2026-12-11 | … |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -215,7 +220,7 @@ ORDER BY jour
 - [x] Aucune trace technique affichée à l'utilisateur
 - [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** Les tests automatisés vérifient la conservation des filtres dans les liens de pagination des départs et réservations. Les formulaires suivent une redirection après succès ; un contrôle visuel authentifié avec le navigateur reste à faire par le binôme.
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** liste des départs filtrée puis détail ; le filtre reste présent au retour et après actualisation. Formulaires clients, trajets, véhicules, chauffeurs, départs et réservations, corbeille et comptes testés sur une copie SQLite. Une création client affiche une erreur claire puis un succès ; le 404 ne montre aucune trace technique.
 
 ---
 
@@ -223,8 +228,8 @@ ORDER BY jour
 
 - [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [x] Contraste du texte vérifié avec un outil (valeur mesurée : texte principal 17,28:1 ; texte secondaire 6,69:1 ; texte de bouton 17,93:1)
-- [x] Affichage responsive vérifié sur l'accueil et la connexion à 390 px (logo chargé, aucun débordement horizontal, champs et boutons dans l'écran)
+- [x] Contraste du texte vérifié avec un outil (valeur mesurée : 5,14:1 minimum, contrôle Soavadia du 2026-12-14)
+- [x] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Charte visuelle retenue :** Le logo Saovadia de `public/assets/logo/Black And Yellow Transportation Company Logo.png` est affiché dans un médaillon rond dans l'en-tête. Le noir (`#171717`) est la couleur principale pour les textes, liens et actions ; l'orange du logo (`#F59A2E`) sert d'accent et n'est pas utilisé seul pour du petit texte. Les surfaces sont claires et chaudes (`#FFFAF5` et blanc), avec des bordures sable. Les messages restent directs et utiles : ils expliquent le résultat et indiquent la prochaine action quand c'est nécessaire.
@@ -237,15 +242,17 @@ ORDER BY jour
 
 …
 
+**Complément admin du 2026-12-13 :** [charte d'une page rédigée à partir du thème clair actuel](../README.md#charte-visuelle), à valider par le binôme. [Contrôle du contraste](../README.md#validation) réexécuté sur 20 associations de texte du CSS : minimum 4,66:1. Le protocole de test extérieur est prêt ; aucun résultat extérieur n'est déclaré. La case de charte globale reste ouverte jusqu'à la validation commune et à la coordination avec le côté client ; l'étape reste en cours.
+
 ---
 
 ## Étape 10 : Jalon final et démonstration
 
-- [X] Dépôt Git propre, avec un historique de commits lisible (des modifications locales ne sont pas encore commitées)
-- [x] `README` à jour (installation, lancement, comptes de démonstration et définition locale de leur mot de passe)
-- [x] `schema.sql` et `seed.sql` à jour (import vérifié en SQLite en mémoire ; clés étrangères valides)
-- [x] Maquettes et charte ajoutées au dépôt (SVG et logo suivis par Git ; charte dans ce fichier)
-- [x] Note de recherche complète, sources incluses (pistes et références listées dans le suivi du niveau 1)
+- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Maquettes et charte ajoutées au dépôt
+- [ ] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :**
 
@@ -260,6 +267,8 @@ ORDER BY jour
 
 **Adresse du dernier commit : …**
 
+**Préparation admin du 2026-12-13 :** README complété avec les rôles, comptes de démonstration, préparation d'un accès local sans mot de passe public et limites de l'initialisation. Le schéma et le seed existants ont été vérifiés sur bases temporaires : création, conservation au second lancement, remise à zéro et migration `posts` sans doublon. Un parcours HTTP automatisé vérifie les droits, une réservation de deux lignes, l'archivage, la restauration et les totaux du tableau de bord. [Conditions et résultats](../README.md#validation). Ces vérifications ne constituent pas la démonstration à deux ; ses cases restent ouvertes, tout comme le profil client, le test extérieur et la validation commune de la charte. La charte admin est présente depuis `d397c5c` ; sa validation commune reste à faire.
+
 ---
 
 ## Usage de l'IA
@@ -268,6 +277,8 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| Niveau 2, étape 10 (admin), 2026-12-13 | Codex | Préparer le jalon admin après la charte | Plateforme Composer validée ; initialisation, réexécution, remise à zéro et migration sur copies temporaires ; parcours HTTP automatisé admin avec quatre niveaux d'accès ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 11 liens locaux vérifiés ; résumé dans le README, section Validation ; démonstration humaine en attente | README complété, résultats techniques consignés et suivi actualisé ; base du projet et code applicatif inchangés |
+| Niveau 2, étape 9 (admin), 2026-12-13 | Codex | Continuer par petits lots selon le suivi admin avec la répartition client/admin | Relecture du CSS et des vues admin ; calcul Python sur 20 associations de texte, minimum 4,66:1 ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 19 liens locaux vérifiés ; validation humaine et test extérieur en attente | Charte admin, rapport de contraste et protocole de test extérieur ajoutés ; suivi admin détaillé ; aucun changement de l'application |
 | Niveau 1, étape 5 | Codex | Vérifier la connexion PDO | Configuration et .env chargés comme au démarrage ; connexion via DatabaseFactory/SimplePdo ; pilote SQLite vérifié ; lecture des sept tables et requête préparée avec jointure réussies | Case PDO cochée ; aucune modification du code de connexion ni des données ; validation du binôme à faire |
 | Niveau 1, étape 5 | Codex | Créer la base SQLite à partir des scripts | Import transactionnel de schema.sql et seed.sql ; 7 tables et 41 lignes métier ; intégrité, clés étrangères et conservation des articles vérifiées ; réouverture de la base validée | database.sqlite initialisée ; sauvegarde préalable dans tmp/backups/ ; validation du binôme à faire |
 | Niveau 1, étape 5 | Codex | Créer seed.sql | Import en mémoire avec schema.sql ; effectifs, clés étrangères, capacités, chronologie, montants et quatre mots de passe vérifiés ; validation du binôme à faire | Données fictives pour les sept tables ; mots de passe générés dans un fichier local ignoré par Git ; base existante inchangée |
@@ -280,8 +291,9 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Niveau 2, étape 4 | Claude Code dans VS Code | Vérifier le lot 1 et compléter les formulaires (lot 2) | `composer check` : 108 tests, 378 assertions, PHPStan sans erreur ; formulaires essayés dans l'application sur une copie de la base | Erreurs près des champs, double envoi bloqué, règles de prix, de départ et de statut ajoutées ; relecture du binôme à faire |
 | Niveau 2, étape 5 | Copilot SDK dans VS Code | Ajouter l'archivage logique, la corbeille, la restauration et la suppression définitive contrôlée | `composer check` : 123 tests, 433 assertions, PHPStan niveau 8 sans erreur ; contrôles CSRF, rôles, historique lié, conflits de restauration et clés étrangères couverts par des tests | Archivage clients/départs, corbeille, restauration avec contrôles métier et suppression définitive réservée à l'administrateur ; relecture ETU 4303 et vérification manuelle à faire |
 | Niveau 2, étape 6 | Claude Code dans VS Code | Vérifier le lot 3 et faire le tableau de bord (lot 4) | `composer check` : 136 tests, 508 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base ; montant identique à celui de la liste | Tableau de bord ajouté ; trois défauts corrigés : erreur 500 de la corbeille, restauration de comptes par un gestionnaire, message « Traitement en cours » toujours affiché ; relecture du binôme à faire |
-| Niveau 2, étape 9 | Copilot SDK dans VS Code | Appliquer les couleurs du logo Saovadia, ajouter le logo rond à l'en-tête et consigner la charte | Contrastes calculés avec Node.js ; template Twig compilé ; accueil et connexion vérifiés à 390 px sans débordement | Palette noir/orange harmonisée, en-tête avec logo circulaire, états de focus et surfaces adaptés ; relecture par le binôme et test utilisateur extérieur à faire |
-| Niveau 2, étape 10 | Copilot SDK dans VS Code | Compléter le README avec l'installation, le lancement et les comptes de démonstration | Les commandes concordent avec `composer.json` et `scripts/init_database.php` ; les comptes et leurs rôles ont été comparés à `seed.sql` | Les mots de passe n'étant pas présents en clair dans le dépôt, ajout d'une procédure interactive pour définir un mot de passe local sur un compte fictif autorisé |
+| Niveau 1 étape 7, niveau 2 étape 1 | Claude Code dans VS Code | Ajouter la gestion des comptes, trajets, véhicules et chauffeurs | `composer check` : 171 tests, 611 assertions, PHPStan sans erreur ; pages essayées sur une copie de la base | Écrans d'administration ajoutés ; marqueurs de conflit retirés du menu ; relecture du binôme à faire |
+| Niveau 2, étape 8 | Copilot SDK dans VS Code | Compléter la navigation et les retours des écrans admin | `composer check` : 172 tests, 614 assertions, PHPStan niveau 8 sans erreur ; parcours HTTP et navigateur vérifiés sur une copie SQLite | Fil d'Ariane partagé, états vides et messages vérifiés ; retour navigateur, actualisation, erreur 422, succès et 404 testés ; relecture du binôme à faire |
+| Niveau 2, étape 9 | Copilot SDK dans VS Code | Harmoniser le design admin et améliorer le rendu mobile | `composer check` : 172 tests, 614 assertions, PHPStan niveau 8 sans erreur ; six écrans vérifiés à 390 px sans débordement ; contraste minimal mesuré à 4,66:1 | CTA et tableaux homogénéisés ; validation de la charte à deux et test par une personne extérieure restent à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -299,6 +311,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
+| 2026-12-13 | Préparation du jalon admin | Documentation d'installation et comptes de démonstration ; base et migrations vérifiées sur copies ; parcours HTTP admin et suite automatisée réussis | Relecture du binôme, profil côté client, validation de la charte, test extérieur et démonstration commune | Aucun blocage technique identifié sur les parcours contrôlés ; jalon commun non validé |
 | 2026-12-10 | Séance de travail | Niveau 1 : authentification, rôles, CRUD clients, maquettes et test final | Préparer les fonctionnalités du niveau 2 | Aucun blocage majeur |
 | 2026-12-11 | Séance de travail | Jalon niveau 1, script SQLite, README et suivi niveau 2 | Implémenter les étapes du niveau 2 selon la présentation du contexte | Aucune difficulté bloquante |
 | 2026-12-11 | Séance de travail | Niveau 2, étape 3 : recherche, filtres, tri et pagination des départs/réservations ; tests automatisés réussis | Relecture par ETU 4303 et vérification manuelle dans un navigateur | Aucun blocage technique |
@@ -324,3 +337,7 @@ Une ligne par séance de travail.
 **Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une route reçoit une requête HTTP, le contrôleur vérifie les données et les droits, puis consulte SQLite et rend une vue Twig. Les POST qui modifient les données sont protégés contre le CSRF et utilisent une redirection après succès.
 
 **Points à reprendre avec l'enseignant :** Vérifier que l’adaptation des termes « catégories/produits/commandes » aux trajets/départs/réservations correspond bien aux attentes pédagogiques du niveau 2.
+
+**Contrôle visuel et technique du 2026-12-14 :** interface admin harmonisée avec le client Soavadia ; charte mise à jour. Chrome local à 1440 × 1000 et 390 × 844 : 28 pages, soit 56 affichages, sans débordement global ni erreur JavaScript ; tableau large défilant, navigation mobile repliable et lien actif contrôlés. Création client avec erreur puis correction, ouverture du détail, retour et actualisation de la liste des départs avec filtres conservés réalisés sur copie. Le test extérieur et la démonstration à deux restent ouverts.
+
+**Nettoyage du 2026-12-14 :** tests PHPUnit, captures et documents de travail séparés retirés à la demande de l’utilisateur. Les références historiques aux tests ne décrivent plus une suite livrée ; `composer check` exécute désormais PHPStan seul. Les informations encore utiles sont regroupées dans le [README](../README.md). Les maquettes sources et le schéma métier sont conservés.

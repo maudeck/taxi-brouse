@@ -43,6 +43,9 @@
                         <option value="" {{ filters.availability == '' ? 'selected' : '' }}>Toutes</option>
                         <option value="available" {{ filters.availability == 'available' ? 'selected' : '' }}>Places disponibles</option>
                         <option value="full" {{ filters.availability == 'full' ? 'selected' : '' }}>Complet</option>
+                        {% if (auth and auth.isManager) or filters.availability == 'nearly_full' %}
+                            <option value="nearly_full" {{ filters.availability == 'nearly_full' ? 'selected' : '' }}>Remplissage ≥ {{ nearly_full_percent }} % (complets inclus)</option>
+                        {% endif %}
                     </select>
                 </div>
                 <div class="filter-field">

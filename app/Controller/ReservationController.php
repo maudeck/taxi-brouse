@@ -7,14 +7,15 @@ namespace App\Controller;
 use App\Utils\Auth;
 use App\Utils\AuditLog;
 use App\Utils\Config;
+use App\Utils\TransportAlerts;
 use DateTimeImmutable;
 use DateTimeZone;
 use DomainException;
+use PDOException;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 use flight\util\Collection;
-use PDOException;
 
 /**
  * Réservations (commandes), lignes et sièges attribués.
@@ -94,6 +95,9 @@ class ReservationController
         if ($filters['status'] !== '') {
             $conditions[] = 'r.statut = ?';
             $params[] = $filters['status'];
+        }
+        if ($filters['attention'] === 'late_pending') {
+            $conditions[] = '(' . TransportAlerts::LATE_PENDING_CONDITION . ')';
         }
         if ($filters['date_from'] !== '') {
             $conditions[] = 'r.created_at >= ?';
@@ -342,44 +346,75 @@ class ReservationController
 
         $current = (string) $reservation['statut'];
         $new = is_string($data['statut']) ? $data['statut'] : '';
-        // « AND statut = ? » : refuse si quelqu'un l'a changé entre-temps.
-        $done = in_array($new, $this->allowedStatuses($reservation), true)
-            && $this->db->transaction(function () use ($new, $id, $current): bool {
-                $updated = $this->db->runQuery(
+        $actorId = $this->userId();
+        try {
+            $done = $this->db->transaction(function () use ($reservation, $current, $new, $actorId): bool {
+                // Verrou d'écriture avant de relire les droits, les départs et les statuts.
+                $locked = $this->db->runQuery(
+                    'UPDATE reservations SET statut = statut WHERE id = ? AND statut = ?',
+                    [(int) $reservation['id'], $current]
+                )->rowCount();
+                if ($locked !== 1) {
+                    return false;
+                }
+                $actor = $this->db->fetchRow(
+                    'SELECT u.role, c.utilisateur_id AS proprietaire_id
+                     FROM utilisateurs u
+                     INNER JOIN reservations r ON r.id = ?
+                     INNER JOIN clients c ON c.id = r.client_id
+                     WHERE u.id = ? AND u.deleted_at IS NULL',
+                    [(int) $reservation['id'], $actorId]
+                );
+                if ($actor === null) {
+                    return false;
+                }
+                $isManager = in_array($actor['role'], [Auth::GESTIONNAIRE, Auth::ADMINISTRATEUR], true);
+                if (!$isManager && (int) $actor['proprietaire_id'] !== $actorId) {
+                    return false;
+                }
+                if (!in_array($new, $this->allowedStatuses($reservation, $isManager), true)) {
+                    return false;
+                }
+                $changed = $this->db->runQuery(
                     'UPDATE reservations SET statut = ? WHERE id = ? AND statut = ?',
-                    [$new, (int) $id, $current]
-                )->rowCount() === 1;
-                if ($updated) {
-                    $this->db->runQuery(
-                        'INSERT INTO reservation_status_history
-                         (reservation_id, old_status, new_status, changed_by_id)
-                         VALUES (?, ?, ?, ?)',
-                        [(int) $id, $current, $new, $this->userId()]
-                    );
-                    AuditLog::record(
-                        $this->db,
-                        $this->userId(),
-                        'reservation_status_changed',
-                        'reservation',
-                        (int) $id,
-                        ['old_status' => $current, 'new_status' => $new]
-                    );
+                    [$new, (int) $reservation['id'], $current]
+                )->rowCount();
+                if ($changed !== 1) {
+                    return false;
                 }
-                if ($updated && $new === 'annulee') {
-                    $this->db->runQuery(
-                        'DELETE FROM sieges_reservation WHERE reservation_id = ?',
-                        [(int) $id]
-                    );
+                $this->db->runQuery(
+                    'INSERT INTO historique_statuts_reservation
+                        (reservation_id, ancien_statut, nouveau_statut, utilisateur_id) VALUES (?, ?, ?, ?)',
+                    [(int) $reservation['id'], $current, $new, $actorId]
+                );
+                // Conserver aussi l'historique et les événements déjà utilisés côté client.
+                $this->db->runQuery(
+                    'INSERT INTO reservation_status_history (reservation_id, old_status, new_status, changed_by_id) VALUES (?, ?, ?, ?)',
+                    [(int) $reservation['id'], $current, $new, $actorId]
+                );
+                AuditLog::record($this->db, $actorId, 'reservation_status_changed', 'reservation', (int) $reservation['id'],
+                    ['old_status' => $current, 'new_status' => $new]);
+                if ($new === 'annulee') {
+                    $this->db->runQuery('DELETE FROM sieges_reservation WHERE reservation_id = ?', [(int) $reservation['id']]);
                 }
-
-                return $updated;
+                return true;
             });
+        } catch (PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderShow($reservation, 'Le changement de statut est indisponible. Aucun statut n’a été modifié. Veuillez réessayer.');
+            return;
+        }
         if (!$done) {
+            $fresh = $this->findAllowed($id);
+            if ($fresh === null) {
+                return;
+            }
             $this->app->response()->status(409);
-            $this->renderShow($reservation, 'Ce changement de statut n’est pas autorisé.');
+            $this->renderShow($fresh, 'Ce changement de statut n’est pas autorisé. Actualisez la réservation.');
             return;
         }
 
+        $this->auth->rotateCsrfToken();
         $this->redirectTo((int) $id, 'Statut mis à jour : ' . self::STATUS_LABELS[$new] . '.');
     }
 
@@ -420,10 +455,10 @@ class ReservationController
     /**
      * @return array<int, string>
      */
-    private function allowedStatuses(Collection $reservation): array
+    private function allowedStatuses(Collection $reservation, bool $isManager): array
     {
         $current = (string) $reservation['statut'];
-        if ($this->auth->isManager()) {
+        if ($isManager) {
             $statuses = self::TRANSITIONS[$current] ?? [];
             // Valider : tous les départs sont à venir. Effectuer : tous sont partis.
             if (!$this->allLines($reservation, self::BOOKABLE)) {
@@ -826,33 +861,37 @@ class ReservationController
             $total += (int) $line['sous_total'];
         }
 
+        $history = [];
+        $historyError = '';
+        try {
+            $history = $this->db->fetchAll(
+                'SELECT h.id, h.ancien_statut, h.nouveau_statut, h.utilisateur_id, h.created_at,
+                        u.nom AS utilisateur_nom, u.deleted_at AS utilisateur_deleted_at
+                 FROM historique_statuts_reservation h
+                 INNER JOIN utilisateurs u ON u.id = h.utilisateur_id
+                 WHERE h.reservation_id = ? ORDER BY h.created_at ASC, h.id ASC',
+                [(int) $reservation['id']]
+            );
+        } catch (PDOException $exception) {
+            if ($error === '') {
+                $this->app->response()->status(503);
+            }
+            $historyError = 'L’historique est momentanément indisponible. Veuillez réessayer plus tard.';
+        }
+
         $this->app->render('reservations/show', [
             'csrf_token' => $this->auth->csrfToken(),
             'reservation' => $reservation,
-            'status_history' => $this->statusHistory((int) $reservation['id']),
             'lines' => $lines,
             'total' => $total,
             'labels' => self::STATUS_LABELS,
-            'next_statuses' => $this->allowedStatuses($reservation),
+            'next_statuses' => $this->allowedStatuses($reservation, $this->auth->isManager()),
             'editable' => $this->isEditable($reservation),
             'error' => $error,
             'flash_success' => $this->consumeFlash(),
+            'status_history' => $history,
+            'history_error' => $historyError,
         ]);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>|Collection>
-     */
-    private function statusHistory(int $reservationId): array
-    {
-        return $this->db->fetchAll(
-            'SELECT h.old_status, h.new_status, h.changed_at, u.nom AS changed_by
-             FROM reservation_status_history h
-             LEFT JOIN utilisateurs u ON u.id = h.changed_by_id
-             WHERE h.reservation_id = ?
-             ORDER BY h.changed_at ASC, h.id ASC',
-            [$reservationId]
-        );
     }
 
     private function renderNotEditable(Collection $reservation): void
@@ -879,7 +918,7 @@ class ReservationController
     }
 
     /**
-     * @return array{q: string, status: string, date_from: string, date_to: string, sort: string, direction: string}
+     * @return array{q: string, status: string, attention: string, date_from: string, date_to: string, sort: string, direction: string}
      */
     private function reservationFilters(Collection $query): array
     {
@@ -891,6 +930,7 @@ class ReservationController
         return [
             'q' => is_string($search) ? substr(trim($search), 0, 200) : '',
             'status' => is_string($status) && isset(self::STATUS_LABELS[$status]) ? $status : '',
+            'attention' => $query['attention'] === 'late_pending' ? 'late_pending' : '',
             'date_from' => $this->queryDate($query, 'date_from'),
             'date_to' => $this->queryDate($query, 'date_to'),
             'sort' => is_string($sort) && in_array(
@@ -924,7 +964,7 @@ class ReservationController
     }
 
     /**
-     * @param array{q: string, status: string, date_from: string, date_to: string, sort: string, direction: string} $filters
+     * @param array{q: string, status: string, attention: string, date_from: string, date_to: string, sort: string, direction: string} $filters
      */
     private function paginationUrl(array $filters, int $page): string
     {
@@ -933,7 +973,7 @@ class ReservationController
             'sort' => $filters['sort'],
             'direction' => $filters['direction'],
         ];
-        foreach (['q', 'status', 'date_from', 'date_to'] as $key) {
+        foreach (['q', 'status', 'attention', 'date_from', 'date_to'] as $key) {
             if ($filters[$key] !== '') {
                 $query[$key] = $filters[$key];
             }

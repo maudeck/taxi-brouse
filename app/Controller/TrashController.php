@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Auth;
-use App\Utils\AuditLog;
+use App\Utils\AuditException;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
+use DomainException;
 use PDOException;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -31,18 +33,23 @@ class TrashController
     /** @var Config */
     private $config;
 
+    /** @var AuditLogger */
+    private $audit;
+
     public function __construct(
         Engine $app,
         SimplePdo $db,
         Auth $auth,
         Session $session,
-        Config $config
+        Config $config,
+        AuditLogger $audit
     ) {
         $this->app = $app;
         $this->db = $db;
         $this->auth = $auth;
         $this->session = $session;
         $this->config = $config;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -77,19 +84,52 @@ class TrashController
             return;
         }
 
-        if ($table === 'departs') {
-            $conflict = $this->departureRestoreConflict($idNumber);
-            if ($conflict !== null) {
-                $this->app->response()->status(409);
-                $this->renderIndex($conflict);
-                return;
-            }
+        $user = $this->auth->user();
+        if ($user === null) {
+            $this->forbidden();
+            return;
         }
+        $actorId = $user['id'];
+        try {
+            $restored = $this->db->transaction(function () use ($table, $type, $idNumber, $actorId): bool {
+                $roles = $table === 'utilisateurs'
+                    ? [Auth::ADMINISTRATEUR]
+                    : [Auth::GESTIONNAIRE, Auth::ADMINISTRATEUR];
+                $placeholders = implode(', ', array_fill(0, count($roles), '?'));
+                $affected = $this->db->runQuery(
+                    'UPDATE ' . $table . ' SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL
+                     AND EXISTS (SELECT 1 FROM utilisateurs WHERE id = ? AND deleted_at IS NULL
+                                 AND role IN (' . $placeholders . '))',
+                    array_merge([$idNumber, $actorId], $roles)
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
 
-        $this->db->runQuery(
-            'UPDATE ' . $table . ' SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL',
-            [$idNumber]
-        );
+                // Vérifier les dépendances sous le verrou d'écriture, avant validation.
+                if ($table === 'departs') {
+                    $conflict = $this->departureRestoreConflict($idNumber);
+                    if ($conflict !== null) {
+                        throw new DomainException($conflict);
+                    }
+                }
+                $this->audit->restored((string) $type, $idNumber, $actorId);
+                return true;
+            });
+        } catch (DomainException $exception) {
+            $this->app->response()->status(409);
+            $this->renderIndex($exception->getMessage());
+            return;
+        } catch (AuditException | PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderIndex('La restauration est indisponible. Aucun élément n’a été restauré. Veuillez réessayer.');
+            return;
+        }
+        if (!$restored) {
+            $this->app->response()->status(409);
+            $this->renderIndex('Cet élément n’a pas pu être restauré. Actualisez la corbeille.');
+            return;
+        }
         $this->auth->rotateCsrfToken();
         $this->session->set('trash_flash_success', 'Élément restauré.');
         $this->app->redirect($this->config->baseUrl() . 'corbeille', 303);
@@ -141,31 +181,45 @@ class TrashController
             return;
         }
 
+        $user = $this->auth->user();
+        if ($user === null) {
+            $this->forbidden();
+            return;
+        }
+        $actorId = $user['id'];
         try {
-            $this->db->transaction(function () use ($table, $idNumber, $type): void {
-                $this->db->runQuery(
+            $deleted = $this->db->transaction(function () use ($table, $type, $idNumber, $actorId): bool {
+                $affected = $this->db->runQuery(
                     'DELETE FROM ' . $table . ' WHERE id = ? AND deleted_at IS NOT NULL',
                     [$idNumber]
-                );
-                $user = $this->auth->user();
-                AuditLog::record(
-                    $this->db,
-                    $user === null ? null : $user['id'],
-                    'record_permanently_deleted',
-                    (string) $type,
-                    $idNumber
-                );
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
+
+                $this->audit->permanentlyDeleted((string) $type, $idNumber, $actorId);
+                return true;
             });
-        } catch (PDOException $exception) {
-            if ((string) $exception->getCode() !== '23000') {
-                throw $exception;
-            }
+        } catch (AuditException | PDOException $exception) {
+            $linkedData = $exception instanceof PDOException && (string) $exception->getCode() === '23000';
+            $this->app->response()->status($linkedData ? 409 : 503);
+            $this->renderDeleteError(
+                $type,
+                $idNumber,
+                $table,
+                $linkedData
+                    ? 'La suppression définitive est impossible : des données liées doivent être conservées.'
+                    : 'La suppression est indisponible. Aucun élément n’a été supprimé. Veuillez réessayer.'
+            );
+            return;
+        }
+        if (!$deleted) {
             $this->app->response()->status(409);
             $this->renderDeleteError(
                 $type,
                 $idNumber,
                 $table,
-                'La suppression définitive est impossible : des données liées doivent être conservées.'
+                'Cet élément n’a pas pu être supprimé. Actualisez la corbeille.'
             );
             return;
         }
@@ -215,11 +269,11 @@ class TrashController
              INNER JOIN trajets t ON t.id = d.trajet_id
              INNER JOIN vehicules v ON v.id = d.vehicule_id
              INNER JOIN chauffeurs h ON h.id = d.chauffeur_id
-             WHERE d.id = ? AND d.deleted_at IS NOT NULL',
+             WHERE d.id = ?',
             [$id]
         );
         if ($departure === null) {
-            return 'Ce départ n’existe plus dans la corbeille.';
+            return 'Ce départ n’est plus disponible pour la restauration.';
         }
         if (
             $departure['trajet_deleted'] !== null

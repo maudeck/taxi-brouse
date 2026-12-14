@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\Auth;
+use App\Utils\AuditException;
+use App\Utils\AuditLogger;
 use App\Utils\Config;
-use App\Utils\AuditLog;
+use PDOException;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -27,15 +30,29 @@ class ClientController
     /** @var Config */
     private $config;
 
+    /** @var Auth */
+    private $auth;
+
+    /** @var AuditLogger */
+    private $audit;
+
     /**
      * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Session $session, Config $config)
-    {
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session,
+        Config $config,
+        Auth $auth,
+        AuditLogger $audit
+    ) {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
         $this->config = $config;
+        $this->auth = $auth;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -241,20 +258,34 @@ class ClientController
             return;
         }
 
-        $this->db->transaction(function () use ($id): void {
-            $this->db->runQuery(
-                'UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
-                [(int) $id]
-            );
-            $actorId = $this->session->get('auth_user_id');
-            AuditLog::record(
-                $this->db,
-                is_int($actorId) ? $actorId : null,
-                'client_archived',
-                'client',
-                (int) $id
-            );
-        });
+        $user = $this->auth->user();
+        if ($user === null || !$this->auth->isManager()) {
+            $this->app->response()->status(403);
+            $this->renderDeleteConfirm($client, ['Vous n’avez pas les droits nécessaires pour archiver ce client.']);
+            return;
+        }
+        try {
+            $archived = $this->db->transaction(function () use ($id, $user): bool {
+                $affected = $this->db->runQuery(
+                    'UPDATE clients SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL',
+                    [(int) $id]
+                )->rowCount();
+                if ($affected !== 1) {
+                    return false;
+                }
+                $this->audit->archived('client', (int) $id, $user['id']);
+                return true;
+            });
+        } catch (AuditException | PDOException $exception) {
+            $this->app->response()->status(503);
+            $this->renderDeleteConfirm($client, ['L’archivage est indisponible. Aucun élément n’a été archivé. Veuillez réessayer.']);
+            return;
+        }
+        if (!$archived) {
+            $this->app->response()->status(409);
+            $this->renderDeleteConfirm($client, ['Cet élément n’a pas pu être archivé. Actualisez la liste.']);
+            return;
+        }
 
         $this->rotateCsrfToken();
         $this->session->set('trash_flash_success', 'Client archivé. Son historique de réservations est conservé.');

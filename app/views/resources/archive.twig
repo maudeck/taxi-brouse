@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Archiver {{ labels.one }} — Soavadia{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
+        {label: labels.list, url: base_url ~ path},
+        {label: 'Archiver ' ~ labels.one}
+    ]} %}
+    <h1>Archiver {{ labels.one }}</h1>
+    <p>Voulez-vous archiver <strong>{{ item.name }}</strong> ? Vous pourrez le restaurer depuis la corbeille.</p>
+
+    <form method="post" action="{{ base_url }}{{ path }}/{{ item.id }}/delete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn-danger" type="submit">Confirmer l’archivage</button>
+        <a href="{{ base_url }}{{ path }}">Annuler</a>
+    </form>
+</div>
+{% endblock %}

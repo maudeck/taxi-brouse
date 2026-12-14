@@ -1,16 +1,14 @@
 {% extends 'layout.twig' %}
 {% import '_forms.twig' as forms %}
 
-{% block title %}Créer un client — Taxi-brousse{% endblock %}
+{% block title %}Créer un client — Soavadia{% endblock %}
 
 {% block body %}
 <div class="card">
-    {% set breadcrumbs = [
-        {label: 'Accueil', url: base_url},
+    {% include '_breadcrumbs.twig' with {items: [
         {label: 'Clients', url: base_url ~ 'clients'},
         {label: 'Créer un client'}
-    ] %}
-    {% include '_breadcrumbs.twig' %}
+    ]} %}
     <h1>Créer un client</h1>
 
     {% if errors.form is defined %}
@@ -46,7 +44,5 @@
 
         <button type="submit">Enregistrer le client</button>
     </form>
-
-    <p><a href="{{ base_url }}clients">Retour à la liste</a></p>
 </div>
 {% endblock %}

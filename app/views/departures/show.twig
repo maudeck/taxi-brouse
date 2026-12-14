@@ -3,19 +3,26 @@
 {% block title %}{{ departure.ville_depart }} → {{ departure.ville_arrivee }} — Taxi-brousse{% endblock %}
 
 {% block body %}
-<article class="card departure-detail">
-    {% set breadcrumbs = [
-        {label: 'Accueil', url: base_url},
+<div class="card">
+    {% include '_breadcrumbs.twig' with {items: [
         {label: 'Départs', url: base_url ~ 'departs'},
         {label: departure.ville_depart ~ ' → ' ~ departure.ville_arrivee}
-    ] %}
-    {% include '_breadcrumbs.twig' %}
-
-    <header class="departure-detail-header">
-        <p class="departure-detail-eyebrow">Détail du départ</p>
-        <h1>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h1>
-        <p>Consultez les horaires, le véhicule et les places restantes avant de réserver.</p>
-    </header>
+    ]} %}
+    <h1>{{ departure.ville_depart }} <span aria-hidden="true">→</span> {{ departure.ville_arrivee }}</h1>
+    <dl>
+        <dt>Départ</dt>
+        <dd>{{ departure.date_depart|date('d/m/Y à H:i') }}</dd>
+        <dt>Arrivée prévue</dt>
+        <dd>{{ departure.date_arrivee_prevue|date('d/m/Y à H:i') }}</dd>
+        <dt>Durée indicative</dt>
+        <dd>{{ (departure.duree_minutes // 60) }} h {{ departure.duree_minutes % 60 }} min</dd>
+        <dt>Véhicule</dt>
+        <dd>{{ departure.vehicule_modele }}</dd>
+        <dt>Places disponibles</dt>
+        <dd>{{ places_disponibles }} sur {{ departure.capacite }}</dd>
+        <dt>Prix par place</dt>
+        <dd>{{ departure.prix_place_ariary|number_format(0, ',', ' ') }} Ar</dd>
+    </dl>
 
     {% if not upcoming %}
         <p class="departure-status departure-status--unavailable" role="status">

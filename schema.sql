@@ -173,6 +173,47 @@ CREATE TABLE IF NOT EXISTS lignes_reservation (
     FOREIGN KEY (depart_id) REFERENCES departs(id) ON DELETE RESTRICT
 );
 
+-- Historique des transitions réelles, conservé avec la réservation et son auteur.
+-- Aucun événement rétroactif n'est créé pour les données importées.
+CREATE TABLE IF NOT EXISTS historique_statuts_reservation (
+    id INTEGER PRIMARY KEY,
+    reservation_id INTEGER NOT NULL,
+    ancien_statut TEXT NOT NULL CHECK (ancien_statut IN ('en_attente', 'validee', 'effectuee', 'annulee')),
+    nouveau_statut TEXT NOT NULL CHECK (nouveau_statut IN ('en_attente', 'validee', 'effectuee', 'annulee')),
+    utilisateur_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK ((ancien_statut = 'en_attente' AND nouveau_statut IN ('validee', 'annulee'))
+        OR (ancien_statut = 'validee' AND nouveau_statut IN ('effectuee', 'annulee'))),
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE RESTRICT,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_historique_reservation_date ON historique_statuts_reservation(reservation_id, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_historique_statut_utilisateur ON historique_statuts_reservation(utilisateur_id);
+
+-- Journal technique : acteur facultatif pour les tentatives anonymes.
+-- La cible n'a pas de FK : sa suppression ne doit pas effacer l'événement.
+-- L'acteur reste archivable, mais sa suppression physique est bloquée.
+-- Aucun champ libre pour les formulaires, mots de passe, cookies ou jetons.
+-- Écriture via AuditLogger ; lecture via /admin/journal (administrateur).
+CREATE TABLE IF NOT EXISTS journal_actions (
+    id INTEGER PRIMARY KEY,
+    action TEXT NOT NULL CHECK (length(trim(action)) BETWEEN 1 AND 100),
+    utilisateur_id INTEGER,
+    entite_type TEXT CHECK (entite_type IN (
+        'utilisateur', 'client', 'trajet', 'depart', 'vehicule', 'chauffeur', 'reservation'
+    )),
+    entite_id INTEGER CHECK (entite_id IS NULL OR (typeof(entite_id) = 'integer' AND entite_id > 0)),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK ((entite_type IS NULL AND entite_id IS NULL)
+        OR (entite_type IS NOT NULL AND entite_id IS NOT NULL)),
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_journal_date ON journal_actions(created_at, id);
+CREATE INDEX IF NOT EXISTS idx_journal_action_date ON journal_actions(action, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_journal_utilisateur_date ON journal_actions(utilisateur_id, created_at, id);
+
 -- Un siège ne peut être attribué qu'à une réservation active pour un départ.
 -- Les sièges sont supprimés de cette table lors de l'annulation.
 CREATE TABLE IF NOT EXISTS sieges_reservation (
