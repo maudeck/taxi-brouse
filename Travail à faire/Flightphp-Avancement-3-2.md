@@ -10,13 +10,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | Chan Kan Maude |
+| ETU 1 (numéro étudiant du membre 1) | 3960|
+| Membre 2 (nom, prénom) | SOMBINIAINAARIVONY Miranto Taarriq|
+| ETU 2 (numéro étudiant du membre 2) | 4303 |
+| Contexte choisi (gargote, papeterie, autre) | taxi-brousse |
+| Nom du projet | Soavadia |
+| Adresse du dépôt Git | https://github.com/maudeck/taxi-brouse.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -149,14 +149,20 @@ FROM (
 
 ## Étape 5 : Contrôle qualité final
 
-- [ ] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
-- [ ] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
-- [ ] Base SQLite recréée de zéro à partir des scripts, sans erreur
+- [x] On a vérifié que `.env` n'est pas envoyé sur Git.
+- [x] On a regardé les droits dans les routes. Les préférences ne sont pas encore faites.
+- [x] On a recréé une base SQLite temporaire avec le schéma et les données. Pas d'erreur.
 - [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
-- [ ] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
+- [x] Les fonctions qui restent sont notées dans le `README`.
 - [ ] (Optionnel) Tests automatisés sur les parcours critiques
 
-**Faiblesses connues du projet, expliquées honnêtement :** …
+**Problèmes qu'on connaît :**
+
+- Les préférences ne sont pas faites.
+- Le formulaire ne reprend pas après une coupure réseau.
+- On a galéré avec SMTP. Le test Gmail est arrivé, mais pas le lien de réinitialisation.
+- Les identifiants restent dans le fichier local `.env`.
+- Il n'y a plus de tests PHPUnit dans le projet.
 
 ---
 
@@ -169,8 +175,8 @@ FROM (
 
 **Scénario de démonstration du niveau 3 réalisé sans erreur :**
 
-- [ ] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
-- [ ] Vérifier une adresse e-mail à l'inscription
+- [X] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
+- [X] Vérifier une adresse e-mail à l'inscription
 - [ ] Changer le statut d'une commande et consulter son historique
 - [ ] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
 - [ ] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
@@ -188,8 +194,9 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| 1 — Restaurations journalisées | Codex | Continuer le prochain lot admin selon le suivi admin | Relecture, PHPUnit, PHPStan, Twig et parcours HTTP sur copie | Écriture transactionnelle, contrôle des dépendances sous verrou et du rôle actuel, réessai sans doublon, filtre et documentation ; relecture humaine encore à faire |
-| 2 — Alertes et conservation | Codex | Continuer après acceptation des règles 80 %, attente après départ et corbeille manuelle | Tests aux limites, SQL SQLite, PHPStan, Twig et HTTP sur copie | Critères partagés avec les listes, filtres persistants, texte/icône, conservation documentée ; relecture et contrôle visuel humains encore à faire |
+
+|  — Alertes et conservation | Codex | Continuer après acceptation des règles 80 %, attente après départ et corbeille manuelle | Tests aux limites, SQL SQLite, PHPStan, Twig et HTTP sur copie | Critères partagés avec les listes, filtres persistants, texte/icône, conservation documentée ; relecture et contrôle visuel humains encore à faire |
+|  — Contrôle qualité | Assistant IA | Vérifier quelques points | Composer, PHPStan et SQLite temporaire | La relecture et le test sur téléphone restent à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

@@ -9,12 +9,12 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (usergit) | maudeck |
-| ETU 1 (numéro étudiant du membre 1) | 3960 |
-| Membre 2 (usergit) | taarriq-69 |
+| Membre 1 (nom, prénom) | Chan Kan Maude |
+| ETU 1 (numéro étudiant du membre 1) | 3960|
+| Membre 2 (nom, prénom) | SOMBINIAINAARIVONY Miranto Taarriq|
 | ETU 2 (numéro étudiant du membre 2) | 4303 |
 | Contexte choisi (gargote, papeterie, autre) | taxi-brousse |
-| Nom du projet | taxi-brousse |
+| Nom du projet | Soavadia |
 | Adresse du dépôt Git | https://github.com/maudeck/taxi-brouse.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
@@ -218,7 +218,9 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-10 | Non notée | Installation, première route, clients et rôles | Finir les écrans et vérifier les accès | Pas de blocage important |
+| 2026-12-11 | Non notée | Base SQLite, données de test, maquettes et README | Relire le projet et préparer la suite | Durée de séance non notée |
+| 2026-12-14 | Non notée | Suivi complété avec l'aide d'une IA | Relire et confirmer les contributions à deux | Durées non notées |
 
 ---
 
@@ -226,19 +228,19 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| Membre 1 (Maude) | Modèle de données, base SQLite, schéma et échanges Git |
+| Membre 2 (Miranto) | Écrans admin, authentification, maquettes et documentation |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** On a réussi à faire une application qui affiche et gère les clients.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Comprendre les rôles et faire fonctionner les données avec SQLite.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une route reçoit la demande. Le contrôleur vérifie les données et utilise la base. Ensuite, une page est affichée.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Vérifier que les rôles et les droits correspondent bien aux consignes.
 
 **Nettoyage du 2026-12-14 :** tests PHPUnit, captures et documents de travail séparés retirés à la demande de l’utilisateur. Les références historiques aux tests ne décrivent plus une suite livrée ; `composer check` exécute désormais PHPStan seul. Les informations encore utiles sont regroupées dans le [README](../README.md). Les maquettes sources et le schéma métier sont conservés.

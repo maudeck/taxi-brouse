@@ -10,12 +10,12 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | maudeck |
-| ETU 1 (numéro étudiant du membre 1) | 3960 |
-| Membre 2 (user git) | taarriq-69 |
+| Membre 1 (nom, prénom) | Chan Kan Maude |
+| ETU 1 (numéro étudiant du membre 1) | 3960|
+| Membre 2 (nom, prénom) | SOMBINIAINAARIVONY Miranto Taarriq|
 | ETU 2 (numéro étudiant du membre 2) | 4303 |
 | Contexte choisi (gargote, papeterie, autre) | taxi-brousse |
-| Nom du projet | taxi-brousse |
+| Nom du projet | Soavadia |
 | Adresse du dépôt Git | https://github.com/maudeck/taxi-brouse.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`

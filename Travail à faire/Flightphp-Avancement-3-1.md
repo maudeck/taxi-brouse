@@ -10,13 +10,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | Chan Kan Maude |
+| ETU 1 (numéro étudiant du membre 1) | 3960|
+| Membre 2 (nom, prénom) | SOMBINIAINAARIVONY Miranto Taarriq|
+| ETU 2 (numéro étudiant du membre 2) | 4303 |
+| Contexte choisi (gargote, papeterie, autre) | taxi-brousse |
+| Nom du projet | Soavadia |
+| Adresse du dépôt Git | https://github.com/maudeck/taxi-brouse.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -63,7 +63,7 @@
 
 - Durée de validité du jeton et raison de ce choix : …
 - Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Envoi réel d'e-mail ou envoi simulé : On a utilisé Gmail. Le test SMTP est arrivé, mais pas le lien de réinitialisation. On a galéré avec `localhost`, puis avec le tunnel.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
