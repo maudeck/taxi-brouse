@@ -1,6 +1,6 @@
 # Suivi d'avancement du binôme : niveau 3, partie 1 (sécurité du compte et traçabilité)
 
-> Contrôle du 2026-12-14 : voir [Audit-Flightphp-admin-2026-12-14.md](Audit-Flightphp-admin-2026-12-14.md). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
+> Contrôle du 2026-12-14 : voir [synthèse du contrôle](../README.md#validation). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
 
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
@@ -30,7 +30,7 @@
 - [x] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
 - [x] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** Le côté admin a été vérifié techniquement (voir `Jalon-admin-niveau2.md`). Le profil côté client, la validation commune de la charte, le test extérieur et la démonstration à deux restent ouverts. Le binôme ayant réparti le travail entre client et admin, le stockage du journal est préparé indépendamment ; cela ne valide ni le jalon commun du niveau 2 ni les fonctions client.
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** Le côté admin a été vérifié techniquement (voir `README.md` (section validation)). Le profil côté client, la validation commune de la charte, le test extérieur et la démonstration à deux restent ouverts. Le binôme ayant réparti le travail entre client et admin, le stockage du journal est préparé indépendamment ; cela ne valide ni le jalon commun du niveau 2 ni les fonctions client.
 
 ---
 
@@ -245,3 +245,5 @@ Une ligne par séance de travail.
 **Points à reprendre avec l'enseignant :** …
 
 **Contrôle complémentaire du 2026-12-14 :** les fonctions client de récupération et vérification e-mail sont maintenant intégrées et testées avec un expéditeur simulé. `AuthControllerTest` couvre jeton haché, expiration, usage unique, message uniforme, limite de demandes et compte non vérifié ; `ProfileControllerTest` vérifie la conservation de l’ancienne adresse jusqu’à confirmation et le refus de modification de rôle. Le renvoi de vérification est présent dans le contrôleur. L’envoi SMTP vers une boîte réelle et la démonstration commune ne sont pas déclarés validés. Les mentions antérieures « reste à réaliser côté client » décrivent les séances avant intégration.
+
+**Nettoyage du 2026-12-14 :** tests PHPUnit, captures et documents de travail séparés retirés à la demande de l’utilisateur. Les références historiques aux tests ne décrivent plus une suite livrée ; `composer check` exécute désormais PHPStan seul. Les informations encore utiles sont regroupées dans le [README](../README.md). Les maquettes sources et le schéma métier sont conservés.

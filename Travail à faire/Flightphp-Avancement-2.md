@@ -1,6 +1,6 @@
 # Suivi d'avancement du binôme : niveau 2 
 
-> Contrôle du 2026-12-14 : voir [Audit-Flightphp-admin-2026-12-14.md](Audit-Flightphp-admin-2026-12-14.md). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
+> Contrôle du 2026-12-14 : voir [synthèse du contrôle](../README.md#validation). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
 
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
@@ -242,7 +242,7 @@ ORDER BY jour
 
 …
 
-**Complément admin du 2026-12-13 :** [charte d'une page rédigée à partir du thème clair actuel](Charte-admin.md), à valider par le binôme. [Contrôle du contraste](Controles-design-admin.md) réexécuté sur 20 associations de texte du CSS : minimum 4,66:1. Le protocole de test extérieur est prêt ; aucun résultat extérieur n'est déclaré. La case de charte globale reste ouverte jusqu'à la validation commune et à la coordination avec le côté client ; l'étape reste en cours.
+**Complément admin du 2026-12-13 :** [charte d'une page rédigée à partir du thème clair actuel](../README.md#charte-visuelle), à valider par le binôme. [Contrôle du contraste](../README.md#validation) réexécuté sur 20 associations de texte du CSS : minimum 4,66:1. Le protocole de test extérieur est prêt ; aucun résultat extérieur n'est déclaré. La case de charte globale reste ouverte jusqu'à la validation commune et à la coordination avec le côté client ; l'étape reste en cours.
 
 ---
 
@@ -267,7 +267,7 @@ ORDER BY jour
 
 **Adresse du dernier commit : …**
 
-**Préparation admin du 2026-12-13 :** README complété avec les rôles, comptes de démonstration, préparation d'un accès local sans mot de passe public et limites de l'initialisation. Le schéma et le seed existants ont été vérifiés sur bases temporaires : création, conservation au second lancement, remise à zéro et migration `posts` sans doublon. Un parcours HTTP automatisé vérifie les droits, une réservation de deux lignes, l'archivage, la restauration et les totaux du tableau de bord. [Conditions et résultats](Jalon-admin-niveau2.md). Ces vérifications ne constituent pas la démonstration à deux ; ses cases restent ouvertes, tout comme le profil client, le test extérieur et la validation commune de la charte. La charte admin est présente depuis `d397c5c` ; sa validation commune reste à faire.
+**Préparation admin du 2026-12-13 :** README complété avec les rôles, comptes de démonstration, préparation d'un accès local sans mot de passe public et limites de l'initialisation. Le schéma et le seed existants ont été vérifiés sur bases temporaires : création, conservation au second lancement, remise à zéro et migration `posts` sans doublon. Un parcours HTTP automatisé vérifie les droits, une réservation de deux lignes, l'archivage, la restauration et les totaux du tableau de bord. [Conditions et résultats](../README.md#validation). Ces vérifications ne constituent pas la démonstration à deux ; ses cases restent ouvertes, tout comme le profil client, le test extérieur et la validation commune de la charte. La charte admin est présente depuis `d397c5c` ; sa validation commune reste à faire.
 
 ---
 
@@ -277,8 +277,8 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| Niveau 2, étape 10 (admin), 2026-12-13 | Codex | Préparer le jalon admin après la charte | Plateforme Composer validée ; initialisation, réexécution, remise à zéro et migration sur copies temporaires ; parcours HTTP automatisé admin avec quatre niveaux d'accès ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 11 liens locaux vérifiés ; détails dans Jalon-admin-niveau2.md ; démonstration humaine en attente | README complété, résultats techniques consignés et suivi actualisé ; base du projet et code applicatif inchangés |
-| Niveau 2, étape 9 (admin), 2026-12-13 | Codex | Continuer par petits lots selon Todo-admin avec la répartition client/admin | Relecture du CSS et des vues admin ; calcul Python sur 20 associations de texte, minimum 4,66:1 ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 19 liens locaux vérifiés ; validation humaine et test extérieur en attente | Charte admin, rapport de contraste et protocole de test extérieur ajoutés ; Todo-admin détaillé ; aucun changement de l'application |
+| Niveau 2, étape 10 (admin), 2026-12-13 | Codex | Préparer le jalon admin après la charte | Plateforme Composer validée ; initialisation, réexécution, remise à zéro et migration sur copies temporaires ; parcours HTTP automatisé admin avec quatre niveaux d'accès ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 11 liens locaux vérifiés ; résumé dans le README, section Validation ; démonstration humaine en attente | README complété, résultats techniques consignés et suivi actualisé ; base du projet et code applicatif inchangés |
+| Niveau 2, étape 9 (admin), 2026-12-13 | Codex | Continuer par petits lots selon le suivi admin avec la répartition client/admin | Relecture du CSS et des vues admin ; calcul Python sur 20 associations de texte, minimum 4,66:1 ; `composer check` : 172 tests, 614 assertions, PHPStan sans erreur ; 19 liens locaux vérifiés ; validation humaine et test extérieur en attente | Charte admin, rapport de contraste et protocole de test extérieur ajoutés ; suivi admin détaillé ; aucun changement de l'application |
 | Niveau 1, étape 5 | Codex | Vérifier la connexion PDO | Configuration et .env chargés comme au démarrage ; connexion via DatabaseFactory/SimplePdo ; pilote SQLite vérifié ; lecture des sept tables et requête préparée avec jointure réussies | Case PDO cochée ; aucune modification du code de connexion ni des données ; validation du binôme à faire |
 | Niveau 1, étape 5 | Codex | Créer la base SQLite à partir des scripts | Import transactionnel de schema.sql et seed.sql ; 7 tables et 41 lignes métier ; intégrité, clés étrangères et conservation des articles vérifiées ; réouverture de la base validée | database.sqlite initialisée ; sauvegarde préalable dans tmp/backups/ ; validation du binôme à faire |
 | Niveau 1, étape 5 | Codex | Créer seed.sql | Import en mémoire avec schema.sql ; effectifs, clés étrangères, capacités, chronologie, montants et quatre mots de passe vérifiés ; validation du binôme à faire | Données fictives pour les sept tables ; mots de passe générés dans un fichier local ignoré par Git ; base existante inchangée |
@@ -339,3 +339,5 @@ Une ligne par séance de travail.
 **Points à reprendre avec l'enseignant :** Vérifier que l’adaptation des termes « catégories/produits/commandes » aux trajets/départs/réservations correspond bien aux attentes pédagogiques du niveau 2.
 
 **Contrôle visuel et technique du 2026-12-14 :** interface admin harmonisée avec le client Soavadia ; charte mise à jour. Chrome local à 1440 × 1000 et 390 × 844 : 28 pages, soit 56 affichages, sans débordement global ni erreur JavaScript ; tableau large défilant, navigation mobile repliable et lien actif contrôlés. Création client avec erreur puis correction, ouverture du détail, retour et actualisation de la liste des départs avec filtres conservés réalisés sur copie. Le test extérieur et la démonstration à deux restent ouverts.
+
+**Nettoyage du 2026-12-14 :** tests PHPUnit, captures et documents de travail séparés retirés à la demande de l’utilisateur. Les références historiques aux tests ne décrivent plus une suite livrée ; `composer check` exécute désormais PHPStan seul. Les informations encore utiles sont regroupées dans le [README](../README.md). Les maquettes sources et le schéma métier sont conservés.

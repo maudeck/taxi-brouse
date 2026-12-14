@@ -1,6 +1,6 @@
 # Suivi d'avancement du binôme : niveau 3, partie 2 (confort et robustesse)
 
-> Contrôle du 2026-12-14 : voir [Audit-Flightphp-admin-2026-12-14.md](Audit-Flightphp-admin-2026-12-14.md). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
+> Contrôle du 2026-12-14 : voir [synthèse du contrôle](../README.md#validation). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
 
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
@@ -188,7 +188,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| 1 — Restaurations journalisées | Codex | Continuer le prochain lot admin selon Todo-admin | Relecture, PHPUnit, PHPStan, Twig et parcours HTTP sur copie | Écriture transactionnelle, contrôle des dépendances sous verrou et du rôle actuel, réessai sans doublon, filtre et documentation ; relecture humaine encore à faire |
+| 1 — Restaurations journalisées | Codex | Continuer le prochain lot admin selon le suivi admin | Relecture, PHPUnit, PHPStan, Twig et parcours HTTP sur copie | Écriture transactionnelle, contrôle des dépendances sous verrou et du rôle actuel, réessai sans doublon, filtre et documentation ; relecture humaine encore à faire |
 | 2 — Alertes et conservation | Codex | Continuer après acceptation des règles 80 %, attente après départ et corbeille manuelle | Tests aux limites, SQL SQLite, PHPStan, Twig et HTTP sur copie | Critères partagés avec les listes, filtres persistants, texte/icône, conservation documentée ; relecture et contrôle visuel humains encore à faire |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
@@ -234,3 +234,5 @@ Une ligne par séance de travail.
 **Points à reprendre avec l'enseignant :** …
 
 **Contrôle complémentaire du 2026-12-14 :** corbeille, alertes, journaux et historique revus dans Chrome sur ordinateur/téléphone. Les droits des pages admin existantes et de 19 routes POST ont été contrôlés sur copie, en complément des tests de mutation. Les préférences de langue/notifications et la reprise après perte réseau ne sont pas implémentées et leurs cases restent ouvertes. Les jalons humains ne sont pas validés automatiquement.
+
+**Nettoyage du 2026-12-14 :** tests PHPUnit, captures et documents de travail séparés retirés à la demande de l’utilisateur. Les références historiques aux tests ne décrivent plus une suite livrée ; `composer check` exécute désormais PHPStan seul. Les informations encore utiles sont regroupées dans le [README](../README.md). Les maquettes sources et le schéma métier sont conservés.

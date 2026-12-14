@@ -38,3 +38,9 @@ composer.phar
 tmp/
 temp/
 *.tmp
+# Configuration et données locales
+/app/config/config.php
+/database.sqlite
+/database.sqlite-journal
+/database.sqlite-wal
+/database.sqlite-shm
