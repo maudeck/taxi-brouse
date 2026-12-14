@@ -11,11 +11,13 @@
 use App\Controller\AccountController;
 use App\Controller\AuditController;
 use App\Controller\AuthController;
+use App\Controller\AdminAuditController;
 use App\Controller\DashboardController;
 use App\Controller\CustomerPagesController;
 use App\Controller\DepartureController;
 use App\Controller\DriverController;
 use App\Controller\HomeController;
+use App\Controller\ProfileController;
 use App\Controller\ReservationController;
 use App\Controller\RouteController;
 use App\Controller\TrashController;
@@ -36,6 +38,12 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/inscription', [AuthController::class, 'register']);
         $router->get('/connexion', [AuthController::class, 'loginForm']);
         $router->post('/connexion', [AuthController::class, 'login']);
+        $router->get('/mot-de-passe-oublie', [AuthController::class, 'forgotPasswordForm']);
+        $router->post('/mot-de-passe-oublie', [AuthController::class, 'requestPasswordReset']);
+        $router->get('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPasswordForm']);
+        $router->post('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPassword']);
+        $router->get('/verifier-email', [AuthController::class, 'verifyEmail']);
+        $router->post('/verification-email/renvoyer', [AuthController::class, 'resendVerification']);
 
         // Toute personne connectée
         $router->group('', function (Router $router) {
@@ -46,6 +54,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('/tableau-de-bord', function (Router $router) {
             $router->get('', [DashboardController::class, 'index']);
         }, [ManagerMiddleware::class]);
+
+        $router->group('/admin', function (Router $router) {
+            $router->get('/journal-comptes', [AdminAuditController::class, 'index']);
+        }, [AdminMiddleware::class]);
 
         $router->group('/clients', function (Router $router) {
             $router->get('', [ClientController::class, 'index']);
@@ -69,6 +81,12 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/destinations', [CustomerPagesController::class, 'destinations']);
             $router->get('/offres', [CustomerPagesController::class, 'offers']);
             $router->get('/aide', [CustomerPagesController::class, 'help']);
+        }, [AuthenticatedMiddleware::class]);
+
+        $router->group('/profil', function (Router $router) {
+            $router->get('', [ProfileController::class, 'index']);
+            $router->post('', [ProfileController::class, 'update']);
+            $router->post('/mot-de-passe', [ProfileController::class, 'updatePassword']);
         }, [AuthenticatedMiddleware::class]);
 
         $router->group('/departs', function (Router $router) {

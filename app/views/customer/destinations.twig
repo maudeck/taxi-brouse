@@ -11,8 +11,9 @@
 </div>
 
 {% if destinations is empty %}
-    <div class="card">
-        <p role="status">Aucune destination n’a de départ programmé pour le moment.</p>
+    <div class="card empty-state" role="status">
+        <strong>Aucune destination disponible pour le moment</strong>
+        <p>Consultez les départs plus tard : les destinations apparaîtront dès qu’un trajet sera programmé.</p>
         <a class="btn" href="{{ base_url }}departs">Voir les départs</a>
     </div>
 {% else %}

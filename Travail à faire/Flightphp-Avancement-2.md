@@ -199,12 +199,12 @@ ORDER BY jour
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
-- [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
+- [x] Modification du nom et de l'e-mail
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Aucun champ « rôle » accepté dans une requête de profil
+- [x] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** …
+**Résultat du test :** Tests PHPUnit réussis : les coordonnées sont modifiables, le changement de mot de passe exige l'ancien mot de passe et les requêtes de profil contenant un champ `role` ne modifient jamais le rôle enregistré.
 
 ---
 
@@ -230,7 +230,13 @@ ORDER BY jour
 - [x] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
-**Remarques de la personne qui a testé et corrections apportées :**
+**Charte visuelle retenue :** Le logo Saovadia de `public/assets/logo/Black And Yellow Transportation Company Logo.png` est affiché dans un médaillon rond dans l'en-tête. Le noir (`#171717`) est la couleur principale pour les textes, liens et actions ; l'orange du logo (`#F59A2E`) sert d'accent et n'est pas utilisé seul pour du petit texte. Les surfaces sont claires et chaudes (`#FFFAF5` et blanc), avec des bordures sable. Les messages restent directs et utiles : ils expliquent le résultat et indiquent la prochaine action quand c'est nécessaire.
+
+**Composants :** Trois niveaux visuels sont conservés : bouton principal plein, bouton secondaire bordé et action tertiaire sous forme de lien. Le danger est un état du bouton principal, pas un quatrième niveau. Les champs partagent les mêmes dimensions, bordures et styles de focus ; les tableaux utilisent les mêmes fonds, en-têtes et séparateurs.
+
+**Mesure du contraste (formule WCAG, calculée avec Node.js) :** `#171717` sur `#FFFAF5` : 17,28:1 ; `#62584E` sur `#FFFAF5` : 6,69:1 ; texte blanc sur bouton `#171717` : 17,93:1 ; texte `#171717` sur l'accent `#F59A2E` : 8,15:1. L'anneau de focus `#9A4D00` sur blanc mesure 6,11:1. Les paires de texte dépassent le minimum WCAG AA de 4,5:1 pour le texte courant.
+
+**Remarques de la personne qui a testé et corrections apportées :** Le test du parcours par une personne extérieure au binôme reste à effectuer ; aucune remarque de test utilisateur n'est inventée.
 
 …
 
@@ -248,8 +254,8 @@ ORDER BY jour
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
-- [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
+- [X] S'inscrire, puis se connecter
+- [X] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
 - [ ] Créer une commande de deux lignes pour ce client
 - [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
 - [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
@@ -307,6 +313,7 @@ Une ligne par séance de travail.
 | 2026-12-10 | Séance de travail | Niveau 1 : authentification, rôles, CRUD clients, maquettes et test final | Préparer les fonctionnalités du niveau 2 | Aucun blocage majeur |
 | 2026-12-11 | Séance de travail | Jalon niveau 1, script SQLite, README et suivi niveau 2 | Implémenter les étapes du niveau 2 selon la présentation du contexte | Aucune difficulté bloquante |
 | 2026-12-11 | Séance de travail | Niveau 2, étape 3 : recherche, filtres, tri et pagination des départs/réservations ; tests automatisés réussis | Relecture par ETU 4303 et vérification manuelle dans un navigateur | Aucun blocage technique |
+| 2026-12-11 | Séance de travail | Niveau 2, étape 8 : fils d’Ariane, retours visuels, états vides, retours après actions et réponses d’erreur sans traces techniques ; tests automatisés réussis | Relecture par le binôme et contrôle visuel authentifié | Aucun blocage technique |
 
 ---
 

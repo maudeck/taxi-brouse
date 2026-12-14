@@ -28,6 +28,7 @@ class DepartureControllerTest extends TestCase
     {
         $this->db = new SimplePdo('sqlite::memory:');
         $this->db->exec('PRAGMA foreign_keys = ON');
+        $this->db->exec('CREATE TABLE account_email_status (user_id INTEGER PRIMARY KEY, email_verified_at TEXT)');
         $this->db->exec(
             'CREATE TABLE trajets (
                 id INTEGER PRIMARY KEY,
@@ -80,6 +81,17 @@ class DepartureControllerTest extends TestCase
                 depart_id INTEGER NOT NULL,
                 nombre_places INTEGER NOT NULL
             )'
+        );
+        $this->db->exec(
+            "CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY,
+                actor_id INTEGER,
+                action TEXT NOT NULL,
+                target_type TEXT NOT NULL,
+                target_id INTEGER,
+                details TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"
         );
         $this->db->runQuery(
             'INSERT INTO trajets (id, ville_depart, ville_arrivee, duree_minutes) VALUES (1, ?, ?, ?)',

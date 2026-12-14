@@ -23,36 +23,37 @@ class ComposerStaticInitd5dc39c3d55e01cb56c0af056de2f718
     );
 
     public static $prefixLengthsPsr4 = array (
-        'f' =>
+        'f' => 
         array (
             'flight\\' => 7,
         ),
-        'T' =>
+        'T' => 
         array (
             'Twig\\' => 5,
             'Tracy\\' => 6,
             'Tests\\' => 6,
         ),
-        'S' =>
+        'S' => 
         array (
             'Symfony\\Polyfill\\Mbstring\\' => 26,
             'Symfony\\Polyfill\\Ctype\\' => 23,
         ),
-        'P' =>
+        'P' => 
         array (
             'PhpParser\\' => 10,
+            'PHPMailer\\PHPMailer\\' => 20,
         ),
-        'N' =>
+        'N' => 
         array (
             'Nette\\' => 6,
         ),
-        'D' =>
+        'D' => 
         array (
             'Doctrine\\Instantiator\\' => 22,
             'Dice\\' => 5,
             'DeepCopy\\' => 9,
         ),
-        'A' =>
+        'A' => 
         array (
             'App\\' => 4,
             'Ahc\\Cli\\' => 8,
@@ -60,59 +61,63 @@ class ComposerStaticInitd5dc39c3d55e01cb56c0af056de2f718
     );
 
     public static $prefixDirsPsr4 = array (
-        'flight\\' =>
+        'flight\\' => 
         array (
-            0 => __DIR__ . '/..' . '/flightphp/session/src',
-            1 => __DIR__ . '/..' . '/flightphp/runway/src',
-            2 => __DIR__ . '/..' . '/flightphp/active-record/src',
-            3 => __DIR__ . '/..' . '/flightphp/core/flight',
+            0 => __DIR__ . '/..' . '/flightphp/active-record/src',
+            1 => __DIR__ . '/..' . '/flightphp/core/flight',
+            2 => __DIR__ . '/..' . '/flightphp/runway/src',
+            3 => __DIR__ . '/..' . '/flightphp/session/src',
         ),
-        'Twig\\' =>
+        'Twig\\' => 
         array (
             0 => __DIR__ . '/..' . '/twig/twig/src',
         ),
-        'Tracy\\' =>
+        'Tracy\\' => 
         array (
             0 => __DIR__ . '/..' . '/tracy/tracy/src',
         ),
-        'Tests\\' =>
+        'Tests\\' => 
         array (
             0 => __DIR__ . '/../..' . '/tests',
         ),
-        'Symfony\\Polyfill\\Mbstring\\' =>
+        'Symfony\\Polyfill\\Mbstring\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-mbstring',
         ),
-        'Symfony\\Polyfill\\Ctype\\' =>
+        'Symfony\\Polyfill\\Ctype\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-ctype',
         ),
-        'PhpParser\\' =>
+        'PhpParser\\' => 
         array (
             0 => __DIR__ . '/..' . '/nikic/php-parser/lib/PhpParser',
         ),
-        'Nette\\' =>
+        'PHPMailer\\PHPMailer\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/phpmailer/phpmailer/src',
+        ),
+        'Nette\\' => 
         array (
             0 => __DIR__ . '/..' . '/nette/php-generator/src',
             1 => __DIR__ . '/..' . '/nette/utils/src',
         ),
-        'Doctrine\\Instantiator\\' =>
+        'Doctrine\\Instantiator\\' => 
         array (
-            0 => __DIR__ . '/..' . '/doctrine/instantiator/src',
+            0 => __DIR__ . '/..' . '/doctrine/instantiator/src/Doctrine/Instantiator',
         ),
-        'Dice\\' =>
+        'Dice\\' => 
         array (
             0 => __DIR__ . '/..' . '/level-2/dice',
         ),
-        'DeepCopy\\' =>
+        'DeepCopy\\' => 
         array (
             0 => __DIR__ . '/..' . '/myclabs/deep-copy/src/DeepCopy',
         ),
-        'App\\' =>
+        'App\\' => 
         array (
             0 => __DIR__ . '/../..' . '/app',
         ),
-        'Ahc\\Cli\\' =>
+        'Ahc\\Cli\\' => 
         array (
             0 => __DIR__ . '/..' . '/adhocore/cli/src',
         ),
