@@ -1,7 +1,7 @@
 {% extends 'layout.twig' %}
 {% import '_forms.twig' as forms %}
 
-{% block title %}Journal des actions — Taxi-brousse{% endblock %}
+{% block title %}Journal des actions — Soavadia{% endblock %}
 
 {% block body %}
 <div class="card">
@@ -9,7 +9,7 @@
         {label: 'Accueil', url: base_url},
         {label: 'Journal des actions'}
     ]} %}
-    <h1>Journal des actions</h1>
+    {% include 'admin/_page_header.twig' with {heading: 'Journal des actions', description: 'Suivez les actions sensibles réalisées dans votre espace de gestion.'} %}
     <p>Consultez les actions sensibles enregistrées. Les dates et les filtres sont en UTC.</p>
 
     <form method="get" action="{{ base_url }}admin/journal">

@@ -1,5 +1,7 @@
 # Suivi d'avancement du binôme : niveau 3, partie 1 (sécurité du compte et traçabilité)
 
+> Contrôle du 2026-12-14 : voir [Audit-Flightphp-admin-2026-12-14.md](Audit-Flightphp-admin-2026-12-14.md). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
+
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
 > L'usage de l'IA est autorisé. Chaque usage se déclare dans la section « Usage de l'IA » et chaque code généré doit être compris, testé et expliqué par les deux membres.
@@ -22,11 +24,11 @@
 
 ## Prérequis : niveau 2 validé
 
-- [ ] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
-- [ ] Tri, recherche et filtres fonctionnent côté serveur
-- [ ] La suppression logique (`deleted_at`) fonctionne
-- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
-- [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
+- [x] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
+- [x] Tri, recherche et filtres fonctionnent côté serveur
+- [x] La suppression logique (`deleted_at`) fonctionne
+- [x] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
+- [x] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
 **Points du niveau 2 encore fragiles à corriger avant de continuer :** Le côté admin a été vérifié techniquement (voir `Jalon-admin-niveau2.md`). Le profil côté client, la validation commune de la charte, le test extérieur et la démonstration à deux restent ouverts. Le binôme ayant réparti le travail entre client et admin, le stockage du journal est préparé indépendamment ; cela ne valide ni le jalon commun du niveau 2 ni les fonctions client.
 
@@ -36,8 +38,8 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
-| 2 | Vérification de l'adresse e-mail | À faire | … |
+| 1 | Mot de passe oublié | En cours | … |
+| 2 | Vérification de l'adresse e-mail | En cours | … |
 | 3 | Journal des actions sensibles | En cours | … |
 | 4 | Historique des changements de statut des commandes | En cours | … |
 | 5 | Tests de sécurité de la partie 1 | En cours | … |
@@ -49,13 +51,13 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Page de saisie du nouveau mot de passe | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Jeton à usage unique, invalidé après emploi | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Message identique que le compte existe ou non | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Limite du nombre de demandes par adresse ou par période | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
 
 **Choix à justifier :**
 
@@ -73,12 +75,12 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Lien de vérification envoyé à l'inscription | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Renvoi possible du lien | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 2026-12-14 | Code client intégré, contrôle technique admin |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
@@ -165,10 +167,10 @@
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Refus vérifié par AuthControllerTest, 2026-12-14. |
+| Jeton de réinitialisation déjà utilisé | Refusé | Réutilisation refusée après premier emploi, AuthControllerTest, 2026-12-14. |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Même message vérifié avec expéditeur simulé, AuthControllerTest, 2026-12-14. |
+| Plusieurs demandes rapprochées | Limite appliquée | Limite par adresse vérifiée par AuthControllerTest, 2026-12-14. |
 | Accès au journal avec un compte non administrateur | Refus (403) | Utilisateur et gestionnaire : 403 en tests unitaires et HTTP sur copie (2026-12-13). Visiteur : redirection vers connexion. |
 | Changement de statut non autorisé par un utilisateur | Refus | Validation et passage à effectuée : 409 sans événement ; réservation d'un autre utilisateur : 403. Annulation de sa propre réservation en attente autorisée. Tests unitaires/HTTP sur copie, 2026-12-13. |
 
@@ -179,8 +181,8 @@
 ## Étape 6 : Jalon de la partie 1
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `schema.sql` et `seed.sql` à jour
 - [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
 **Adresse du dernier commit : …**
@@ -241,3 +243,5 @@ Une ligne par séance de travail.
 **Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** …
 
 **Points à reprendre avec l'enseignant :** …
+
+**Contrôle complémentaire du 2026-12-14 :** les fonctions client de récupération et vérification e-mail sont maintenant intégrées et testées avec un expéditeur simulé. `AuthControllerTest` couvre jeton haché, expiration, usage unique, message uniforme, limite de demandes et compte non vérifié ; `ProfileControllerTest` vérifie la conservation de l’ancienne adresse jusqu’à confirmation et le refus de modification de rôle. Le renvoi de vérification est présent dans le contrôleur. L’envoi SMTP vers une boîte réelle et la démonstration commune ne sont pas déclarés validés. Les mentions antérieures « reste à réaliser côté client » décrivent les séances avant intégration.

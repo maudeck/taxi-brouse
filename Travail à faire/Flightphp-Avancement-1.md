@@ -1,5 +1,7 @@
 # Suivi d'avancement du binôme
 
+> Contrôle du 2026-12-14 : voir [Audit-Flightphp-admin-2026-12-14.md](Audit-Flightphp-admin-2026-12-14.md). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
+
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
 
@@ -82,8 +84,8 @@
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| Voir la page d'accueil, les trajets et les horaires | Oui | Oui | Oui | Oui |
-| Voir le détail d'un départ (places libres, prix) | Oui | Oui | Oui | Oui |
+| Voir la page d'accueil, les trajets et les horaires | Accueil seulement | Oui | Oui | Oui |
+| Voir le détail d'un départ (places libres, prix) | Non | Oui | Oui | Oui |
 | S'inscrire / se connecter | Oui | Non (déjà connecté) | Non | Non |
 | Se déconnecter | Non | Oui | Oui | Oui |
 | Modifier son profil et son mot de passe | Non | Oui | Oui | Oui |

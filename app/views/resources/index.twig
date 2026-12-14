@@ -1,11 +1,13 @@
 {% extends 'layout.twig' %}
 
-{% block title %}{{ labels.list }} — Taxi-brousse{% endblock %}
+{% block title %}{{ labels.list }} — Soavadia{% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>{{ labels.list }}</h1>
-    <p><a class="button-link" href="{{ base_url }}{{ path }}/create">{{ labels.new }}</a></p>
+    {% include 'admin/_page_header.twig' with {
+        heading: labels.list, description: 'Organisez les ressources de vos prochains voyages.',
+        action: {url: base_url ~ path ~ '/create', label: labels.new}
+    } %}
 
     {% if items is empty %}
         <div class="empty-state" role="status">
@@ -26,10 +28,10 @@
                     {% for item in items %}
                         <tr>
                             {% for name in fields|keys %}<td>{{ item[name] }}</td>{% endfor %}
-                            <td>
+                            <td><div class="admin-row-actions">
                                 <a href="{{ base_url }}{{ path }}/{{ item.id }}/edit" aria-label="Modifier {{ item.name }}">Modifier</a>
                                 <a class="link-danger" href="{{ base_url }}{{ path }}/{{ item.id }}/delete" aria-label="Archiver {{ item.name }}">Archiver</a>
-                            </td>
+                            </div></td>
                         </tr>
                     {% endfor %}
                 </tbody>

@@ -1,5 +1,7 @@
 # Suivi d'avancement du binôme : niveau 2 
 
+> Contrôle du 2026-12-14 : voir [Audit-Flightphp-admin-2026-12-14.md](Audit-Flightphp-admin-2026-12-14.md). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
+
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
 > L'usage de l'IA est autorisé. Chaque usage se déclare dans la section « Usage de l'IA » et chaque code généré doit être compris, testé et expliqué par les deux membres.
@@ -224,9 +226,9 @@ ORDER BY jour
 
 ## Étape 9 : Design finalisé
 
-- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [x] Contraste du texte vérifié avec un outil (valeur mesurée : 4,66:1 minimum)
+- [x] Contraste du texte vérifié avec un outil (valeur mesurée : 5,14:1 minimum, contrôle Soavadia du 2026-12-14)
 - [x] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
@@ -335,3 +337,5 @@ Une ligne par séance de travail.
 **Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une route reçoit une requête HTTP, le contrôleur vérifie les données et les droits, puis consulte SQLite et rend une vue Twig. Les POST qui modifient les données sont protégés contre le CSRF et utilisent une redirection après succès.
 
 **Points à reprendre avec l'enseignant :** Vérifier que l’adaptation des termes « catégories/produits/commandes » aux trajets/départs/réservations correspond bien aux attentes pédagogiques du niveau 2.
+
+**Contrôle visuel et technique du 2026-12-14 :** interface admin harmonisée avec le client Soavadia ; charte mise à jour. Chrome local à 1440 × 1000 et 390 × 844 : 28 pages, soit 56 affichages, sans débordement global ni erreur JavaScript ; tableau large défilant, navigation mobile repliable et lien actif contrôlés. Création client avec erreur puis correction, ouverture du détail, retour et actualisation de la liste des départs avec filtres conservés réalisés sur copie. Le test extérieur et la démonstration à deux restent ouverts.

@@ -1,10 +1,10 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Comptes — Taxi-brousse{% endblock %}
+{% block title %}Comptes — Soavadia{% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>Comptes</h1>
+    {% include 'admin/_page_header.twig' with {heading: 'Comptes', description: 'Gérez les accès et les responsabilités de votre équipe.'} %}
     <p class="muted">{{ total }} compte(s) actif(s). Les comptes désactivés sont dans la <a href="{{ base_url }}corbeille">corbeille</a>.</p>
 
     {% if accounts is empty %}

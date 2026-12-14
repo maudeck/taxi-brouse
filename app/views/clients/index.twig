@@ -1,11 +1,13 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Clients — Taxi-brousse{% endblock %}
+{% block title %}Clients — Soavadia{% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>Clients</h1>
-    <p><a class="button-link" href="{{ base_url }}clients/create">Créer un client</a></p>
+    {% include 'admin/_page_header.twig' with {
+        heading: 'Clients', description: 'Retrouvez les coordonnées de vos voyageurs et gérez leurs informations.',
+        action: {url: base_url ~ 'clients/create', label: 'Créer un client'}
+    } %}
 
     {% if clients is empty %}
         <div class="empty-state" role="status">

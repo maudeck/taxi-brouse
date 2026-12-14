@@ -1,5 +1,37 @@
 # Contrôles du design admin
 
+## Contrôle actuel — 2026-12-14
+
+Palette Soavadia partagée avec le client, contrôlée sur `app.css` et `admin.css`. Même formule sRGB et luminance que le contrôle historique ci-dessous. Les 20 associations de texte satisfont le seuil 4,5:1 ; **minimum 5,14:1**. L’orange du logo est décoratif et ne porte pas de texte blanc.
+
+| Texte / fond | Rapport |
+|---|---:|
+| `#171717` / `#FFFFFF` | 17.93:1 |
+| `#171717` / `#FFFAF5` | 17.28:1 |
+| `#171717` / `#FFF4E7` | 16.52:1 |
+| `#171717` / `#FFF0D8` | 15.97:1 |
+| `#62584E` / `#FFFFFF` | 6.94:1 |
+| `#62584E` / `#FFFAF5` | 6.69:1 |
+| `#62584E` / `#FFF4E7` | 6.39:1 |
+| `#62584E` / `#FFF0D8` | 6.18:1 |
+| `#FFFFFF` / `#171717` | 17.93:1 |
+| `#FFFFFF` / `#38332E` | 12.49:1 |
+| `#14532d` / `#e7f6ee` | 8.16:1 |
+| `#8a1c2b` / `#fdecee` | 8.07:1 |
+| `#7a4b00` / `#fff4e0` | 6.80:1 |
+| `#c62839` / `#FFFFFF` | 5.58:1 |
+| `#c62839` / `#FFFAF5` | 5.38:1 |
+| `#c62839` / `#FFF4E7` | 5.14:1 |
+| `#a51f2f` / `#FFFFFF` | 7.40:1 |
+| `#a51f2f` / `#FFFAF5` | 7.14:1 |
+| `#a51f2f` / `#FFF4E7` | 6.82:1 |
+| `#171717` / `#e7f6ee` | 16.06:1 |
+
+Chrome local, sur copie SQLite : 28 pages × deux tailles (1440 × 1000 et 390 × 844), sans débordement de page ni erreur JavaScript. Captures examinées du tableau de bord, des clients, réservations et du journal ; inspection des anciens SVG pour la composition. Menu fermé par défaut sur téléphone, ouverture/fermeture, page active et accès par rôle vérifiés. Le tableau des comptes défile dans son conteneur ; la correction empêche ses libellés accessibles de déborder hors de la page. Parcours client avec erreur de téléphone puis correction/création, détail et retour/actualisation d’une liste filtrée vérifiés.
+
+Ce contrôle technique ne remplace pas le test par une personne extérieure ni la relecture commune : ils restent ouverts dans le protocole ci-dessous. Les couleurs et mesures du 2026-12-13 qui suivent sont historiques.
+
+
 ## Contraste — 2026-12-13
 
 Contrôle exécuté par Codex avec Python 3 à partir des couleurs de [app.css](../public/assets/css/app.css), sans modifier le CSS. Pour chaque composante sRGB normalisée `c` : conversion linéaire `c / 12.92` si `c <= 0.04045`, sinon `((c + 0.055) / 1.055) ** 2.4`. Luminance `L = 0.2126 R + 0.7152 G + 0.0722 B`, puis rapport `(L_claire + 0.05) / (L_sombre + 0.05)`. Une assertion vérifie un rapport d'au moins `4.5` pour chacune des 20 associations ci-dessous ; les nombres affichés sont arrondis à deux décimales.

@@ -1,9 +1,13 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Tableau de bord — Taxi-brousse{% endblock %}
+{% block title %}Tableau de bord — Soavadia{% endblock %}
 
 {% block body %}
-<h1>Tableau de bord</h1>
+{% include 'admin/_page_header.twig' with {
+    heading: 'Tableau de bord', eyebrow: 'Votre activité, en un regard',
+    description: 'Suivez les départs, accompagnez vos voyageurs et préparez les prochains trajets.',
+    action: {url: base_url ~ 'reservations/create', label: 'Nouvelle réservation'}
+} %}
 
 <div class="grid stats">
     <a class="card stat" href="{{ departures_url }}">

@@ -1,5 +1,7 @@
 # Suivi d'avancement du binôme : niveau 3, partie 2 (confort et robustesse)
 
+> Contrôle du 2026-12-14 : voir [Audit-Flightphp-admin-2026-12-14.md](Audit-Flightphp-admin-2026-12-14.md). Ce bilan distingue les preuves techniques actuelles des déclarations historiques et validations humaines encore ouvertes.
+
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
 > L'usage de l'IA est autorisé. Chaque usage se déclare dans la section « Usage de l'IA » et chaque code généré doit être compris, testé et expliqué par les deux membres.
@@ -22,13 +24,13 @@
 
 ## Prérequis : niveau 3, partie 1 validée
 
-- [ ] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
-- [ ] Vérification de l'adresse e-mail fonctionnelle
-- [ ] Journal des actions sensibles consultable par l'administrateur
-- [ ] Historique des changements de statut visible dans le détail d'une commande
-- [ ] Les tests de sécurité de la partie 1 sont réussis
+- [x] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
+- [x] Vérification de l'adresse e-mail fonctionnelle
+- [x] Journal des actions sensibles consultable par l'administrateur
+- [x] Historique des changements de statut visible dans le détail d'une commande
+- [x] Les tests de sécurité de la partie 1 sont réussis
 
-**Points de la partie 1 encore fragiles à corriger avant de continuer :** les fonctions admin du journal et de l'historique sont implémentées et testées ; leur relecture par le binôme et le contrôle visuel restent ouverts. Réinitialisation de mot de passe, vérification e-mail et démonstration commune relèvent du travail partagé avec le côté client. Le présent lot complète la corbeille admin existante ; il ne déclare pas les prérequis ni le jalon commun validés.
+**Points de la partie 1 encore fragiles à corriger avant de continuer :** les fonctions admin du journal et de l'historique sont implémentées et testées ; leur relecture par le binôme et le contrôle visuel restent ouverts. Réinitialisation de mot de passe et vérification e-mail sont intégrées depuis le côté client et contrôlées avec expéditeur simulé ; démonstration commune encore attendue. Le présent lot complète la corbeille admin existante ; il ne déclare pas les prérequis ni le jalon commun validés.
 
 ---
 
@@ -230,3 +232,5 @@ Une ligne par séance de travail.
 **Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** …
 
 **Points à reprendre avec l'enseignant :** …
+
+**Contrôle complémentaire du 2026-12-14 :** corbeille, alertes, journaux et historique revus dans Chrome sur ordinateur/téléphone. Les droits des pages admin existantes et de 19 routes POST ont été contrôlés sur copie, en complément des tests de mutation. Les préférences de langue/notifications et la reprise après perte réseau ne sont pas implémentées et leurs cases restent ouvertes. Les jalons humains ne sont pas validés automatiquement.

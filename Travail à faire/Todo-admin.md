@@ -67,7 +67,7 @@ Répartition confirmée le 2026-12-13 : ce côté prend en charge l'admin, le bi
 - [x] Aucun mot de passe ni jeton dans le journal : vérifié pour les cinq actions actuelles, restauration comprise (2026-12-13)
 - [x] Tableau des actions journalisées rempli dans Avancement-3-1, complété par la restauration de la partie 3-2 (2026-12-13)
 
-Contrôle visuel navigateur et relecture du binôme encore à effectuer pour ce nouvel écran ; aucune validation visuelle n'est déclarée.
+Contrôle visuel du journal effectué dans Chrome sur ordinateur/téléphone le 2026-12-14 ; relecture commune encore attendue.
 
 ### Étape 4 : Historique des statuts
 
@@ -76,7 +76,7 @@ Contrôle visuel navigateur et relecture du binôme encore à effectuer pour ce 
 - [x] Affichage chronologique dans le détail d'une réservation, contrôles Twig/HTTP (2026-12-13)
 - [x] Transitions contrôlées dans la transaction et tableau rempli dans Avancement-3-1 (2026-12-13)
 
-Relecture du binôme et contrôle visuel du nouveau tableau encore à faire. Sur une base existante, appliquer la migration avec `php runway migrate`.
+Tableau d’historique contrôlé visuellement dans Chrome le 2026-12-14 ; relecture du binôme encore à faire. Sur une base existante, appliquer la migration avec `php runway migrate`.
 
 ### Étape 5 : Tests de sécurité
 
@@ -102,14 +102,21 @@ Relecture du binôme et contrôle visuel du nouveau tableau encore à faire. Sur
 - [x] Réservations encore en attente après l'heure prévue d'au moins un départ non annulé ; une réservation comptée une seule fois (2026-12-13)
 - [x] Texte et icône, liens vers les listes filtrées ; critères SQL partagés, pagination et contrôles PHPUnit/HTTP/Twig vérifiés (2026-12-13)
 
-Règles acceptées par l'utilisateur côté admin. Relecture du binôme et vérification visuelle des nouvelles alertes encore à faire ; aucun jalon commun n'est déclaré validé.
+Règles acceptées par l'utilisateur côté admin. Alertes contrôlées visuellement dans Chrome le 2026-12-14 ; relecture du binôme encore à faire, aucun jalon commun déclaré validé.
 
 ### Étapes 3 et 4 : Langue, perte de connexion → binôme (client)
 
 ### Étape 5 : Contrôle final
 
-- [ ] Droits vérifiés sur chaque page admin
+- [x] Droits des pages admin et routes POST existantes vérifiés : visiteur vers connexion, utilisateur refusé, administration réservée ; PHPUnit et Chrome/HTTP sur copie (2026-12-14)
 
 ### Étape 6 : Jalon final
 
 - [ ] À deux : README, base à jour, démonstration
+
+### Refonte et contrôle du 2026-12-14
+
+- [x] Interface admin harmonisée avec le design client Soavadia : logo, palette crème/noir/orange, cartes, boutons et navigation de gestion.
+- [x] Chrome : 28 pages en deux tailles, menu mobile, page active, tableaux défilants et parcours erreur/correction vérifiés.
+- [x] Relecture des cases des quatre fichiers Flightphp : [bilan détaillé](Audit-Flightphp-admin-2026-12-14.md).
+- [ ] À deux : relecture finale et test extérieur ; ces validations ne sont pas remplacées par les tests automatisés.

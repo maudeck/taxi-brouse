@@ -9,7 +9,7 @@
         {label: 'Journal des actions'}
     ] %}
     {% include '_breadcrumbs.twig' %}
-    <h1>Journal des actions sensibles</h1>
+    {% include 'admin/_page_header.twig' with {heading: 'Journal des actions sensibles', description: 'Consultez la sécurité des comptes et les changements d’accès.'} %}
     <p class="muted">{{ total }} action(s) trouvée(s).</p>
 
     <form method="get" action="{{ base_url }}admin/journal-comptes">
